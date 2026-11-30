@@ -62,6 +62,7 @@ describe('#report-labels', () => {
     const labels = reportLabels()
 
     expect(labels.bcp47).toBe('en-GB')
+    expect(labels.dateFormat).toBe('d mmmm yyyy')
     expect(labels.sheetName).toBe('Report')
     expect(labels.columns.totalObligationTonnes).toBe(
       'Total obligation (tonnes)'
@@ -79,6 +80,7 @@ describe('#report-labels', () => {
     const labels = reportLabels('cy')
 
     expect(labels.bcp47).toBe('cy-GB')
+    expect(labels.dateFormat).toBe('[$-452]d mmmm yyyy')
     expect(labels.sheetName).toBe('Riportio')
     expect(labels.columns).toEqual({
       organisationName: 'Enw’r sefydliad',

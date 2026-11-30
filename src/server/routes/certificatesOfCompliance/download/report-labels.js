@@ -1,10 +1,18 @@
 import {
   DEFAULT_LOCALE,
-  localeToBcp47
+  localeToBcp47,
+  normaliseLocale
 } from '#server/common/helpers/i18n/locales.js'
 import { translate } from '#server/common/helpers/i18n/translate.js'
 
 const REPORT_STRINGS = 'certificatesOfCompliance.report'
+
+// Excel names the months in the reader's Office language unless the format
+// sets one: [$-452] is Welsh.
+const DATE_FORMATS = {
+  en: 'd mmmm yyyy',
+  cy: '[$-452]d mmmm yyyy'
+}
 
 const COLUMN_KEYS = [
   'organisationName',
@@ -35,6 +43,7 @@ export function reportLabels(locale = DEFAULT_LOCALE) {
   return {
     locale,
     bcp47: localeToBcp47(locale),
+    dateFormat: DATE_FORMATS[normaliseLocale(locale)] ?? DATE_FORMATS.en,
     sheetName: t('sheetName'),
     fileName: {
       certificates: t('fileName.certificates'),
