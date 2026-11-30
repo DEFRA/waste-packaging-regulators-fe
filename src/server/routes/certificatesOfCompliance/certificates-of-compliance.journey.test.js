@@ -1607,35 +1607,132 @@ describe('certificates of compliance — journey', () => {
       )
     })
 
-    it('uses the English report strings for a Welsh user, with the cancel reasons already in Welsh', async () => {
-      app.given([
-        {
-          name: 'Alpha Producers Ltd',
-          status: 'pending',
-          history: [
-            {
-              status: 'cancelled',
-              date: '2026-12-01',
-              reason: 'Producer requested to cancel'
-            }
-          ]
-        }
-      ])
+    describe('in Welsh', () => {
+      const WELSH_DIRECT_PRODUCER_HEADERS = [
+        'Enw’r sefydliad',
+        'ID y Sefydliad',
+        'Statws',
+        'Rhwymedigaethau ailgylchu',
+        'Canran a gyflawnwyd',
+        'Cyfanswm y rhwymedigaeth (tunnell)',
+        'Dyddiad cyflwyno',
+        'Dyddiad derbyn',
+        'Derbyniwyd gan',
+        'Cansladau'
+      ]
 
-      const response = await app.get(`${reportUrl('direct-producers')}&lang=cy`)
+      const WELSH_CANCELLATION_HEADERS = [
+        'Dyddiad cyflwyno',
+        'Dyddiad canslo',
+        'Canslwyd gan',
+        'Rheswm',
+        'Statws pan gafodd ei ganslo'
+      ]
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-      const { heading, headers, rows } = await loadReport(response.rawPayload)
-      expect(heading).toMatch(/^All certificate of compliance submissions, /)
-      expect(headers).toEqual([
-        ...DIRECT_PRODUCER_HEADERS,
-        ...CANCELLATION_HEADERS
-      ])
-      expect(rows[0].Status).toBe('Pending')
-      expect(rows[0]['Cancellation 1: Reason']).toBe(
-        'Mae’r Cynhyrchydd wedi gwneud cais i ganslo'
-      )
-      expect(rows[0]['Cancellation 1: Status when cancelled']).toBe('Pending')
+      const welshReportUrl = (organisationType) =>
+        `${reportUrl(organisationType)}&lang=cy`
+
+      it('writes a direct producer report in Welsh, with the cancel reasons in Welsh', async () => {
+        app.given([
+          {
+            name: 'Alpha Producers Ltd',
+            status: 'accepted',
+            acceptedBy: 'Ann Regulator'
+          },
+          {
+            name: 'Bravo Producers Ltd',
+            status: 'pending',
+            obligations: mixedObligations,
+            history: [
+              {
+                status: 'cancelled',
+                date: '2026-12-01',
+                acceptedAt: '2026-11-20T10:00:00Z',
+                reason: 'Producer requested to cancel'
+              }
+            ]
+          },
+          { name: 'Charlie Producers Ltd', status: 'not-submitted' }
+        ])
+
+        const response = await app.get(welshReportUrl('direct-producers'))
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        const { heading, headers, rows, worksheet } = await loadReport(
+          response.rawPayload
+        )
+        expect(worksheet.name).toBe('Riportio')
+        expect(heading).toMatch(
+          /^Pob cyflwyniad tystysgrif cydymffurfio, Dydd [A-Z][a-z]+ \d{1,2} [A-Z][a-z]+$/
+        )
+        expect(headers).toEqual([
+          ...WELSH_DIRECT_PRODUCER_HEADERS,
+          ...WELSH_CANCELLATION_HEADERS
+        ])
+        expect(
+          rows.map((row) => [
+            row['Enw’r sefydliad'],
+            row.Statws,
+            row['Rhwymedigaethau ailgylchu']
+          ])
+        ).toEqual([
+          ['Alpha Producers Ltd', 'Wedi Derbyn', 'Cyflawnwyd'],
+          ['Bravo Producers Ltd', 'Yn aros', 'Heb gyflawni'],
+          ['Charlie Producers Ltd', 'Heb gyflwyno', 'Cyflawnwyd']
+        ])
+        expect(rows[1]).toEqual(
+          expect.objectContaining({
+            Cansladau: 1,
+            'Cansladau 1: Rheswm':
+              'Mae’r Cynhyrchydd wedi gwneud cais i ganslo',
+            'Cansladau 1: Statws pan gafodd ei ganslo': 'Wedi Derbyn'
+          })
+        )
+      })
+
+      it('writes a compliance scheme report in Welsh, with Regulation 43', async () => {
+        app.given([
+          {
+            name: 'Alpha Scheme',
+            type: 'compliance-scheme',
+            status: 'accepted',
+            regulation43: true
+          },
+          {
+            name: 'Bravo Scheme',
+            type: 'compliance-scheme',
+            status: 'pending',
+            regulation43: false,
+            history: [
+              {
+                status: 'cancelled',
+                date: '2026-12-01',
+                reason: 'RequestedToCancel'
+              }
+            ]
+          }
+        ])
+
+        const response = await app.get(welshReportUrl('compliance-schemes'))
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        const { heading, headers, rows } = await loadReport(response.rawPayload)
+        expect(heading).toMatch(
+          /^Pob cyflwyniad datganiad cydymffurfio, Dydd [A-Z][a-z]+ \d{1,2} [A-Z][a-z]+$/
+        )
+        expect(headers[3]).toBe('Rheoliad 43')
+        expect(rows.map((row) => [row.Statws, row['Rheoliad 43']])).toEqual([
+          ['Wedi Derbyn', 'Yn cydymffurfio'],
+          ['Yn aros', 'Ddim yn cydymffurfio']
+        ])
+        expect(rows[1]).toEqual(
+          expect.objectContaining({
+            'Cansladau 1: Rheswm':
+              'Mae’r Cynllun cydymffurfio wedi gwneud cais i ganslo',
+            'Cansladau 1: Statws pan gafodd ei ganslo': 'Yn aros'
+          })
+        )
+      })
     })
   })
 

@@ -339,6 +339,49 @@
       "legend": "Ydych chi’n siŵr eich bod chi eisiau derbyn {{docTypeLower}} ar gyfer {{companyName}}?",
       "error": "Dewiswch ie neu na"
     },
+    "report": {
+      "sheetName": "Riportio",
+      "heading": {
+        "certificates": "Pob cyflwyniad tystysgrif cydymffurfio, {{day}}",
+        "statements": "Pob cyflwyniad datganiad cydymffurfio, {{day}}"
+      },
+      "columns": {
+        "organisationName": "Enw’r sefydliad",
+        "organisationReference": "ID y Sefydliad",
+        "status": "Statws",
+        "regulation43": "Rheoliad 43",
+        "recyclingObligations": "Rhwymedigaethau ailgylchu",
+        "percentageMet": "Canran a gyflawnwyd",
+        "totalObligationTonnes": "Cyfanswm y rhwymedigaeth (tunnell)",
+        "dateSubmitted": "Dyddiad cyflwyno",
+        "dateAccepted": "Dyddiad derbyn",
+        "acceptedBy": "Derbyniwyd gan",
+        "cancellations": "Cansladau"
+      },
+      "cancellation": {
+        "heading": "Cansladau {{number}}",
+        "columns": {
+          "dateSubmitted": "Dyddiad cyflwyno",
+          "dateCancelled": "Dyddiad canslo",
+          "cancelledBy": "Canslwyd gan",
+          "reason": "Rheswm",
+          "statusWhenCancelled": "Statws pan gafodd ei ganslo"
+        }
+      },
+      "status": {
+        "pending": "Yn aros",
+        "accepted": "Wedi Derbyn",
+        "notSubmitted": "Heb gyflwyno"
+      },
+      "recyclingObligations": {
+        "met": "Cyflawnwyd",
+        "notMet": "Heb gyflawni"
+      },
+      "regulation43": {
+        "compliant": "Yn cydymffurfio",
+        "notCompliant": "Ddim yn cydymffurfio"
+      }
+    },
     "cancel": {
       "reason": {
         "pageTitle": "{{titleVerb}}{{docTypeLower}} — {{companyName}}",

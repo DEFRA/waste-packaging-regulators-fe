@@ -75,12 +75,50 @@ describe('#report-labels', () => {
     )
   })
 
-  test('falls back to the English strings while cy.json has no report strings', () => {
+  test('uses the Welsh strings from cy.json for the whole report', () => {
     const labels = reportLabels('cy')
 
-    expect(labels.status.pending).toBe('Pending')
+    expect(labels.bcp47).toBe('cy-GB')
+    expect(labels.sheetName).toBe('Riportio')
+    expect(labels.columns).toEqual({
+      organisationName: 'Enw’r sefydliad',
+      organisationReference: 'ID y Sefydliad',
+      status: 'Statws',
+      regulation43: 'Rheoliad 43',
+      recyclingObligations: 'Rhwymedigaethau ailgylchu',
+      percentageMet: 'Canran a gyflawnwyd',
+      totalObligationTonnes: 'Cyfanswm y rhwymedigaeth (tunnell)',
+      dateSubmitted: 'Dyddiad cyflwyno',
+      dateAccepted: 'Dyddiad derbyn',
+      acceptedBy: 'Derbyniwyd gan',
+      cancellations: 'Cansladau'
+    })
+    expect(labels.cancellation.heading(2)).toBe('Cansladau 2')
+    expect(labels.cancellation.columns).toEqual({
+      dateSubmitted: 'Dyddiad cyflwyno',
+      dateCancelled: 'Dyddiad canslo',
+      cancelledBy: 'Canslwyd gan',
+      reason: 'Rheswm',
+      statusWhenCancelled: 'Statws pan gafodd ei ganslo'
+    })
+    expect(labels.status).toEqual({
+      pending: 'Yn aros',
+      accepted: 'Wedi Derbyn',
+      notSubmitted: 'Heb gyflwyno'
+    })
+    expect(labels.recyclingObligations).toEqual({
+      met: 'Cyflawnwyd',
+      notMet: 'Heb gyflawni'
+    })
+    expect(labels.regulation43).toEqual({
+      compliant: 'Yn cydymffurfio',
+      notCompliant: 'Ddim yn cydymffurfio'
+    })
     expect(buildReportHeading('direct-producers', NOW, labels)).toBe(
-      'All certificate of compliance submissions, Dydd Llun 19 Hydref'
+      'Pob cyflwyniad tystysgrif cydymffurfio, Dydd Llun 19 Hydref'
+    )
+    expect(buildReportHeading('compliance-schemes', NOW, labels)).toBe(
+      'Pob cyflwyniad datganiad cydymffurfio, Dydd Llun 19 Hydref'
     )
   })
 
