@@ -39,11 +39,12 @@ describe('unsubmittedOrganisationName', () => {
 })
 
 describe('toUnsubmittedOrganisation', () => {
-  test('materialises trading name and reference number on the row', () => {
+  test('materialises the scheme name, operator name and reference number on the row', () => {
     expect(
       toUnsubmittedOrganisation({
         organisationId: 'org-cs',
         registrationType: COMPLIANCE_SCHEME,
+        complianceSchemeName: 'CS_GENERATED_110987_England',
         schemeOperatorName: 'Operator Co',
         organisationReferenceNumber: '110987',
         obligations: []
@@ -51,7 +52,8 @@ describe('toUnsubmittedOrganisation', () => {
     ).toEqual(
       expect.objectContaining({
         organisationId: 'org-cs',
-        name: 'Operator Co',
+        name: 'CS_GENERATED_110987_England',
+        schemeOperatorName: 'Operator Co',
         referenceNumber: '110987',
         recyclingObligationsMet: null,
         obligationCoveragePercentage: null

@@ -18,6 +18,11 @@ export const MOCK_BUSINESS_COUNTRY_SCOTLAND = 'GB-SCT'
 export const MOCK_BUSINESS_COUNTRY_NORTHERN_IRELAND = 'GB-NIR'
 export const MOCK_REGISTRATION_TIMESTAMP = '2026-03-31T23:20:34.294+00:00'
 
+// Scheme names are generated on test; only the operator name is readable.
+export function generatedSchemeName(organisation) {
+  return `CS_GENERATED_${organisation.reference}_England`
+}
+
 export const MOCK_CS_SUBMITTED_TIMESTAMP = '2027-01-20T00:00:00Z'
 export const MOCK_CURRENT_YEAR_ACCEPTED_TIMESTAMP = '2026-02-13T09:42:00Z'
 export const MOCK_CURRENT_YEAR_CANCELLED_TIMESTAMP = '2026-05-22T14:18:00Z'
