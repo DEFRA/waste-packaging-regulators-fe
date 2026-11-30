@@ -1533,7 +1533,7 @@ describe('certificates of compliance — journey', () => {
       ])
     })
 
-    it('names compliance schemes by scheme name and shows Regulation 43 for submitted schemes only', async () => {
+    it('names compliance schemes by scheme operator, as the list does, and shows Regulation 43 for submitted schemes only', async () => {
       app.given([
         {
           name: 'Bravo Scheme',
@@ -1561,6 +1561,7 @@ describe('certificates of compliance — journey', () => {
         },
         {
           name: 'Charlie Scheme',
+          operatorName: 'Charlie Operator Ltd',
           type: 'compliance-scheme',
           status: 'not-submitted'
         },
@@ -1587,9 +1588,9 @@ describe('certificates of compliance — journey', () => {
           row['Regulation 43']
         ])
       ).toEqual([
-        ['Alpha Scheme', 'Accepted', 'Not compliant'],
-        ['Bravo Scheme', 'Pending', 'Compliant'],
-        ['Charlie Scheme', 'Not submitted', null]
+        ['Alpha Operator Ltd', 'Accepted', 'Not compliant'],
+        ['Bravo Operator Ltd', 'Pending', 'Compliant'],
+        ['Charlie Operator Ltd', 'Not submitted', null]
       ])
       expect(rows[0]).toEqual(
         expect.objectContaining(blankCancellationBlock(1))

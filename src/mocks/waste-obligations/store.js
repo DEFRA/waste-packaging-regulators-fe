@@ -167,11 +167,10 @@ export function createObligationsStore(records = []) {
       rows = rows.filter((row) => row.businessCountry === country)
     }
 
-    // Narrower than the declaration search: this projection holds only a name
-    // and a reference number to match against.
+    // Names and reference number only, as the backend matches.
     if (search) {
       rows = rows.filter((row) =>
-        [row.name, row.referenceNumber]
+        [row.name, row.schemeOperatorName, row.referenceNumber]
           .filter(Boolean)
           .join(' ')
           .toLowerCase()

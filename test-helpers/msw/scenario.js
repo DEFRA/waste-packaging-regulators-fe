@@ -192,11 +192,12 @@ function buildOrganisation(spec, index) {
   const operatorName = isComplianceScheme
     ? (spec.operatorName ?? displayName)
     : null
-  const schemeName = isComplianceScheme
-    ? (spec.schemeName ?? displayName)
-    : null
   const organisationId = spec.organisationId ?? `scenario-org-${index}`
   const reference = spec.reference ?? `SCN${String(index + 1).padStart(4, '0')}`
+  // Generated, as on test, so rendering the scheme name fails a test.
+  const schemeName = isComplianceScheme
+    ? (spec.schemeName ?? `CS_GENERATED_${reference}_England`)
+    : null
   const companiesHouseNumber =
     'companiesHouseNumber' in spec
       ? spec.companiesHouseNumber

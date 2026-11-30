@@ -46,17 +46,21 @@ function isBlank(value) {
   return value == null || String(value).trim() === ''
 }
 
-// Deliberately NOT declaration.js's listOrganisationName: submitted tabs show the
-// scheme operator from the declaration snapshot, but the unsubmitted endpoint
-// materialises schemeOperatorName for compliance schemes, falling back to
-// organisationName when that field is blank.
+// The waste-organisations name: for a compliance scheme, the scheme name.
+function unsubmittedEndpointName(record) {
+  return record.registrationType === COMPLIANCE_SCHEME
+    ? (record.complianceSchemeName ?? record.organisationName)
+    : record.organisationName
+}
+
+// What the not-submitted row shows: the operator, else the endpoint's name.
 export function unsubmittedOrganisationName(record) {
   if (record.registrationType !== COMPLIANCE_SCHEME) {
     return record.organisationName
   }
 
   return isBlank(record.schemeOperatorName)
-    ? record.organisationName
+    ? unsubmittedEndpointName(record)
     : record.schemeOperatorName
 }
 
@@ -66,7 +70,7 @@ export function toUnsubmittedOrganisation(record) {
     obligationYear: OBLIGATION_YEAR,
     registrationType: record.registrationType,
     businessCountry: record.businessCountry ?? MOCK_BUSINESS_COUNTRY,
-    name: unsubmittedOrganisationName(record),
+    name: unsubmittedEndpointName(record),
     schemeOperatorName:
       record.registrationType === COMPLIANCE_SCHEME
         ? (record.schemeOperatorName ?? null)

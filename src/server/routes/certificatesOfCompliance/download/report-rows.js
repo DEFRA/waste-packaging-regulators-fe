@@ -1,11 +1,6 @@
-import {
-  UNKNOWN_ORGANISATION,
-  statusBySubmissionStatus
-} from '../common/constants.js'
-import {
-  declarationCoveragePercentage,
-  isComplianceSchemeRegistrationType
-} from '../common/display.js'
+import { statusBySubmissionStatus } from '../common/constants.js'
+import { declarationCoveragePercentage } from '../common/display.js'
+import { mapOrganisationName } from '../common/organisation.js'
 import { displayStoredCancelReason } from '../cancel/reasons.js'
 import {
   auditAction,
@@ -18,18 +13,6 @@ import { reportLabels } from './report-labels.js'
 const statusKeyByDeclarationStatus = {
   [statusBySubmissionStatus.pending]: 'pending',
   [statusBySubmissionStatus.accepted]: 'accepted'
-}
-
-// Compliance schemes are named by scheme name, not operator, for every status.
-export function reportOrganisationName(organisation) {
-  if (isComplianceSchemeRegistrationType(organisation.registrationType)) {
-    return (
-      organisation.complianceSchemeName ??
-      organisation.name ??
-      UNKNOWN_ORGANISATION
-    )
-  }
-  return organisation.name ?? UNKNOWN_ORGANISATION
 }
 
 // Reference numbers are stored as numbers so they sort, but kept as text if
@@ -141,7 +124,7 @@ export function declarationToReportRow(
 
   return {
     organisationId: organisation.id,
-    organisationName: reportOrganisationName(organisation),
+    organisationName: mapOrganisationName(organisation),
     organisationReference: reportReferenceNumber(organisation.referenceNumber),
     status: labels.status[statusKeyByDeclarationStatus[declaration.status]],
     regulation43: regulation43Text(declaration.isRegulation43Compliant, labels),
@@ -165,7 +148,7 @@ export function unsubmittedToReportRow(
 ) {
   return {
     organisationId: row.organisationId,
-    organisationName: row.name ?? UNKNOWN_ORGANISATION,
+    organisationName: mapOrganisationName(row),
     organisationReference: reportReferenceNumber(row.referenceNumber),
     status: labels.status.notSubmitted,
     regulation43: null,

@@ -32,8 +32,8 @@ function declaration(id, organisationId, name, status, extra = {}) {
       id: organisationId,
       registrationType: 'ComplianceScheme',
       name: null,
-      complianceSchemeName: name,
-      schemeOperatorName: `${name} Operator`,
+      complianceSchemeName: 'CS_GENERATED_100234_England',
+      schemeOperatorName: name,
       referenceNumber: '100234'
     },
     obligations: [{ material: 'Plastic', tonnages: { obligated: 10 } }],
@@ -182,7 +182,9 @@ describe('#getComplianceReport', () => {
     obligationsApi.listUnsubmittedComplianceDeclarations = pagedUnsubmitted([
       {
         organisationId: 'org-2',
-        name: 'Alpha Scheme',
+        registrationType: 'ComplianceScheme',
+        name: 'CS_GENERATED_100100_England',
+        schemeOperatorName: 'Alpha Scheme',
         referenceNumber: '100100',
         recyclingObligationsMet: true,
         obligationCoveragePercentage: 100
