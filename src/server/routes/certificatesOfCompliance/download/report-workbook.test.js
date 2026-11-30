@@ -3,7 +3,6 @@ import {
   CELL_BORDER,
   HEADING_FILL,
   REPORT_DATE_ALIGNMENT,
-  REPORT_DATE_FORMAT,
   safeSheetName,
   REPORT_TITLE_ROWS,
   buildReportWorkbook,
@@ -11,8 +10,11 @@ import {
   reportColumns
 } from './report-workbook.js'
 import { loadReport } from './report.page-object.js'
+import { reportLabels } from './report-labels.js'
 
 const HEADING = 'All certificate of compliance submissions, Monday 19 October'
+const ENGLISH_DATE_FORMAT = 'd mmmm yyyy'
+const WELSH_DATE_FORMAT = '[$-452]d mmmm yyyy'
 
 const DIRECT_PRODUCER_HEADERS = [
   'Organisation name',
@@ -105,10 +107,16 @@ const notSubmittedRow = {
 
 async function build(
   isComplianceScheme,
-  rows = [acceptedRow, notSubmittedRow]
+  rows = [acceptedRow, notSubmittedRow],
+  labels = reportLabels()
 ) {
   return loadReport(
-    await buildReportWorkbook({ heading: HEADING, rows, isComplianceScheme })
+    await buildReportWorkbook({
+      heading: HEADING,
+      rows,
+      isComplianceScheme,
+      labels
+    })
   )
 }
 
@@ -209,7 +217,24 @@ describe('#report-workbook', () => {
     const dataRow = headingsRowNumber + 1
     for (const column of ['H', 'I']) {
       const cell = worksheet.getCell(`${column}${dataRow}`)
-      expect(cell.numFmt).toBe(REPORT_DATE_FORMAT)
+      expect(cell.numFmt).toBe(ENGLISH_DATE_FORMAT)
+      expect(cell.alignment).toEqual(REPORT_DATE_ALIGNMENT)
+    }
+  })
+
+  test('names the months in Welsh in every date cell of a Welsh report, still as dates', async () => {
+    const { worksheet, headingsRowNumber } = await build(
+      false,
+      [{ ...acceptedRow, cancellationHistory: [olderCancellation] }],
+      reportLabels('cy')
+    )
+    const dataRow = headingsRowNumber + 1
+
+    // Date submitted and Date accepted (G, H), then Cancellation 1's dates (K, L).
+    for (const column of ['G', 'H', 'K', 'L']) {
+      const cell = worksheet.getCell(`${column}${dataRow}`)
+      expect(cell.value).toBeInstanceOf(Date)
+      expect(cell.numFmt).toBe(WELSH_DATE_FORMAT)
       expect(cell.alignment).toEqual(REPORT_DATE_ALIGNMENT)
     }
   })
@@ -477,7 +502,7 @@ describe('#report-workbook', () => {
       for (const column of ['K', 'L', 'P', 'Q']) {
         const cell = worksheet.getCell(`${column}${dataRow}`)
         expect(cell.value).toBeInstanceOf(Date)
-        expect(cell.numFmt).toBe(REPORT_DATE_FORMAT)
+        expect(cell.numFmt).toBe(ENGLISH_DATE_FORMAT)
         expect(cell.alignment).toEqual(REPORT_DATE_ALIGNMENT)
       }
     })

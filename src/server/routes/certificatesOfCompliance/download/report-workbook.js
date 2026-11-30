@@ -1,9 +1,13 @@
 import ExcelJS from 'exceljs'
 import { reportLabels } from './report-labels.js'
 
-export const REPORT_DATE_FORMAT = 'd mmmm yyyy'
 // Excel puts dates on the right; the prototype has them on the left.
 export const REPORT_DATE_ALIGNMENT = { horizontal: 'left' }
+
+// Date cells use the report language's format; see reportLabels.
+function dateFormatFor(column, labels) {
+  return column.isDate ? labels.dateFormat : undefined
+}
 
 // Numbers keep Excel's General format, as in the prototype: 100 and 4050.
 
@@ -23,13 +27,13 @@ const REPORT_COLUMNS = [
   {
     key: 'dateSubmitted',
     width: 18,
-    numFmt: REPORT_DATE_FORMAT,
+    isDate: true,
     alignment: REPORT_DATE_ALIGNMENT
   },
   {
     key: 'dateAccepted',
     width: 18,
-    numFmt: REPORT_DATE_FORMAT,
+    isDate: true,
     alignment: REPORT_DATE_ALIGNMENT
   },
   { key: 'acceptedBy', width: 28 },
@@ -39,7 +43,11 @@ const REPORT_COLUMNS = [
 export function reportColumns(isComplianceScheme, labels = reportLabels()) {
   return REPORT_COLUMNS.filter(
     (column) => isComplianceScheme || !column.complianceSchemesOnly
-  ).map((column) => ({ ...column, header: labels.columns[column.key] }))
+  ).map((column) => ({
+    ...column,
+    header: labels.columns[column.key],
+    numFmt: dateFormatFor(column, labels)
+  }))
 }
 
 // Darker grey behind the cancellation headings, as in the prototype.
@@ -54,13 +62,13 @@ const CANCELLATION_COLUMNS = [
   {
     key: 'dateSubmitted',
     width: 18,
-    numFmt: REPORT_DATE_FORMAT,
+    isDate: true,
     alignment: REPORT_DATE_ALIGNMENT
   },
   {
     key: 'dateCancelled',
     width: 18,
-    numFmt: REPORT_DATE_FORMAT,
+    isDate: true,
     alignment: REPORT_DATE_ALIGNMENT
   },
   { key: 'cancelledBy', width: 28 },
@@ -82,6 +90,7 @@ export function cancellationBlocks(blockCount, labels = reportLabels()) {
     columns: CANCELLATION_COLUMNS.map((column) => ({
       ...column,
       header: labels.cancellation.columns[column.key],
+      numFmt: dateFormatFor(column, labels),
       headingFill: CANCELLATION_HEADING_FILL,
       value: (row) => row.cancellationHistory?.[index]?.[column.key]
     }))

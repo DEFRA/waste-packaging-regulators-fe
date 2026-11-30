@@ -1,4 +1,5 @@
 import { buildReportFilename, buildReportHeading } from './report-naming.js'
+import { reportLabels } from './report-labels.js'
 
 describe('#report-naming', () => {
   describe('buildReportFilename', () => {
@@ -27,6 +28,26 @@ describe('#report-naming', () => {
           new Date('2026-06-30T23:30:00Z')
         )
       ).toBe('2026-certificates-of-compliance-all-01-07-2026.xlsx')
+    })
+
+    test('names a Welsh direct producer report in Welsh', () => {
+      expect(
+        buildReportFilename(
+          'direct-producers',
+          new Date('2026-10-19T09:00:00Z'),
+          reportLabels('cy')
+        )
+      ).toBe('2026-tystysgrifau-cydymffurfio-holl-19-10-2026.xlsx')
+    })
+
+    test('names a Welsh compliance scheme report in Welsh', () => {
+      expect(
+        buildReportFilename(
+          'compliance-schemes',
+          new Date('2026-10-19T09:00:00Z'),
+          reportLabels('cy')
+        )
+      ).toBe('2026-datganiadau-cydymffurfio-holl-19-10-2026.xlsx')
     })
   })
 

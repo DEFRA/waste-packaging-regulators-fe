@@ -2,10 +2,24 @@ import {
   clearLocaleCacheForTests,
   seedLocaleDictionaryForTests
 } from '#server/common/helpers/i18n/translate.js'
+import { createRequire } from 'node:module'
 import { reportLabels } from './report-labels.js'
 import { buildReportHeading } from './report-naming.js'
 
+const require = createRequire(import.meta.url)
+const en = require('#server/locales/en.json')
+const cy = require('#server/locales/cy.json')
+
 const NOW = new Date('2026-10-19T09:00:00Z')
+
+// Every string under an object, keyed by its dotted path.
+function flatten(strings, prefix = '') {
+  return Object.entries(strings).flatMap(([key, value]) =>
+    typeof value === 'object'
+      ? flatten(value, `${prefix}${key}.`)
+      : [[`${prefix}${key}`, value]]
+  )
+}
 
 // Placeholder strings, not real Welsh: they only show where each label comes from.
 const completeWelshReport = {
@@ -62,6 +76,7 @@ describe('#report-labels', () => {
     const labels = reportLabels()
 
     expect(labels.bcp47).toBe('en-GB')
+    expect(labels.dateFormat).toBe('d mmmm yyyy')
     expect(labels.sheetName).toBe('Report')
     expect(labels.columns.totalObligationTonnes).toBe(
       'Total obligation (tonnes)'
@@ -75,12 +90,64 @@ describe('#report-labels', () => {
     )
   })
 
-  test('falls back to the English strings while cy.json has no report strings', () => {
+  test('has a Welsh string in cy.json for every English report string', () => {
+    const english = flatten(en.certificatesOfCompliance.report)
+    const welsh = Object.fromEntries(
+      flatten(cy.certificatesOfCompliance.report ?? {})
+    )
+
+    expect(english.length).toBeGreaterThan(0)
+    const missing = english
+      .map(([key]) => key)
+      .filter((key) => !welsh[key]?.trim())
+    expect(missing).toEqual([])
+  })
+
+  test('uses the Welsh strings from cy.json for the whole report', () => {
     const labels = reportLabels('cy')
 
-    expect(labels.status.pending).toBe('Pending')
+    expect(labels.bcp47).toBe('cy-GB')
+    expect(labels.dateFormat).toBe('[$-452]d mmmm yyyy')
+    expect(labels.sheetName).toBe('Riportio')
+    expect(labels.columns).toEqual({
+      organisationName: 'Enw’r sefydliad',
+      organisationReference: 'ID y Sefydliad',
+      status: 'Statws',
+      regulation43: 'Rheoliad 43',
+      recyclingObligations: 'Rhwymedigaethau ailgylchu',
+      percentageMet: 'Canran a gyflawnwyd',
+      totalObligationTonnes: 'Cyfanswm y rhwymedigaeth (tunnell)',
+      dateSubmitted: 'Dyddiad cyflwyno',
+      dateAccepted: 'Dyddiad derbyn',
+      acceptedBy: 'Derbyniwyd gan',
+      cancellations: 'Cansladau'
+    })
+    expect(labels.cancellation.heading(2)).toBe('Cansladau 2')
+    expect(labels.cancellation.columns).toEqual({
+      dateSubmitted: 'Dyddiad cyflwyno',
+      dateCancelled: 'Dyddiad canslo',
+      cancelledBy: 'Canslwyd gan',
+      reason: 'Rheswm',
+      statusWhenCancelled: 'Statws pan gafodd ei ganslo'
+    })
+    expect(labels.status).toEqual({
+      pending: 'Yn aros',
+      accepted: 'Wedi Derbyn',
+      notSubmitted: 'Heb gyflwyno'
+    })
+    expect(labels.recyclingObligations).toEqual({
+      met: 'Cyflawnwyd',
+      notMet: 'Heb gyflawni'
+    })
+    expect(labels.regulation43).toEqual({
+      compliant: 'Yn cydymffurfio',
+      notCompliant: 'Ddim yn cydymffurfio'
+    })
     expect(buildReportHeading('direct-producers', NOW, labels)).toBe(
-      'All certificate of compliance submissions, Dydd Llun 19 Hydref'
+      'Pob cyflwyniad tystysgrif cydymffurfio, Dydd Llun 19 Hydref'
+    )
+    expect(buildReportHeading('compliance-schemes', NOW, labels)).toBe(
+      'Pob cyflwyniad datganiad cydymffurfio, Dydd Llun 19 Hydref'
     )
   })
 
