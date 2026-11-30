@@ -18,9 +18,7 @@ describe('buildCaseManagementTrustHeaders', () => {
     expect(headers).toEqual({
       'x-cdp-client-id': 'frontend',
       'x-cdp-user-id': 'user-1',
-      'x-cdp-user-name': 'Alex Regulator',
-      'x-cdp-user-nation': 'ENGLAND',
-      'x-cdp-user-email': 'alex@example.com'
+      'x-cdp-user-nation': 'ENGLAND'
     })
   })
 

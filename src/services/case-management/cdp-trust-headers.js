@@ -14,9 +14,7 @@ export function buildCaseManagementTrustHeaders({
   const headers = {
     'x-cdp-client-id': clientId,
     'x-cdp-user-id': textOrEmpty(sessionUser?.id),
-    'x-cdp-user-name': textOrEmpty(sessionUser?.name),
-    'x-cdp-user-nation': nation ?? '',
-    'x-cdp-user-email': textOrEmpty(sessionUser?.email)
+    'x-cdp-user-nation': nation ?? ''
   }
 
   if (!authKey) {
