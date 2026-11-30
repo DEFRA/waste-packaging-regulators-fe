@@ -1741,7 +1741,12 @@ describe('certificates of compliance — journey', () => {
         expect(heading).toMatch(
           /^Pob cyflwyniad datganiad cydymffurfio, Dydd [A-Z][a-z]+ \d{1,2} [A-Z][a-z]+$/
         )
-        expect(headers[3]).toBe('Rheoliad 43')
+        expect(headers).toEqual([
+          ...WELSH_DIRECT_PRODUCER_HEADERS.slice(0, 3),
+          'Rheoliad 43',
+          ...WELSH_DIRECT_PRODUCER_HEADERS.slice(3),
+          ...WELSH_CANCELLATION_HEADERS
+        ])
         expect(rows.map((row) => [row.Statws, row['Rheoliad 43']])).toEqual([
           ['Wedi Derbyn', 'Yn cydymffurfio'],
           ['Yn aros', 'Ddim yn cydymffurfio']

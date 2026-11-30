@@ -2,10 +2,24 @@ import {
   clearLocaleCacheForTests,
   seedLocaleDictionaryForTests
 } from '#server/common/helpers/i18n/translate.js'
+import { createRequire } from 'node:module'
 import { reportLabels } from './report-labels.js'
 import { buildReportHeading } from './report-naming.js'
 
+const require = createRequire(import.meta.url)
+const en = require('#server/locales/en.json')
+const cy = require('#server/locales/cy.json')
+
 const NOW = new Date('2026-10-19T09:00:00Z')
+
+// Every string under an object, keyed by its dotted path.
+function flatten(strings, prefix = '') {
+  return Object.entries(strings).flatMap(([key, value]) =>
+    typeof value === 'object'
+      ? flatten(value, `${prefix}${key}.`)
+      : [[`${prefix}${key}`, value]]
+  )
+}
 
 // Placeholder strings, not real Welsh: they only show where each label comes from.
 const completeWelshReport = {
@@ -74,6 +88,19 @@ describe('#report-labels', () => {
     expect(labels.cancellation.columns.statusWhenCancelled).toBe(
       'Status when cancelled'
     )
+  })
+
+  test('has a Welsh string in cy.json for every English report string', () => {
+    const english = flatten(en.certificatesOfCompliance.report)
+    const welsh = Object.fromEntries(
+      flatten(cy.certificatesOfCompliance.report ?? {})
+    )
+
+    expect(english.length).toBeGreaterThan(0)
+    const missing = english
+      .map(([key]) => key)
+      .filter((key) => !welsh[key]?.trim())
+    expect(missing).toEqual([])
   })
 
   test('uses the Welsh strings from cy.json for the whole report', () => {
