@@ -118,5 +118,8 @@ export async function getComplianceReport(
     labels
   })
 
-  return { filename: buildReportFilename(organisationType, now), buffer }
+  return {
+    filename: buildReportFilename(organisationType, now, labels),
+    buffer
+  }
 }

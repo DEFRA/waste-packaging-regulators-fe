@@ -341,6 +341,10 @@
     },
     "report": {
       "sheetName": "Riportio",
+      "fileName": {
+        "certificates": "tystysgrifau-cydymffurfio-holl",
+        "statements": "datganiadau-cydymffurfio-holl"
+      },
       "heading": {
         "certificates": "Pob cyflwyniad tystysgrif cydymffurfio, {{day}}",
         "statements": "Pob cyflwyniad datganiad cydymffurfio, {{day}}"

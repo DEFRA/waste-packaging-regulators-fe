@@ -355,6 +355,10 @@
     },
     "report": {
       "sheetName": "Report",
+      "fileName": {
+        "certificates": "certificates-of-compliance-all",
+        "statements": "statements-of-compliance-all"
+      },
       "heading": {
         "certificates": "All certificate of compliance submissions, {{day}}",
         "statements": "All statement of compliance submissions, {{day}}"

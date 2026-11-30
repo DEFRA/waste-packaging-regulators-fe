@@ -36,6 +36,10 @@ export function reportLabels(locale = DEFAULT_LOCALE) {
     locale,
     bcp47: localeToBcp47(locale),
     sheetName: t('sheetName'),
+    fileName: {
+      certificates: t('fileName.certificates'),
+      statements: t('fileName.statements')
+    },
     heading: {
       certificates: (day) => t('heading.certificates', { day }),
       statements: (day) => t('heading.statements', { day })

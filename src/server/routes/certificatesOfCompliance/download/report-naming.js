@@ -11,9 +11,14 @@ function documentNounPlural(organisationType) {
 }
 
 // e.g. 2026-certificates-of-compliance-all-19-10-2026.xlsx
-export function buildReportFilename(organisationType, now) {
+export function buildReportFilename(
+  organisationType,
+  now,
+  labels = reportLabels()
+) {
   const { year, month, day } = londonCalendarParts(now)
-  return `${COMPLIANCE_YEAR}-${documentNounPlural(organisationType)}-of-compliance-all-${day}-${month}-${year}.xlsx`
+  const name = labels.fileName[documentNounPlural(organisationType)]
+  return `${COMPLIANCE_YEAR}-${name}-${day}-${month}-${year}.xlsx`
 }
 
 // e.g. All certificate of compliance submissions, Monday 19 October

@@ -1658,6 +1658,9 @@ describe('certificates of compliance — journey', () => {
         const response = await app.get(welshReportUrl('direct-producers'))
 
         expect(response.statusCode).toBe(statusCodes.ok)
+        expect(response.headers['content-disposition']).toMatch(
+          /^attachment; filename="2026-tystysgrifau-cydymffurfio-holl-\d{2}-\d{2}-\d{4}\.xlsx"$/
+        )
         const { heading, headers, rows, worksheet } = await loadReport(
           response.rawPayload
         )
@@ -1716,6 +1719,9 @@ describe('certificates of compliance — journey', () => {
         const response = await app.get(welshReportUrl('compliance-schemes'))
 
         expect(response.statusCode).toBe(statusCodes.ok)
+        expect(response.headers['content-disposition']).toMatch(
+          /^attachment; filename="2026-datganiadau-cydymffurfio-holl-\d{2}-\d{2}-\d{4}\.xlsx"$/
+        )
         const { heading, headers, rows } = await loadReport(response.rawPayload)
         expect(heading).toMatch(
           /^Pob cyflwyniad datganiad cydymffurfio, Dydd [A-Z][a-z]+ \d{1,2} [A-Z][a-z]+$/
