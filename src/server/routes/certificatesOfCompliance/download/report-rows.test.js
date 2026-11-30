@@ -113,19 +113,19 @@ describe('#report-rows', () => {
       expect(row.acceptedBy).toBe('John Doe')
     })
 
-    test('names a compliance scheme by its scheme name, not the operator', () => {
+    test('names a compliance scheme by its scheme operator, as the list does', () => {
       const row = declarationToReportRow(
         declaration({
           organisation: {
             registrationType: 'ComplianceScheme',
             name: null,
-            complianceSchemeName: 'Example Compliance Scheme',
+            complianceSchemeName: 'CS_GENERATED_100234_England',
             schemeOperatorName: 'Example Scheme Operator Ltd'
           }
         })
       )
 
-      expect(row.organisationName).toBe('Example Compliance Scheme')
+      expect(row.organisationName).toBe('Example Scheme Operator Ltd')
     })
 
     test.each([
@@ -218,12 +218,24 @@ describe('#report-rows', () => {
       })
     })
 
-    test('uses name for a compliance scheme, not the scheme operator name', () => {
+    test('names a compliance scheme by its scheme operator, as the list does', () => {
+      const row = unsubmittedToReportRow(
+        unsubmitted({
+          registrationType: 'ComplianceScheme',
+          name: 'CS_GENERATED_100234_England',
+          schemeOperatorName: 'Example Scheme Operator Ltd'
+        })
+      )
+
+      expect(row.organisationName).toBe('Example Scheme Operator Ltd')
+    })
+
+    test('falls back to name when a compliance scheme has no scheme operator', () => {
       const row = unsubmittedToReportRow(
         unsubmitted({
           registrationType: 'ComplianceScheme',
           name: 'Example Compliance Scheme',
-          schemeOperatorName: 'Example Scheme Operator Ltd'
+          schemeOperatorName: null
         })
       )
 
