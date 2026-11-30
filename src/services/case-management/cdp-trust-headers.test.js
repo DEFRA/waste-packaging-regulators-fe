@@ -1,4 +1,3 @@
-import { createHmac } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 
 import { buildCaseManagementTrustHeaders } from './cdp-trust-headers.js'
@@ -13,7 +12,7 @@ describe('buildCaseManagementTrustHeaders', () => {
         nationId: 1
       },
       clientId: 'frontend',
-      sharedSecret: ''
+      authKey: ''
     })
 
     expect(headers).toEqual({
@@ -25,7 +24,7 @@ describe('buildCaseManagementTrustHeaders', () => {
     })
   })
 
-  test('adds HMAC headers when sharedSecret is set', () => {
+  test('adds the API key header when authKey is set', () => {
     const headers = buildCaseManagementTrustHeaders({
       sessionUser: {
         id: 'user-1',
@@ -34,30 +33,10 @@ describe('buildCaseManagementTrustHeaders', () => {
         nationId: 4
       },
       clientId: 'frontend',
-      sharedSecret: 'test-secret'
+      authKey: 'test-auth-key'
     })
 
-    expect(headers['x-cdp-auth-timestamp']).toMatch(
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
-    )
-    expect(headers['x-cdp-auth-nonce']).toBeTruthy()
+    expect(headers['x-cdp-auth-key']).toBe('test-auth-key')
     expect(headers['x-cdp-user-nation']).toBe('WALES')
-
-    const payload = [
-      'v3',
-      'frontend',
-      'user-1',
-      'Alex Regulator',
-      '',
-      'WALES',
-      'alex@example.com',
-      headers['x-cdp-auth-timestamp'],
-      headers['x-cdp-auth-nonce']
-    ].join('\n')
-    const expected = createHmac('sha256', 'test-secret')
-      .update(payload)
-      .digest('base64')
-
-    expect(headers['x-cdp-auth-signature']).toBe(expected)
   })
 })

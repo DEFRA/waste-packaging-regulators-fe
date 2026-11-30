@@ -97,12 +97,12 @@ export function createCaseManagementApiService({
   }
 
   const clientId = config.get('caseManagementApi.clientId')
-  const sharedSecret = config.get('caseManagementApi.sharedSecret')
+  const authKey = config.get('caseManagementApi.authKey')
   const xApiKey = config.get('caseManagementApi.xApiKey')
   const trustHeaders = buildCaseManagementTrustHeaders({
     sessionUser,
     clientId,
-    sharedSecret
+    authKey
   })
 
   return new CaseManagementApiService({

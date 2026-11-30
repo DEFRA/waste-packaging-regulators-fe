@@ -28,11 +28,11 @@ export const caseManagementConfig = {
       default: 'frontend',
       env: 'CASE_MANAGEMENT_API_CLIENT_ID'
     },
-    sharedSecret: {
-      doc: 'HMAC secret for BFF signing (maps to AUTH_SHARED_SECRET__MANAGEMENT_FE on Case Management). Empty in local Development.',
+    authKey: {
+      doc: 'API key sent as x-cdp-auth-key (matches AUTH_API_KEY__MANAGEMENT_FE on Case Management). Empty in local Development.',
       format: String,
       default: '',
-      env: 'CASE_MANAGEMENT_API_SHARED_SECRET',
+      env: 'CASE_MANAGEMENT_API_AUTH_KEY',
       sensitive: true
     },
     xApiKey: {

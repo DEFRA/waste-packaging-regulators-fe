@@ -260,7 +260,7 @@ The Case Management service runs separately ([`waste-regulator-case-management`]
 
 The case list is served at `/cases` only when `CASE_MANAGEMENT_ENABLED=true`.
 
-Deployed dev environments also need `CASE_MANAGEMENT_API_SHARED_SECRET` and `CASE_MANAGEMENT_API_X_API_KEY` so the BFF can sign requests and pass the ephemeral API gateway.
+Deployed dev environments also need `CASE_MANAGEMENT_API_AUTH_KEY` and `CASE_MANAGEMENT_API_X_API_KEY` so the BFF can authenticate to Case Management and pass the ephemeral API gateway.
 
 ### Country-specific mock data
 
