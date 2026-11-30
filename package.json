@@ -99,6 +99,7 @@
     "vitest": "4.1.11"
   },
   "overrides": {
-    "tmp": "0.2.7"
+    "tmp": "0.2.7",
+    "source-map-js": "^1.2.2"
   }
 }
