@@ -1379,6 +1379,21 @@ describe('certificates of compliance — journey', () => {
             expect(response.payload).not.toContain('submission_status=')
           }
         )
+
+        it('shows the download button in Welsh, linking to the Welsh report', async () => {
+          const response = await app.get(
+            `/certificates-of-compliance?type=${organisationType}&lang=cy`
+          )
+
+          expect(response.statusCode).toBe(statusCodes.ok)
+          const button = load(response.payload)(
+            '[data-testid="download-report"]'
+          )
+          expect(button.text().trim()).toBe('Lawrlwytho riportio (Excel)')
+          expect(button.attr('href')).toBe(
+            `/certificates-of-compliance/download?organisation_type=${organisationType}&lang=cy`
+          )
+        })
       }
     )
 
