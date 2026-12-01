@@ -109,32 +109,49 @@ describe('initRegulatorSessionSync', () => {
     initRegulatorSessionSync()
 
     expect(location.replace).toHaveBeenCalledWith(
-      '/dashboard/signed-out?lang=cy#top'
+      '/dashboard/signed-out?lang=cy'
     )
   })
 
-  it('strips extra leading slashes on same-origin returnTo paths', () => {
+  it('drops unsupported lang parameters from returnTo', () => {
     const { location } = setupBrowser({
       origin: 'https://regulators.defra.gov.uk',
       pathname: '/signed-out',
       search:
-        '?returnTo=https%3A%2F%2Fregulators.defra.gov.uk%2F%2Fevil.example'
+        '?returnTo=https%3A%2F%2Fregulators.defra.gov.uk%2Fdashboard%2Fsigned-out%3Flang%3Dfr'
     })
 
     initRegulatorSessionSync()
 
-    expect(location.replace).toHaveBeenCalledWith('/evil.example')
+    expect(location.replace).toHaveBeenCalledWith('/dashboard/signed-out')
   })
 
-  it('follows http://127.0.0.1 returnTo without a port when on localhost', () => {
+  it.each([
+    ['double-slash path', 'https://regulators.defra.gov.uk//evil.example'],
+    ['disallowed path', 'https://regulators.defra.gov.uk/other']
+  ])('ignores disallowed same-origin returnTo (%s)', (_, rawReturnTo) => {
     const { location } = setupBrowser({
+      origin: 'https://regulators.defra.gov.uk',
       pathname: '/signed-out',
-      search: '?returnTo=http%3A%2F%2F127.0.0.1%2Fsigned-out'
+      search: `?returnTo=${encodeURIComponent(rawReturnTo)}`
     })
 
     initRegulatorSessionSync()
 
-    expect(location.replace).toHaveBeenCalledWith('http://127.0.0.1/signed-out')
+    expect(location.replace).not.toHaveBeenCalled()
+  })
+
+  it('follows http://127.0.0.1 returnTo with lang=en and no port when on localhost', () => {
+    const { location } = setupBrowser({
+      pathname: '/signed-out',
+      search: '?returnTo=http%3A%2F%2F127.0.0.1%2Fsigned-out%3Flang%3Den'
+    })
+
+    initRegulatorSessionSync()
+
+    expect(location.replace).toHaveBeenCalledWith(
+      'http://127.0.0.1/signed-out?lang=en'
+    )
   })
 
   it.each([

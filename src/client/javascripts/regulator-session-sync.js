@@ -1,16 +1,15 @@
 const STORAGE_KEY = 'regulator-auth-revoked'
 const LOGOUT_LINK_SELECTOR = 'a[href*="/logout"]'
 const LOCALHOST_HOSTNAMES = new Set(['localhost', '127.0.0.1'])
+const ALLOWED_RETURN_PATHS = [
+  '/signed-out',
+  '/dashboard/signed-out',
+  '/manage-waste-dashboard/signed-out',
+  '/certificates-of-compliance/signed-out'
+]
+const DIGIT_CHARS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
 
 let logoutUrl = '/logout'
-
-function stripLeadingSlashes(pathname) {
-  let start = 0
-  while (pathname[start] === '/') {
-    start += 1
-  }
-  return pathname.slice(start)
-}
 
 function parseHttpUrl(rawUrl) {
   if (!rawUrl) {
@@ -27,10 +26,45 @@ function parseHttpUrl(rawUrl) {
   }
 }
 
+function getAllowedReturnPath(pathname) {
+  for (const allowed of ALLOWED_RETURN_PATHS) {
+    if (allowed === pathname) {
+      return allowed
+    }
+  }
+  return null
+}
+
+function getAllowedLangQuery(lang) {
+  if (lang === 'cy') {
+    return '?lang=cy'
+  }
+  if (lang === 'en') {
+    return '?lang=en'
+  }
+  return ''
+}
+
+function formatLocalPort(rawPort) {
+  if (!rawPort) {
+    return ''
+  }
+
+  let cleanPort = ':'
+  for (let i = 0; i < rawPort.length; i += 1) {
+    for (const digit of DIGIT_CHARS) {
+      if (digit === rawPort[i]) {
+        cleanPort += digit
+      }
+    }
+  }
+  return cleanPort
+}
+
 function buildLocalDevReturnToUrl(parsed, safePath) {
   const protocol = parsed.protocol === 'https:' ? 'https://' : 'http://'
   const hostname = parsed.hostname === '127.0.0.1' ? '127.0.0.1' : 'localhost'
-  const port = /^\d+$/.test(parsed.port) ? `:${Number(parsed.port)}` : ''
+  const port = formatLocalPort(parsed.port)
 
   return `${protocol}${hostname}${port}${safePath}`
 }
@@ -41,7 +75,12 @@ function getSafeReturnToUrl(rawReturnTo) {
     return null
   }
 
-  const safePath = `/${stripLeadingSlashes(parsed.pathname)}${parsed.search}${parsed.hash}`
+  const allowedPath = getAllowedReturnPath(parsed.pathname)
+  if (!allowedPath) {
+    return null
+  }
+
+  const safePath = `${allowedPath}${getAllowedLangQuery(parsed.searchParams.get('lang'))}`
   const { origin: currentOrigin, hostname: currentHostname } = window.location
 
   if (currentOrigin && parsed.origin === currentOrigin) {
