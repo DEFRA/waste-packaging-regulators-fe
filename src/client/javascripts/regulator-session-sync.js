@@ -51,9 +51,9 @@ function formatLocalPort(rawPort) {
   }
 
   let cleanPort = ':'
-  for (let i = 0; i < rawPort.length; i += 1) {
+  for (const char of rawPort) {
     for (const digit of DIGIT_CHARS) {
-      if (digit === rawPort[i]) {
+      if (digit === char) {
         cleanPort += digit
       }
     }
