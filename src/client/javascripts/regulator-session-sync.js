@@ -12,43 +12,50 @@ function stripLeadingSlashes(pathname) {
   return pathname.slice(start)
 }
 
-function getSafeReturnToUrl(rawReturnTo) {
-  if (!rawReturnTo) {
+function parseHttpUrl(rawUrl) {
+  if (!rawUrl) {
     return null
   }
 
-  let parsed
   try {
-    parsed = new URL(rawReturnTo)
+    const parsed = new URL(rawUrl)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+      ? parsed
+      : null
   } catch {
     return null
   }
+}
 
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return null
-  }
-
-  const safePath = `/${stripLeadingSlashes(parsed.pathname)}${parsed.search}${parsed.hash}`
-  const currentOrigin = window.location.origin
-  const currentHostname = window.location.hostname
-
-  if (currentOrigin && parsed.origin === currentOrigin) {
-    return safePath
-  }
-
-  const isLocalDev =
-    LOCALHOST_HOSTNAMES.has(currentHostname) &&
-    LOCALHOST_HOSTNAMES.has(parsed.hostname)
-
-  if (!isLocalDev) {
-    return null
-  }
-
+function buildLocalDevReturnToUrl(parsed, safePath) {
   const protocol = parsed.protocol === 'https:' ? 'https://' : 'http://'
   const hostname = parsed.hostname === '127.0.0.1' ? '127.0.0.1' : 'localhost'
   const port = /^\d+$/.test(parsed.port) ? `:${Number(parsed.port)}` : ''
 
   return `${protocol}${hostname}${port}${safePath}`
+}
+
+function getSafeReturnToUrl(rawReturnTo) {
+  const parsed = parseHttpUrl(rawReturnTo)
+  if (!parsed) {
+    return null
+  }
+
+  const safePath = `/${stripLeadingSlashes(parsed.pathname)}${parsed.search}${parsed.hash}`
+  const { origin: currentOrigin, hostname: currentHostname } = window.location
+
+  if (currentOrigin && parsed.origin === currentOrigin) {
+    return safePath
+  }
+
+  if (
+    LOCALHOST_HOSTNAMES.has(currentHostname) &&
+    LOCALHOST_HOSTNAMES.has(parsed.hostname)
+  ) {
+    return buildLocalDevReturnToUrl(parsed, safePath)
+  }
+
+  return null
 }
 
 function markAuthRevoked() {
