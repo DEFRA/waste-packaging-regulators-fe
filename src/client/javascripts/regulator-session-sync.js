@@ -1,7 +1,55 @@
 const STORAGE_KEY = 'regulator-auth-revoked'
 const LOGOUT_LINK_SELECTOR = 'a[href*="/logout"]'
+const LOCALHOST_HOSTNAMES = new Set(['localhost', '127.0.0.1'])
 
 let logoutUrl = '/logout'
+
+function stripLeadingSlashes(pathname) {
+  let start = 0
+  while (pathname[start] === '/') {
+    start += 1
+  }
+  return pathname.slice(start)
+}
+
+function getSafeReturnToUrl(rawReturnTo) {
+  if (!rawReturnTo) {
+    return null
+  }
+
+  let parsed
+  try {
+    parsed = new URL(rawReturnTo)
+  } catch {
+    return null
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return null
+  }
+
+  const safePath = `/${stripLeadingSlashes(parsed.pathname)}${parsed.search}${parsed.hash}`
+  const currentOrigin = window.location.origin
+  const currentHostname = window.location.hostname
+
+  if (currentOrigin && parsed.origin === currentOrigin) {
+    return safePath
+  }
+
+  const isLocalDev =
+    LOCALHOST_HOSTNAMES.has(currentHostname) &&
+    LOCALHOST_HOSTNAMES.has(parsed.hostname)
+
+  if (!isLocalDev) {
+    return null
+  }
+
+  const protocol = parsed.protocol === 'https:' ? 'https://' : 'http://'
+  const hostname = parsed.hostname === '127.0.0.1' ? '127.0.0.1' : 'localhost'
+  const port = /^\d+$/.test(parsed.port) ? `:${Number(parsed.port)}` : ''
+
+  return `${protocol}${hostname}${port}${safePath}`
+}
 
 function markAuthRevoked() {
   try {
@@ -67,8 +115,9 @@ export function initRegulatorSessionSync() {
     markAuthRevoked()
 
     const returnTo = new URLSearchParams(window.location.search).get('returnTo')
-    if (returnTo && /^https?:\/\//i.test(returnTo)) {
-      window.location.replace(returnTo)
+    const safeReturnTo = getSafeReturnToUrl(returnTo)
+    if (safeReturnTo) {
+      window.location.replace(safeReturnTo)
     }
     return
   }

@@ -16,9 +16,15 @@ function createStorage() {
   }
 }
 
-function setupBrowser({ pathname = '/', search = '' } = {}) {
+function setupBrowser({
+  origin = 'http://localhost:3000',
+  pathname = '/',
+  search = ''
+} = {}) {
   const storage = createStorage()
   const location = {
+    origin,
+    hostname: new URL(origin).hostname,
     pathname,
     search,
     href: `${pathname}${search}`,
@@ -91,6 +97,80 @@ describe('initRegulatorSessionSync', () => {
     expect(storage.getItem(STORAGE_KEY)).not.toBeNull()
     expect(location.replace).not.toHaveBeenCalled()
   })
+
+  it('follows same-origin returnTo as a root-relative path on non-localhost origins', () => {
+    const { location } = setupBrowser({
+      origin: 'https://regulators.defra.gov.uk',
+      pathname: '/signed-out',
+      search:
+        '?returnTo=https%3A%2F%2Fregulators.defra.gov.uk%2Fdashboard%2Fsigned-out%3Flang%3Dcy%23top'
+    })
+
+    initRegulatorSessionSync()
+
+    expect(location.replace).toHaveBeenCalledWith(
+      '/dashboard/signed-out?lang=cy#top'
+    )
+  })
+
+  it('strips extra leading slashes on same-origin returnTo paths', () => {
+    const { location } = setupBrowser({
+      origin: 'https://regulators.defra.gov.uk',
+      pathname: '/signed-out',
+      search:
+        '?returnTo=https%3A%2F%2Fregulators.defra.gov.uk%2F%2Fevil.example'
+    })
+
+    initRegulatorSessionSync()
+
+    expect(location.replace).toHaveBeenCalledWith('/evil.example')
+  })
+
+  it('follows http://127.0.0.1 returnTo without a port when on localhost', () => {
+    const { location } = setupBrowser({
+      pathname: '/signed-out',
+      search: '?returnTo=http%3A%2F%2F127.0.0.1%2Fsigned-out'
+    })
+
+    initRegulatorSessionSync()
+
+    expect(location.replace).toHaveBeenCalledWith('http://127.0.0.1/signed-out')
+  })
+
+  it.each([
+    ['javascript URI', 'javascript:alert(1)'],
+    ['data URI', 'data:text/html,<script>alert(1)</script>'],
+    ['malformed URL', 'not-a-url'],
+    ['relative path', '/signed-out'],
+    ['external origin', 'https://evil.example/phish']
+  ])('ignores unsafe returnTo (%s) on localhost', (_, rawReturnTo) => {
+    const { location } = setupBrowser({
+      pathname: '/signed-out',
+      search: `?returnTo=${encodeURIComponent(rawReturnTo)}`
+    })
+
+    initRegulatorSessionSync()
+
+    expect(location.replace).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['external origin', 'https://evil.example/phish'],
+    ['localhost URL', 'https://localhost:7154/signed-out']
+  ])(
+    'ignores non-same-origin returnTo (%s) on deployed origins',
+    (_, rawReturnTo) => {
+      const { location } = setupBrowser({
+        origin: 'https://regulators.defra.gov.uk',
+        pathname: '/signed-out',
+        search: `?returnTo=${encodeURIComponent(rawReturnTo)}`
+      })
+
+      initRegulatorSessionSync()
+
+      expect(location.replace).not.toHaveBeenCalled()
+    }
+  )
 
   it('clears revoked state when a logout link is present', () => {
     const { storage } = setupBrowser()
