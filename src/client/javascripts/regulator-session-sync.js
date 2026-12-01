@@ -27,8 +27,9 @@ function parseHttpUrl(rawUrl) {
 }
 
 function getAllowedReturnPath(pathname) {
+  const normalised = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
   for (const allowed of ALLOWED_RETURN_PATHS) {
-    if (allowed === pathname) {
+    if (allowed === normalised) {
       return allowed
     }
   }

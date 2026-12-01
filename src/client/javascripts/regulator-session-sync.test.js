@@ -126,6 +126,19 @@ describe('initRegulatorSessionSync', () => {
     expect(location.replace).toHaveBeenCalledWith('/dashboard/signed-out')
   })
 
+  it('normalises a trailing slash on allowlisted returnTo paths', () => {
+    const { location } = setupBrowser({
+      origin: 'https://regulators.defra.gov.uk',
+      pathname: '/signed-out',
+      search:
+        '?returnTo=https%3A%2F%2Fregulators.defra.gov.uk%2Fdashboard%2Fsigned-out%2F'
+    })
+
+    initRegulatorSessionSync()
+
+    expect(location.replace).toHaveBeenCalledWith('/dashboard/signed-out')
+  })
+
   it.each([
     ['double-slash path', 'https://regulators.defra.gov.uk//evil.example'],
     ['disallowed path', 'https://regulators.defra.gov.uk/other']
