@@ -1,7 +1,102 @@
 const STORAGE_KEY = 'regulator-auth-revoked'
 const LOGOUT_LINK_SELECTOR = 'a[href*="/logout"]'
+const LOCALHOST_HOSTNAMES = new Set(['localhost', '127.0.0.1'])
+const ALLOWED_RETURN_PATHS = [
+  '/signed-out',
+  '/dashboard/signed-out',
+  '/manage-waste-dashboard/signed-out',
+  '/certificates-of-compliance/signed-out'
+]
+const DIGIT_CHARS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
 
 let logoutUrl = '/logout'
+
+function parseHttpUrl(rawUrl) {
+  if (!rawUrl) {
+    return null
+  }
+
+  try {
+    const parsed = new URL(rawUrl)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+      ? parsed
+      : null
+  } catch {
+    return null
+  }
+}
+
+function getAllowedReturnPath(pathname) {
+  const normalised = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  for (const allowed of ALLOWED_RETURN_PATHS) {
+    if (allowed === normalised) {
+      return allowed
+    }
+  }
+  return null
+}
+
+function getAllowedLangQuery(lang) {
+  if (lang === 'cy') {
+    return '?lang=cy'
+  }
+  if (lang === 'en') {
+    return '?lang=en'
+  }
+  return ''
+}
+
+function formatLocalPort(rawPort) {
+  if (!rawPort) {
+    return ''
+  }
+
+  let cleanPort = ':'
+  for (const char of rawPort) {
+    for (const digit of DIGIT_CHARS) {
+      if (digit === char) {
+        cleanPort += digit
+      }
+    }
+  }
+  return cleanPort
+}
+
+function buildLocalDevReturnToUrl(parsed, safePath) {
+  const protocol = parsed.protocol === 'https:' ? 'https://' : 'http://'
+  const hostname = parsed.hostname === '127.0.0.1' ? '127.0.0.1' : 'localhost'
+  const port = formatLocalPort(parsed.port)
+
+  return `${protocol}${hostname}${port}${safePath}`
+}
+
+function getSafeReturnToUrl(rawReturnTo) {
+  const parsed = parseHttpUrl(rawReturnTo)
+  if (!parsed) {
+    return null
+  }
+
+  const allowedPath = getAllowedReturnPath(parsed.pathname)
+  if (!allowedPath) {
+    return null
+  }
+
+  const safePath = `${allowedPath}${getAllowedLangQuery(parsed.searchParams.get('lang'))}`
+  const { origin: currentOrigin, hostname: currentHostname } = window.location
+
+  if (currentOrigin && parsed.origin === currentOrigin) {
+    return safePath
+  }
+
+  if (
+    LOCALHOST_HOSTNAMES.has(currentHostname) &&
+    LOCALHOST_HOSTNAMES.has(parsed.hostname)
+  ) {
+    return buildLocalDevReturnToUrl(parsed, safePath)
+  }
+
+  return null
+}
 
 function markAuthRevoked() {
   try {
@@ -67,8 +162,9 @@ export function initRegulatorSessionSync() {
     markAuthRevoked()
 
     const returnTo = new URLSearchParams(window.location.search).get('returnTo')
-    if (returnTo && /^https?:\/\//i.test(returnTo)) {
-      window.location.replace(returnTo)
+    const safeReturnTo = getSafeReturnToUrl(returnTo)
+    if (safeReturnTo) {
+      window.location.replace(safeReturnTo)
     }
     return
   }
