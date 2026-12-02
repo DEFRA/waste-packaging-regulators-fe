@@ -46,5 +46,28 @@ describe('#serveStaticFiles', () => {
         )
       }
     )
+
+    test('Should reject query parameters on /favicon.ico with 400', async () => {
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: '/favicon.ico?v=1'
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+    })
+
+    test.each([
+      '/public/assets/images/favicon.svg?v=1',
+      '/public/assets/images/favicon.svg?v=1%20AND%201=1',
+      '/public/assets/images/favicon.ico?v=1',
+      '/public/assets/images/apple-touch-icon.png?v=1'
+    ])('Should reject query parameters on %s with 400', async (url) => {
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+    })
   })
 })
