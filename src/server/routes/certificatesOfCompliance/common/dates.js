@@ -1,38 +1,27 @@
 import { localeToBcp47 } from '#server/common/helpers/i18n/locales.js'
 import { translate } from '#server/common/helpers/i18n/translate.js'
-import { format, isDate, parseISO } from 'date-fns'
-import { cy, enGB } from 'date-fns/locale'
 
 const DATE_TIME_AT_KEY = 'common.dateTime.at'
+const UK_TIME_ZONE = 'Europe/London'
 
-function parseDateTimeInput(isoString, useParseIso) {
-  if (useParseIso && isDate(isoString)) {
-    return isoString
-  }
-
-  if (useParseIso) {
-    return parseISO(isoString)
-  }
-
-  return new Date(isoString)
-}
-
-function formatDateTime(isoString, locale, { useParseIso = false } = {}) {
+function formatDateTime(isoString, locale) {
   if (!isoString) {
     return null
   }
 
   const bcp47 = localeToBcp47(locale)
-  const d = parseDateTimeInput(isoString, useParseIso)
+  const d = new Date(isoString)
   const datePart = d.toLocaleDateString(bcp47, {
     day: 'numeric',
     month: 'long',
-    year: 'numeric'
+    year: 'numeric',
+    timeZone: UK_TIME_ZONE
   })
   const timePart = d.toLocaleTimeString(bcp47, {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false
+    hour12: false,
+    timeZone: UK_TIME_ZONE
   })
   const atWord = translate(locale, DATE_TIME_AT_KEY)
 
@@ -40,23 +29,19 @@ function formatDateTime(isoString, locale, { useParseIso = false } = {}) {
 }
 
 export function formatSubmissionDate(isoString, locale = 'en') {
-  return formatDateTime(isoString, locale, { useParseIso: true })
+  return formatDateTime(isoString, locale)
 }
 
-export function formatDate(isoString, locale = 'en', formatStr = null) {
+export function formatDate(isoString, locale = 'en') {
   if (!isoString) {
     return null
-  }
-
-  if (formatStr) {
-    const dateFnsLocale = locale === 'cy' ? cy : enGB
-    return format(new Date(isoString), formatStr, { locale: dateFnsLocale })
   }
 
   return new Date(isoString).toLocaleDateString(localeToBcp47(locale), {
     day: 'numeric',
     month: 'long',
-    year: 'numeric'
+    year: 'numeric',
+    timeZone: UK_TIME_ZONE
   })
 }
 

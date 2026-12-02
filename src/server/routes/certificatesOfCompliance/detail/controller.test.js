@@ -560,7 +560,7 @@ describe('#certificatesOfComplianceDetailController', () => {
       const response = await app.get(acceptedOnly.detailPath)
       const { currentYear } = loadDetailPage(response.payload)
 
-      expect(response.payload).toContain('15 April 2026 at 11:20')
+      expect(response.payload).toContain('15 April 2026 at 12:20')
       expect(response.payload).toContain(
         '<strong class="govuk-tag govuk-tag--green">Accepted</strong>'
       )
@@ -585,7 +585,7 @@ describe('#certificatesOfComplianceDetailController', () => {
 
       expect(cancellation.present).toBe(true)
       expect(cancellation.cancelledBy).toBe('James Walker')
-      expect(cancellation.cancelledDate).toBe('8 April 2026 at 10:00')
+      expect(cancellation.cancelledDate).toBe('8 April 2026 at 11:00')
       expect(cancellation.reason).toBe('Information could not be verified')
     })
 
@@ -621,7 +621,7 @@ describe('#certificatesOfComplianceDetailController', () => {
       expect(response.payload).not.toContain('No previous submissions')
       expect(currentYear.rows).toHaveLength(1)
       expect(currentYear.rows[0]).toMatchObject({
-        date: '10 June 2026 at 09:00',
+        date: '10 June 2026 at 10:00',
         action: 'Cancelled',
         by: 'James Walker',
         reason: 'Tonnages could not be verified',
@@ -633,20 +633,20 @@ describe('#certificatesOfComplianceDetailController', () => {
     it('renders both Accepted and Cancelled rows when the org has both', async () => {
       const response = await app.get(pendingDp.detailPath)
       expect(response.payload).toContain('13 February 2026 at 09:42')
-      expect(response.payload).toContain('22 May 2026 at 14:18')
+      expect(response.payload).toContain('22 May 2026 at 15:18')
     })
 
     it('shows the accepted history row at the same time as the accepted date', async () => {
       const response = await app.get(acceptedOnly.detailPath)
       const { accepted, currentYear } = loadDetailPage(response.payload)
 
-      expect(accepted.acceptedDate).toBe('15 April 2026 at 11:20')
+      expect(accepted.acceptedDate).toBe('15 April 2026 at 12:20')
       expect(currentYear.rows[0].date).toBe(accepted.acceptedDate)
     })
 
     it('renders rows in the order returned by the API (newest first)', async () => {
       const response = await app.get(pendingDp.detailPath)
-      const cancelledIdx = response.payload.indexOf('22 May 2026 at 14:18')
+      const cancelledIdx = response.payload.indexOf('22 May 2026 at 15:18')
       const acceptedIdx = response.payload.indexOf('13 February 2026 at 09:42')
       expect(cancelledIdx).toBeGreaterThan(-1)
       expect(acceptedIdx).toBeGreaterThan(-1)

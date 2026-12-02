@@ -7,23 +7,11 @@ describe('dates', () => {
   })
 
   test('formatDate formats English dates', () => {
-    expect(formatDate('2026-01-15T00:00:00.000Z', 'en')).toContain('2026')
+    expect(formatDate('2026-01-15T00:00:00.000Z', 'en')).toBe('15 January 2026')
   })
 
   test('formatDate formats Welsh month names', () => {
-    expect(formatDate('2026-01-15T00:00:00.000Z', 'cy')).toMatch(/Ionawr|2026/)
-  })
-
-  test('formatDate with format string produces English ordinal date', () => {
-    expect(formatDate('2026-01-15T00:00:00.000Z', 'en', 'do MMMM yyyy')).toBe(
-      '15th January 2026'
-    )
-  })
-
-  test('formatDate with format string produces Welsh ordinal date', () => {
-    expect(formatDate('2026-01-15T00:00:00.000Z', 'cy', 'do MMMM yyyy')).toBe(
-      '15fed Ionawr 2026'
-    )
+    expect(formatDate('2026-01-15T00:00:00.000Z', 'cy')).toBe('15 Ionawr 2026')
   })
 
   test('formatSubmissionDate returns null for empty input', () => {
@@ -56,18 +44,11 @@ describe('dates', () => {
     expect(welsh).toContain(` ${translate('cy', 'common.dateTime.at')} `)
   })
 
-  // Production runs with TZ=Europe/London (see Dockerfile); the test script
-  // forces TZ=UTC, so these tests switch to the production zone.
-  describe('in the production time zone', () => {
-    const originalTz = process.env.TZ
+  describe('in UK time', () => {
     const at = (locale) => translate(locale, 'common.dateTime.at')
 
-    beforeAll(() => {
-      process.env.TZ = 'Europe/London'
-    })
-
-    afterAll(() => {
-      process.env.TZ = originalTz
+    test('formatDate shows the UK date for a BST time past UTC midnight', () => {
+      expect(formatDate('2026-06-30T23:30:00.000Z', 'en')).toBe('1 July 2026')
     })
 
     test.each([
