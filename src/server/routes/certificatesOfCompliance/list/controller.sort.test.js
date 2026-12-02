@@ -154,4 +154,24 @@ describe('resolveSortForSubmissionStatus', () => {
       sortDirection: 'desc'
     })
   })
+
+  test('defaults direction to asc when sort query omits brackets', () => {
+    const request = createMockRequest({
+      sort: 'OrganisationName'
+    })
+
+    const result = resolveSortForSubmissionStatus(
+      request,
+      'pending',
+      'direct-producers'
+    )
+
+    expect(result).toEqual({
+      sortColumn: 'OrganisationName',
+      sortDirection: 'asc'
+    })
+    expect(request.yar._store['complianceListSort:direct-producers']).toEqual({
+      pending: { column: 'OrganisationName', direction: 'asc' }
+    })
+  })
 })

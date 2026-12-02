@@ -102,6 +102,22 @@ const VALID_CLEAR_SORT_VALUES = ['true', 'false']
 const SORT_QUERY_PATTERN = /^[A-Za-z0-9]+(?:\[(?:asc|desc)\])?$/
 const PAGE_QUERY_PATTERN = /^-?[A-Za-z0-9]+$/
 
+function parseSortQuery(rawSort) {
+  const match = rawSort?.match(/^([^[]+)(?:\[([^\]]+)\])?$/)
+  if (!match) {
+    return null
+  }
+  const sortColumn = match[1]
+  const sortDirection = match[2] ?? 'asc'
+  if (
+    !VALID_SORT_COLUMNS.has(sortColumn) ||
+    !VALID_SORT_DIRECTIONS.includes(sortDirection)
+  ) {
+    return null
+  }
+  return { sortColumn, sortDirection }
+}
+
 export function resolveSortForSubmissionStatus(
   request,
   submissionStatus,
@@ -113,21 +129,17 @@ export function resolveSortForSubmissionStatus(
   if (request.query.clearSort === 'true') {
     delete storedSorts[submissionStatus]
     request.yar.set(sortStorageKey, storedSorts)
-  }
-
-  if (request.query.clearSort !== 'true' && request.query.sort) {
-    const match = request.query.sort.match(/^([^[]+)(?:\[([^\]]+)\])?$/)
-    const sortColumn = match ? match[1] : request.query.sort
-    const sortDirection = match?.[2] ?? 'asc'
-    if (
-      VALID_SORT_COLUMNS.has(sortColumn) &&
-      VALID_SORT_DIRECTIONS.includes(sortDirection)
-    ) {
+  } else {
+    const parsedSort = parseSortQuery(request.query.sort)
+    if (parsedSort) {
       request.yar.set(sortStorageKey, {
         ...storedSorts,
-        [submissionStatus]: { column: sortColumn, direction: sortDirection }
+        [submissionStatus]: {
+          column: parsedSort.sortColumn,
+          direction: parsedSort.sortDirection
+        }
       })
-      return { sortColumn, sortDirection }
+      return parsedSort
     }
   }
 
@@ -140,10 +152,8 @@ export function resolveSortForSubmissionStatus(
   }
 
   const defaultSortColumn = getDefaultSortColumn(submissionStatus, type)
-  let defaultSortDirection = 'asc'
-  if (defaultSortColumn === 'DateSubmitted') {
-    defaultSortDirection = 'desc'
-  }
+  const defaultSortDirection =
+    defaultSortColumn === 'DateSubmitted' ? 'desc' : 'asc'
 
   return {
     sortColumn: defaultSortColumn,
