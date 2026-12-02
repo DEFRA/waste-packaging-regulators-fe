@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { load } from 'cheerio'
 import { config } from '#config/config.js'
 import { createServer } from '#server/server.js'
 import { statusCodes } from '#server/common/constants/status-codes.js'
@@ -68,6 +69,34 @@ describe('#serveStaticFiles', () => {
       })
 
       expect(statusCode).toBe(statusCodes.badRequest)
+    })
+
+    test('Should render layout icon links without query strings and serve each icon', async () => {
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/cookies'
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+
+      const $ = load(result)
+      const hrefs = $('link[rel="icon"], link[rel="apple-touch-icon"]')
+        .map((_, el) => $(el).attr('href'))
+        .get()
+
+      expect(hrefs).toEqual([
+        '/public/assets/images/favicon.ico',
+        '/public/assets/images/favicon.svg',
+        '/public/assets/images/apple-touch-icon.png'
+      ])
+
+      for (const href of hrefs) {
+        const iconResponse = await server.inject({
+          method: 'GET',
+          url: href
+        })
+        expect(iconResponse.statusCode).toBe(statusCodes.ok)
+      }
     })
   })
 })
