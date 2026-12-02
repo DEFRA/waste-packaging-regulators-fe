@@ -1127,7 +1127,7 @@ describe('#certificatesOfComplianceController', () => {
       // Get the last cell (DateSubmitted)
       const dateText = aldburyRow.find('td').last().text().trim()
 
-      expect(dateText).toBe('15fed Ionawr 2027')
+      expect(dateText).toBe('15 Ionawr 2027')
     })
 
     // "Not submitted" is not a declaration status, so these rows come from the
