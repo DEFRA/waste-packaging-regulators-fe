@@ -109,7 +109,7 @@ export const casesListController = {
         emptyTabMessage: i18n.t(`emptyTab.${tab}`),
         items: items.map((item) => ({
           ...item,
-          dateSubmitted: formatDate(item.dateSubmitted, locale, 'd MMMM yyyy'),
+          dateSubmitted: formatDate(item.dateSubmitted, locale),
           submissionStatus:
             SUBMISSION_STATUS_BY_STATE[item.submissionStatus] ??
             item.submissionStatus

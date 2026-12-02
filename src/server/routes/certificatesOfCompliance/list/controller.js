@@ -136,7 +136,7 @@ function validateListParams(type, submissionStatus) {
 
 const formatItemDate = (item, locale) => ({
   ...item,
-  dateSubmitted: formatDate(item.dateSubmitted, locale, 'd MMMM yyyy')
+  dateSubmitted: formatDate(item.dateSubmitted, locale)
 })
 
 function buildListViewData(
