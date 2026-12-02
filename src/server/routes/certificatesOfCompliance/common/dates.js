@@ -2,6 +2,7 @@ import { localeToBcp47 } from '#server/common/helpers/i18n/locales.js'
 import { translate } from '#server/common/helpers/i18n/translate.js'
 
 const DATE_TIME_AT_KEY = 'common.dateTime.at'
+const UK_TIME_ZONE = 'Europe/London'
 
 function formatDateTime(isoString, locale) {
   if (!isoString) {
@@ -13,12 +14,14 @@ function formatDateTime(isoString, locale) {
   const datePart = d.toLocaleDateString(bcp47, {
     day: 'numeric',
     month: 'long',
-    year: 'numeric'
+    year: 'numeric',
+    timeZone: UK_TIME_ZONE
   })
   const timePart = d.toLocaleTimeString(bcp47, {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false
+    hour12: false,
+    timeZone: UK_TIME_ZONE
   })
   const atWord = translate(locale, DATE_TIME_AT_KEY)
 
@@ -37,7 +40,8 @@ export function formatDate(isoString, locale = 'en') {
   return new Date(isoString).toLocaleDateString(localeToBcp47(locale), {
     day: 'numeric',
     month: 'long',
-    year: 'numeric'
+    year: 'numeric',
+    timeZone: UK_TIME_ZONE
   })
 }
 
