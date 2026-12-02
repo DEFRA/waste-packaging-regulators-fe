@@ -14,8 +14,8 @@ import { ApiError } from '#services/apiBaseClient/api-error.js'
 import {
   SEARCH_TERM_MIN_LENGTH,
   SEARCH_TERM_MAX_LENGTH,
-  COMPLIANCE_SCHEMES,
-  DIRECT_PRODUCERS
+  DIRECT_PRODUCERS,
+  VALID_ORGANISATION_TYPES
 } from '../common/constants.js'
 import {
   cocPageI18n,
@@ -86,7 +86,6 @@ export const getDefaultSortColumn = (submissionStatus, type) => {
   return 'RecyclingObligations'
 }
 
-const VALID_ORGANISATION_TYPES = [DIRECT_PRODUCERS, COMPLIANCE_SCHEMES]
 const VALID_SUBMISSION_STATUSES = ['pending', 'accepted', 'not-submitted']
 const VALID_SORT_COLUMNS = new Set([
   'OrganisationName',
@@ -99,23 +98,21 @@ const VALID_SORT_COLUMNS = new Set([
 ])
 const VALID_SORT_DIRECTIONS = ['asc', 'desc']
 const VALID_CLEAR_SORT_VALUES = ['true', 'false']
-const SORT_QUERY_PATTERN = /^[A-Za-z0-9]+(?:\[(?:asc|desc)\])?$/
+const SORT_QUERY_PATTERN = /^([A-Za-z0-9]+)(?:\[(asc|desc)\])?$/
 const PAGE_QUERY_PATTERN = /^-?[A-Za-z0-9]+$/
 
 function parseSortQuery(rawSort) {
-  const match = rawSort?.match(/^([^[]+)(?:\[([^\]]+)\])?$/)
-  if (!match) {
+  if (typeof rawSort !== 'string') {
     return null
   }
-  const sortColumn = match[1]
-  const sortDirection = match[2] ?? 'asc'
-  if (
-    !VALID_SORT_COLUMNS.has(sortColumn) ||
-    !VALID_SORT_DIRECTIONS.includes(sortDirection)
-  ) {
+  const match = SORT_QUERY_PATTERN.exec(rawSort)
+  if (!match || !VALID_SORT_COLUMNS.has(match[1])) {
     return null
   }
-  return { sortColumn, sortDirection }
+  return {
+    sortColumn: match[1],
+    sortDirection: match[2] ?? 'asc'
+  }
 }
 
 export function resolveSortForSubmissionStatus(

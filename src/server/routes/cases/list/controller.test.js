@@ -49,6 +49,22 @@ describe('#casesList', () => {
     expect(response.statusCode).toBe(404)
   })
 
+  it('is not found rather than bad request for invalid query when the case management flag is off', async () => {
+    config.set('caseManagement.enabled', false)
+    const getAccountSpy = vi.spyOn(
+      AccountApiService.prototype,
+      'getAccountDetailsById'
+    )
+    try {
+      const response = await app.get('/cases?type=everyone')
+
+      expect(response.statusCode).toBe(404)
+      expect(getAccountSpy).not.toHaveBeenCalled()
+    } finally {
+      getAccountSpy.mockRestore()
+    }
+  })
+
   it.each([
     ['organisation type', '/cases?type=everyone'],
     [

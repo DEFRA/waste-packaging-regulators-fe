@@ -12,18 +12,20 @@ export const serveStaticFiles = {
   plugin: {
     name: 'staticFiles',
     register(server) {
+      const staticRouteOptions = () => ({
+        auth: false,
+        cache: {
+          expiresIn: config.get('staticCacheTimeout'),
+          privacy: 'private'
+        },
+        validate: {
+          query: rejectQueryParams
+        }
+      })
+
       server.route([
         {
-          options: {
-            auth: false,
-            cache: {
-              expiresIn: config.get('staticCacheTimeout'),
-              privacy: 'private'
-            },
-            validate: {
-              query: rejectQueryParams
-            }
-          },
+          options: staticRouteOptions(),
           method: 'GET',
           path: '/favicon.ico',
           handler(_request, h) {
@@ -31,16 +33,7 @@ export const serveStaticFiles = {
           }
         },
         {
-          options: {
-            auth: false,
-            cache: {
-              expiresIn: config.get('staticCacheTimeout'),
-              privacy: 'private'
-            },
-            validate: {
-              query: rejectQueryParams
-            }
-          },
+          options: staticRouteOptions(),
           method: 'GET',
           path: `${config.get('assetPath')}/{param*}`,
           handler: {

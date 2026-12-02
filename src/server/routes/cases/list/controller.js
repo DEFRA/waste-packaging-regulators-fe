@@ -12,8 +12,8 @@ import {
 } from '#server/common/helpers/query-validation.js'
 import {
   COMPLIANCE_YEAR,
-  COMPLIANCE_SCHEMES,
-  DIRECT_PRODUCERS
+  DIRECT_PRODUCERS,
+  VALID_ORGANISATION_TYPES
 } from '#server/routes/certificatesOfCompliance/common/constants.js'
 import { formatDate } from '#server/routes/certificatesOfCompliance/common/dates.js'
 import { fetchUnassignedCsocCases } from './case-list-fetch.service.js'
@@ -48,9 +48,10 @@ async function fetchAllUnassignedCsocCases(sessionUser, traceId) {
   }
 }
 
-const VALID_ORGANISATION_TYPES = [DIRECT_PRODUCERS, COMPLIANCE_SCHEMES]
-
 function validateCasesListQuery(query) {
+  if (!config.get('caseManagement.enabled')) {
+    throw Boom.notFound()
+  }
   assertOptionalAllowedValue(query.type, VALID_ORGANISATION_TYPES, 'type')
   assertOptionalAllowedValue(query.tab, TABS, 'tab')
   assertOptionalLang(query.lang)
@@ -59,13 +60,12 @@ function validateCasesListQuery(query) {
 
 export const casesListController = {
   validate: {
-    query: validateCasesListQuery
+    query: validateCasesListQuery,
+    failAction: (_request, _h, err) => {
+      throw err?.isBoom ? err : Boom.badRequest('Invalid request query input')
+    }
   },
   async handler(request, h) {
-    if (!config.get('caseManagement.enabled')) {
-      throw Boom.notFound()
-    }
-
     const { type = DIRECT_PRODUCERS, tab = 'unassigned' } = request.query
 
     const sessionUser = getSessionUser(request)

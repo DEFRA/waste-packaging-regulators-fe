@@ -1,4 +1,4 @@
-const LANG_PATTERN = /^(?:en|cy)(?:-[a-z0-9]+)?$/i
+const LANG_PATTERN = /^[a-z]{2,3}(?:-[a-z0-9]{1,8}){0,3}$/i
 
 export function assertOptionalAllowedValue(value, allowed, name) {
   if (value !== undefined && !allowed.includes(value)) {

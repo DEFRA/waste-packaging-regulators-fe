@@ -91,11 +91,14 @@ describe('query-validation', () => {
   })
 
   describe('assertOptionalLang', () => {
-    test.each([undefined, 'en', 'cy', 'en-GB', 'CY'])('allows %s', (value) => {
-      expect(() => assertOptionalLang(value)).not.toThrow()
-    })
+    test.each([undefined, 'en', 'cy', 'en-GB', 'CY', 'fr', 'en-Latn-GB'])(
+      'allows %s',
+      (value) => {
+        expect(() => assertOptionalLang(value)).not.toThrow()
+      }
+    )
 
-    test.each(['fr', "en-GB' OR 1=1", '', ['en', 'cy']])(
+    test.each(['123', "en-GB' OR 1=1", '', ['en', 'cy']])(
       'throws for invalid lang %s',
       (value) => {
         expect(() => assertOptionalLang(value)).toThrow('Invalid lang')
