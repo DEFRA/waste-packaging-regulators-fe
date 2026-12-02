@@ -1,9 +1,14 @@
-import Boom from '@hapi/boom'
 import { config } from '#config/config.js'
 import { getLocale } from '#server/common/helpers/i18n/get-locale.js'
 import { bindLocaleUrl } from '#server/common/helpers/i18n/locale-url.js'
 import { translate } from '#server/common/helpers/i18n/translate.js'
 import { getForwardedPrefix } from '#server/common/helpers/proxy/forwarded-prefix.js'
+import {
+  assertOptionalAllowedValue,
+  assertOptionalLang,
+  assertOptionalPattern,
+  assertOptionalString
+} from '#server/common/helpers/query-validation.js'
 import { statusCodes } from '#server/common/constants/status-codes.js'
 import { ApiError } from '#services/apiBaseClient/api-error.js'
 import {
@@ -81,6 +86,22 @@ export const getDefaultSortColumn = (submissionStatus, type) => {
   return 'RecyclingObligations'
 }
 
+const VALID_ORGANISATION_TYPES = [DIRECT_PRODUCERS, COMPLIANCE_SCHEMES]
+const VALID_SUBMISSION_STATUSES = ['pending', 'accepted', 'not-submitted']
+const VALID_SORT_COLUMNS = new Set([
+  'OrganisationName',
+  'OrganisationId',
+  'ReferenceNumber',
+  'RecyclingObligations',
+  'Regulation43',
+  'PercentageMet',
+  'DateSubmitted'
+])
+const VALID_SORT_DIRECTIONS = ['asc', 'desc']
+const VALID_CLEAR_SORT_VALUES = ['true', 'false']
+const SORT_QUERY_PATTERN = /^[A-Za-z0-9]+(?:\[(?:asc|desc)\])?$/
+const PAGE_QUERY_PATTERN = /^-?[A-Za-z0-9]+$/
+
 export function resolveSortForSubmissionStatus(
   request,
   submissionStatus,
@@ -98,11 +119,16 @@ export function resolveSortForSubmissionStatus(
     const match = request.query.sort.match(/^([^[]+)(?:\[([^\]]+)\])?$/)
     const sortColumn = match ? match[1] : request.query.sort
     const sortDirection = match?.[2] ?? 'asc'
-    request.yar.set(sortStorageKey, {
-      ...storedSorts,
-      [submissionStatus]: { column: sortColumn, direction: sortDirection }
-    })
-    return { sortColumn, sortDirection }
+    if (
+      VALID_SORT_COLUMNS.has(sortColumn) &&
+      VALID_SORT_DIRECTIONS.includes(sortDirection)
+    ) {
+      request.yar.set(sortStorageKey, {
+        ...storedSorts,
+        [submissionStatus]: { column: sortColumn, direction: sortDirection }
+      })
+      return { sortColumn, sortDirection }
+    }
   }
 
   const stored = storedSorts[submissionStatus]
@@ -121,17 +147,34 @@ export function resolveSortForSubmissionStatus(
 
   return {
     sortColumn: defaultSortColumn,
-    sortDirection: request.query.sortDirection ?? defaultSortDirection
+    sortDirection: VALID_SORT_DIRECTIONS.includes(request.query.sortDirection)
+      ? request.query.sortDirection
+      : defaultSortDirection
   }
 }
 
-function validateListParams(type, submissionStatus) {
-  if (![DIRECT_PRODUCERS, COMPLIANCE_SCHEMES].includes(type)) {
-    throw Boom.badRequest(`Invalid organisation type: ${type}`)
-  }
-  if (!['pending', 'accepted', 'not-submitted'].includes(submissionStatus)) {
-    throw Boom.badRequest(`Invalid submission status: ${submissionStatus}`)
-  }
+function validateListQuery(query) {
+  assertOptionalAllowedValue(query.type, VALID_ORGANISATION_TYPES, 'type')
+  assertOptionalAllowedValue(query.tab, VALID_SUBMISSION_STATUSES, 'tab')
+  assertOptionalPattern(query.sort, SORT_QUERY_PATTERN, 'sort', {
+    allowEmpty: true
+  })
+  assertOptionalAllowedValue(
+    query.sortDirection,
+    VALID_SORT_DIRECTIONS,
+    'sortDirection'
+  )
+  assertOptionalAllowedValue(
+    query.clearSort,
+    VALID_CLEAR_SORT_VALUES,
+    'clearSort'
+  )
+  assertOptionalPattern(query.page, PAGE_QUERY_PATTERN, 'page', {
+    allowEmpty: true
+  })
+  assertOptionalString(query.search, 'search')
+  assertOptionalLang(query.lang)
+  return query
 }
 
 const formatItemDate = (item, locale) => ({
@@ -168,6 +211,9 @@ function buildListViewData(
 }
 
 export const certificatesOfComplianceController = {
+  validate: {
+    query: validateListQuery
+  },
   async handler(request, h) {
     const locale = getLocale(request)
 
@@ -176,8 +222,6 @@ export const certificatesOfComplianceController = {
       tab: submissionStatus = 'pending',
       page = '1'
     } = request.query
-
-    validateListParams(type, submissionStatus)
 
     const { sortColumn, sortDirection } = resolveSortForSubmissionStatus(
       request,
