@@ -22,6 +22,28 @@ export function listOrganisationName(record) {
     : record.organisationName
 }
 
+function declarationTextFor(record) {
+  return record.registrationType === COMPLIANCE_SCHEME
+    ? { text: 'I declare on behalf of the scheme...', language: 'en' }
+    : { text: 'I declare...', language: 'en' }
+}
+
+function organisationFromRecord(record) {
+  return {
+    id: record.organisationId,
+    registrationType: record.registrationType,
+    name: record.organisationName ?? null,
+    complianceSchemeName: record.complianceSchemeName ?? null,
+    schemeOperatorName: record.schemeOperatorName ?? null,
+    referenceNumber: record.organisationReferenceNumber,
+    address: {},
+    businessCountry: record.businessCountry ?? MOCK_BUSINESS_COUNTRY,
+    regulator: record.environmentalRegulator ?? mockRegulatorName,
+    regulatorEmail: record.regulatorEmail ?? mockRegulatorEmail,
+    companiesHouseNumber: record.companiesHouseNumber ?? null
+  }
+}
+
 // The declaration shape returned by both GET /compliance-declarations (list rows)
 // and GET /organisations/{organisationId}/compliance-declarations/{id} (detail).
 export function toDeclaration(record) {
@@ -30,27 +52,12 @@ export function toDeclaration(record) {
     created: record.created,
     updated: record.updated,
     status: record.declarationStatus,
-    organisation: {
-      id: record.organisationId,
-      registrationType: record.registrationType,
-      name: record.organisationName ?? null,
-      complianceSchemeName: record.complianceSchemeName ?? null,
-      schemeOperatorName: record.schemeOperatorName ?? null,
-      referenceNumber: record.organisationReferenceNumber,
-      address: {},
-      businessCountry: record.businessCountry ?? MOCK_BUSINESS_COUNTRY,
-      regulator: record.environmentalRegulator ?? mockRegulatorName,
-      regulatorEmail: record.regulatorEmail ?? mockRegulatorEmail,
-      companiesHouseNumber: record.companiesHouseNumber ?? null
-    },
-    obligationYear: OBLIGATION_YEAR,
+    organisation: organisationFromRecord(record),
+    obligationYear: record.obligationYear ?? OBLIGATION_YEAR,
     obligations: record.obligations,
     obligationStatus: record.obligationStatus ?? null,
     obligationCoveragePercentage: record.obligationCoveragePercentage ?? null,
-    declarationText:
-      record.registrationType === COMPLIANCE_SCHEME
-        ? { text: 'I declare on behalf of the scheme...', language: 'en' }
-        : { text: 'I declare...', language: 'en' },
+    declarationText: declarationTextFor(record),
     submitterName: record.submitterName,
     isRegulation43Compliant: record.isRegulation43Compliant ?? null,
     audit: record.audit
