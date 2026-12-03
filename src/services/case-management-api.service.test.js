@@ -113,6 +113,29 @@ describe('CaseManagementApiService', () => {
     )
   })
 
+  test('getCase calls GET /cases/{id}', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(
+        mockOkResponse({ id: '01JBR0UNASSIGNEDDP01', caseType: 'CSoC' })
+      )
+    const service = new CaseManagementApiService({
+      baseUrl: 'http://localhost:8085',
+      authMode: 'none',
+      fetchImpl
+    })
+
+    await service.getCase('01JBR0UNASSIGNEDDP01', 'trace-1')
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8085/cases/01JBR0UNASSIGNEDDP01',
+      expect.objectContaining({
+        method: 'GET',
+        headers: expect.objectContaining({ 'x-cdp-request-id': 'trace-1' })
+      })
+    )
+  })
+
   test('listCases with no filters calls GET /cases with no query string', async () => {
     const fetchImpl = vi
       .fn()

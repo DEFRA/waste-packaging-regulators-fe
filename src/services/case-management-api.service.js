@@ -84,6 +84,11 @@ export class CaseManagementApiService extends BaseApiService {
       this.getTracingHeader(traceId)
     )
   }
+
+  async getCase(caseId, traceId) {
+    const encodedId = encodeURIComponent(String(caseId))
+    return this.getJson(`/cases/${encodedId}`, this.getTracingHeader(traceId))
+  }
 }
 
 export function createCaseManagementApiService({
