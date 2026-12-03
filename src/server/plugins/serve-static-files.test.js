@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { load } from 'cheerio'
 import { config } from '#config/config.js'
 import { createServer } from '#server/server.js'
 import { statusCodes } from '#server/common/constants/status-codes.js'
@@ -46,5 +47,56 @@ describe('#serveStaticFiles', () => {
         )
       }
     )
+
+    test('Should reject query parameters on /favicon.ico with 400', async () => {
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: '/favicon.ico?v=1'
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+    })
+
+    test.each([
+      '/public/assets/images/favicon.svg?v=1',
+      '/public/assets/images/favicon.svg?v=1%20AND%201=1',
+      '/public/assets/images/favicon.ico?v=1',
+      '/public/assets/images/apple-touch-icon.png?v=1'
+    ])('Should reject query parameters on %s with 400', async (url) => {
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+    })
+
+    test('Should render layout icon links without query strings and serve each icon', async () => {
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/cookies'
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+
+      const $ = load(result)
+      const hrefs = $('link[rel="icon"], link[rel="apple-touch-icon"]')
+        .map((_, el) => $(el).attr('href'))
+        .get()
+
+      expect(hrefs).toEqual([
+        '/public/assets/images/favicon.ico',
+        '/public/assets/images/favicon.svg',
+        '/public/assets/images/apple-touch-icon.png'
+      ])
+
+      for (const href of hrefs) {
+        const iconResponse = await server.inject({
+          method: 'GET',
+          url: href
+        })
+        expect(iconResponse.statusCode).toBe(statusCodes.ok)
+      }
+    })
   })
 })

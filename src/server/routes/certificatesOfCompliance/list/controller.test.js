@@ -6,6 +6,7 @@ import { vi } from 'vitest'
 import * as listService from './list.service.js'
 import * as searchService from './search.service.js'
 import { ApiError } from '#services/apiBaseClient/api-error.js'
+import { AccountApiService } from '#services/account-api.service.js'
 import { getDefaultSortColumn, parseSearchTerm } from './controller.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
 import {
@@ -1857,6 +1858,41 @@ describe('#certificatesOfComplianceController', () => {
         expect(statusCode).toBe(statusCodes.ok)
       }
     )
+
+    test.each([
+      'type=case%20randomblob(1000000)%20when%20not%20null%20then%201%20else%201%20end',
+      "sort=DateSubmitted%5Bdesc%5D'%20OR%20'1'%3D'1",
+      'sort=DateSubmitted%5Binvalid%5D',
+      'sortDirection=invalid',
+      'clearSort=invalid',
+      'page=1%20OR%201%3D1',
+      "lang=en-GB'%20OR%201%3D1",
+      'search=foo&search=bar',
+      'sort=DateSubmitted%5Bdesc%5D&sort=DateSubmitted%5Basc%5D'
+    ])('Should return 400 for invalid query parameter %s', async (query) => {
+      const { statusCode } = await inject(
+        `/certificates-of-compliance?${query}`
+      )
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+    })
+
+    test('Should reject invalid query params before calling the Account API', async () => {
+      const getAccountSpy = vi.spyOn(
+        AccountApiService.prototype,
+        'getAccountDetailsById'
+      )
+      try {
+        const { statusCode } = await inject(
+          '/certificates-of-compliance?type=case%20randomblob(1000000)%20when%20not%20null%20then%201%20else%201%20end'
+        )
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(getAccountSpy).not.toHaveBeenCalled()
+      } finally {
+        getAccountSpy.mockRestore()
+      }
+    })
   })
 
   // These rules used to live in the frontend's own diff and were unit-tested

@@ -61,6 +61,7 @@ export const NOT_APPLICABLE = 'Not applicable'
 export const UNKNOWN_ORGANISATION = 'Unknown organisation'
 export const COMPLIANCE_SCHEMES = 'compliance-schemes'
 export const DIRECT_PRODUCERS = 'direct-producers'
+export const VALID_ORGANISATION_TYPES = [DIRECT_PRODUCERS, COMPLIANCE_SCHEMES]
 export const COMPLIANCE_YEAR = 2026
 
 export const emptyTabMessages = {

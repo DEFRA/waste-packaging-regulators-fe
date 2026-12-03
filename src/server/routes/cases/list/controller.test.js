@@ -7,6 +7,7 @@ import { createCaseManagementStore } from '#mocks/case-management/store.js'
 import { getMockServer } from '#mocks/server.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
+import { AccountApiService } from '#services/account-api.service.js'
 
 vi.mock(
   '#server/common/helpers/regulator-case-management-nation.js',
@@ -48,15 +49,53 @@ describe('#casesList', () => {
     expect(response.statusCode).toBe(404)
   })
 
+  it('is not found rather than bad request for invalid query when the case management flag is off', async () => {
+    config.set('caseManagement.enabled', false)
+    const getAccountSpy = vi.spyOn(
+      AccountApiService.prototype,
+      'getAccountDetailsById'
+    )
+    try {
+      const response = await app.get('/cases?type=everyone')
+
+      expect(response.statusCode).toBe(404)
+      expect(getAccountSpy).not.toHaveBeenCalled()
+    } finally {
+      getAccountSpy.mockRestore()
+    }
+  })
+
   it.each([
     ['organisation type', '/cases?type=everyone'],
-    ['tab', '/cases?tab=everything']
+    [
+      'SQLi organisation type',
+      '/cases?type=case%20randomblob(1000000)%20when%20not%20null%20then%201%20else%201%20end'
+    ],
+    ['tab', '/cases?tab=everything'],
+    ['lang', "/cases?lang=en-GB'%20OR%201%3D1"]
   ])('is a bad request for an unknown %s', async (_, url) => {
     // Act
     const response = await app.get(url)
 
     // Assert
     expect(response.statusCode).toBe(400)
+  })
+
+  it('rejects invalid query params before calling the Account API', async () => {
+    const getAccountSpy = vi.spyOn(
+      AccountApiService.prototype,
+      'getAccountDetailsById'
+    )
+    try {
+      const response = await app.get(
+        '/cases?type=case%20randomblob(1000000)%20when%20not%20null%20then%201%20else%201%20end'
+      )
+
+      expect(response.statusCode).toBe(400)
+      expect(getAccountSpy).not.toHaveBeenCalled()
+    } finally {
+      getAccountSpy.mockRestore()
+    }
   })
 
   it('is forbidden when the regulator has no Case Management nation', async () => {

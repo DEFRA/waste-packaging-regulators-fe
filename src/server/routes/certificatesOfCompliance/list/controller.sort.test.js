@@ -117,4 +117,98 @@ describe('resolveSortForSubmissionStatus', () => {
       request.yar._store['complianceListSort:direct-producers']['not-submitted']
     ).toBeUndefined()
   })
+
+  test('ignores unknown sort column without writing it to session', () => {
+    const request = createMockRequest({
+      sort: 'Nonsense[asc]'
+    })
+
+    const result = resolveSortForSubmissionStatus(
+      request,
+      'pending',
+      'direct-producers'
+    )
+
+    expect(result).toEqual({
+      sortColumn: 'DateSubmitted',
+      sortDirection: 'desc'
+    })
+    expect(
+      request.yar._store['complianceListSort:direct-producers']
+    ).toBeUndefined()
+  })
+
+  test('ignores invalid sortDirection query param and falls back to default', () => {
+    const request = createMockRequest({
+      sortDirection: 'invalid'
+    })
+
+    const result = resolveSortForSubmissionStatus(
+      request,
+      'pending',
+      'direct-producers'
+    )
+
+    expect(result).toEqual({
+      sortColumn: 'DateSubmitted',
+      sortDirection: 'desc'
+    })
+  })
+
+  test('defaults direction to asc when sort query omits brackets', () => {
+    const request = createMockRequest({
+      sort: 'OrganisationName'
+    })
+
+    const result = resolveSortForSubmissionStatus(
+      request,
+      'pending',
+      'direct-producers'
+    )
+
+    expect(result).toEqual({
+      sortColumn: 'OrganisationName',
+      sortDirection: 'asc'
+    })
+    expect(request.yar._store['complianceListSort:direct-producers']).toEqual({
+      pending: { column: 'OrganisationName', direction: 'asc' }
+    })
+  })
+
+  test('ignores sort query with invalid direction without writing to session', () => {
+    const request = createMockRequest({
+      sort: 'DateSubmitted[invalid]'
+    })
+
+    const result = resolveSortForSubmissionStatus(
+      request,
+      'pending',
+      'direct-producers'
+    )
+
+    expect(result).toEqual({
+      sortColumn: 'DateSubmitted',
+      sortDirection: 'desc'
+    })
+    expect(
+      request.yar._store['complianceListSort:direct-producers']
+    ).toBeUndefined()
+  })
+
+  test('applies valid sortDirection fallback when sort query is omitted', () => {
+    const request = createMockRequest({
+      sortDirection: 'asc'
+    })
+
+    const result = resolveSortForSubmissionStatus(
+      request,
+      'pending',
+      'direct-producers'
+    )
+
+    expect(result).toEqual({
+      sortColumn: 'DateSubmitted',
+      sortDirection: 'asc'
+    })
+  })
 })

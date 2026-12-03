@@ -7,9 +7,13 @@ import { getForwardedPrefix } from '#server/common/helpers/proxy/forwarded-prefi
 import { getSessionUser } from '#server/common/helpers/get-session-user.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
 import {
+  assertOptionalAllowedValue,
+  assertOptionalLang
+} from '#server/common/helpers/query-validation.js'
+import {
   COMPLIANCE_YEAR,
-  COMPLIANCE_SCHEMES,
-  DIRECT_PRODUCERS
+  DIRECT_PRODUCERS,
+  VALID_ORGANISATION_TYPES
 } from '#server/routes/certificatesOfCompliance/common/constants.js'
 import { formatDate } from '#server/routes/certificatesOfCompliance/common/dates.js'
 import { fetchUnassignedCsocCases } from './case-list-fetch.service.js'
@@ -44,23 +48,25 @@ async function fetchAllUnassignedCsocCases(sessionUser, traceId) {
   }
 }
 
-function validateListParams(type, tab) {
-  if (![DIRECT_PRODUCERS, COMPLIANCE_SCHEMES].includes(type)) {
-    throw Boom.badRequest(`Invalid organisation type: ${type}`)
+function validateCasesListQuery(query) {
+  if (!config.get('caseManagement.enabled')) {
+    throw Boom.notFound()
   }
-  if (!TABS.includes(tab)) {
-    throw Boom.badRequest(`Invalid tab: ${tab}`)
-  }
+  assertOptionalAllowedValue(query.type, VALID_ORGANISATION_TYPES, 'type')
+  assertOptionalAllowedValue(query.tab, TABS, 'tab')
+  assertOptionalLang(query.lang)
+  return query
 }
 
 export const casesListController = {
-  async handler(request, h) {
-    if (!config.get('caseManagement.enabled')) {
-      throw Boom.notFound()
+  validate: {
+    query: validateCasesListQuery,
+    failAction: (_request, _h, err) => {
+      throw err?.isBoom ? err : Boom.badRequest('Invalid request query input')
     }
-
+  },
+  async handler(request, h) {
     const { type = DIRECT_PRODUCERS, tab = 'unassigned' } = request.query
-    validateListParams(type, tab)
 
     const sessionUser = getSessionUser(request)
     if (getRegulatorCaseManagementNation(sessionUser) == null) {
