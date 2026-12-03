@@ -34,6 +34,17 @@ export function caseManagementHandlers(store) {
 
         return HttpResponse.json(body)
       })
+    ),
+    http.get(
+      `${base}/cases/:caseId`,
+      dataHandler(({ params, request }) => {
+        const nation = request.headers.get('x-cdp-user-nation')
+        const found = store.getCaseById(params.caseId, nation || null)
+        if (!found) {
+          return new HttpResponse(null, { status: 404 })
+        }
+        return HttpResponse.json(found)
+      })
     )
   ]
 }

@@ -94,7 +94,9 @@
                       </div>
                     </div>
                   </td>
-                  <td class="govuk-table__cell">{{ item.organisationName }}</td>
+                  <td class="govuk-table__cell">
+                    <a class="govuk-link" href="{{ localeUrl(routePrefix ~ '/cases/CSoC/' ~ item.caseId) }}">{{ item.organisationName }}</a>
+                  </td>
                   <td class="govuk-table__cell">{{ item.organisationId }}</td>
                   <td class="govuk-table__cell">{{ item.dateSubmitted }}</td>
                   <td class="govuk-table__cell">{{ appSubmissionStatusTag({ status: item.submissionStatus, locale: locale }) }}</td>

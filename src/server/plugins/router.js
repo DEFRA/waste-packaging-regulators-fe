@@ -13,6 +13,7 @@ import { rewriteDirectPrefix } from '../common/helpers/proxy/forwarded-prefix.js
 import { errorExamples } from '../routes/error/examples/index.js'
 import { cookies } from '../routes/cookies/index.js'
 import { casesList } from '../routes/cases/list/index.js'
+import { casesDetail } from '../routes/cases/detail/index.js'
 
 export const router = {
   plugin: {
@@ -43,7 +44,7 @@ export const router = {
       // and on direct access (rewritten at onRequest above).
       await server.register(cocPlugins)
 
-      await server.register([casesList])
+      await server.register([casesList, casesDetail])
 
       // Error page previews for design and QA — only enabled when mock data is active
       if (config.get('useMockApi')) {

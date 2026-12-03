@@ -33,6 +33,20 @@ describe('mapCaseListItemToRow', () => {
     })
   })
 
+  test('prefers displayData organisationId over internal orgId', () => {
+    expect(
+      mapCaseListItemToRow({
+        id: 'case-g',
+        orgId: '550e8400-e29b-41d4-a716-446655440000',
+        displayData: {
+          organisationId: { value: '101411', type: 'string' }
+        }
+      })
+    ).toMatchObject({
+      organisationId: '101411'
+    })
+  })
+
   test('falls back to null, or to displayData, for missing fields', () => {
     expect(
       mapCaseListItemToRow({

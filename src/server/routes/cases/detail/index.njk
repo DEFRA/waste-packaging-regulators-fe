@@ -1,0 +1,13 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-full">
+      {% if submissionUnavailable %}
+        <p class="govuk-body" data-testid="submission-unavailable">{{ caseI18n.t('submission.unavailable') }}</p>
+      {% else %}
+        {% include "cases/detail/partials/csoc-submission-detail.njk" %}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

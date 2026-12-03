@@ -468,5 +468,161 @@
         }
       }
     }
+  },
+  "cases": {
+    "list": {
+      "heading": "Gweld tystysgrifau ac datganiadau cydymffurfio",
+      "relevantYearCaption": "Blwyddyn berthnasol {{complianceYear}}",
+      "searchLabel": "Chwilio yn ôl enw neu ID sefydliad",
+      "producerTypeNavAriaLabel": "Math o gynhyrchwr",
+      "directProducers": "Cynhyrchwyr uniongyrchol",
+      "complianceSchemes": "Cynlluniau cydymffurfio",
+      "downloadReport": "Lawrlwytho adroddiad (Excel)",
+      "assign": "Neilltuo",
+      "assignToMe": "Neilltuo i mi",
+      "selectAll": "Dewis pob un",
+      "selectCase": "Dewis {{organisationName}}",
+      "tabs": {
+        "unassigned": "Heb neilltuo ({{count}})",
+        "assigned-to-me": "Wedi neilltuo i mi ({{count}})",
+        "assigned-to-team": "Wedi neilltuo i'r tîm ({{count}})",
+        "completed": "Wedi gorffen ({{count}})"
+      },
+      "tabSummary": {
+        "unassigned": {
+          "one": "achos heb neilltuo",
+          "other": "achosion heb neilltuo"
+        },
+        "assigned-to-me": {
+          "one": "achos wedi neilltuo i chi",
+          "other": "achosion wedi neilltuo i chi"
+        },
+        "assigned-to-team": {
+          "one": "achos wedi neilltuo i'ch tîm",
+          "other": "achosion wedi neilltuo i'ch tîm"
+        },
+        "completed": {
+          "one": "achos wedi gorffen",
+          "other": "achosion wedi gorffen"
+        }
+      },
+      "emptyTab": {
+        "unassigned": "Nid oes unrhyw achosion heb neilltuo.",
+        "assigned-to-me": "Nid oes unrhyw achosion wedi neilltuo i chi.",
+        "assigned-to-team": "Nid oes unrhyw achosion wedi neilltuo i'ch tîm.",
+        "completed": "Nid oes unrhyw achosion wedi gorffen."
+      }
+    },
+    "detail": {
+      "backlinkText": "Yn ôl i achosion",
+      "summary": {
+        "heading": "Crynodeb yr achos",
+        "submissionStatus": "Statws cyflwyniad",
+        "submittedOn": "Cyflwynwyd ar",
+        "assignee": "Wedi neilltuo i",
+        "unassigned": "Heb neilltuo",
+        "decision": "Penderfyniad",
+        "unknownOrganisation": "Sefydliad anhysbys"
+      },
+      "timeline": {
+        "heading": "Hanes yr achos",
+        "when": "Pryd",
+        "action": "Cam",
+        "by": "Gan",
+        "detail": "Manylion",
+        "system": "System",
+        "unknownActor": "Anhysbys",
+        "empty": "Nid oes hanes ar gyfer yr achos hwn."
+      },
+      "submission": {
+        "heading": "Manylion cyflwyniad",
+        "unavailable": "Nid yw manylion cyflwyniad ar gael",
+        "noData": "Dim data",
+        "companiesHouseViewLink": "Gweld ar gael gan Companies House",
+        "statusTag": {
+          "noData": "Dim data",
+          "met": "Wedi cyflawni",
+          "notMet": "Heb gyflawni",
+          "compliant": "Cydymffurfio",
+          "notCompliant": "Heb gydymffurfio"
+        },
+        "inset": {
+          "statementNotSubmitted": "Nid yw’r datganiad hwn wedi’i gyflwyno felly bydd yr wybodaeth yn diweddaru os bydd yn cael ei newid gan y cynllun cydymffurfio.",
+          "statementSubmitted": "Roedd yr wybodaeth ar y datganiad hwn yn gywir adeg ei gyflwyno.",
+          "certificateNotSubmitted": "Nid yw’r tystysgrif wedi’i chyflwyno felly bydd yr wybodaeth yn diweddaru os bydd yn cael ei newid gan y cynhyrchydd.",
+          "certificateSubmitted": "Roedd yr wybodaeth ar y tystysgrif hwn yn gywir adeg ei chyflwyno."
+        },
+        "summary": {
+          "regulation43": "Rheoliad 43",
+          "recyclingObligations": "Rhwymedigaethau ailgylchu",
+          "submissionStatus": "Statws y cyflwyniad",
+          "submittedOn": "Cyflwynwyd ar",
+          "assignedTo": "Wedi neilltuo i",
+          "acceptedBy": "Derbyniwyd gan",
+          "acceptedDate": "Dyddiad Derbyn",
+          "cancelledBy": "Canslwyd gan",
+          "cancelledDate": "Dyddiad Canslo",
+          "reasonForCancellation": "Rheswm dros ganslo",
+          "organisationType": "Math o sefydliad",
+          "organisationId": "ID y Sefydliad",
+          "companyNumber": "Rhif y cwmni",
+          "nameOnAccount": "Enw ar y cyfrif",
+          "emailAddress": "Cyfeiriad e-bost",
+          "phoneNumber": "Rhif ffôn"
+        },
+        "declaration": {
+          "heading": "Datganiad",
+          "intro": "Llofnododd {{signedBy}} y datganiad i gadarnhau’r canlynol:",
+          "bulletEligibleBefore": "eu bod yn berson cymeradwy neu ddirprwyedig sy’n gymwys i gyflwyno",
+          "bulletEligibleAfter": "ar ran {{companyName}}",
+          "bulletAccurate": "bod yr wybodaeth maen nhw’n ei chyflwyno yn gywir",
+          "bulletEnforcement": "eu bod yn deall y gallent wynebu camau gorfodi os byddant yn cyflwyno gwybodaeth anwir neu gamarweiniol"
+        },
+        "queryDetails": {
+          "heading": "Manylion yr ymholiad",
+          "queriedMaterials": "Deunyddiau y gwnaethpwyd ymholiadau yn eu cylch",
+          "reason": "Rheswm",
+          "dateQueried": "Dyddiad y gwnaethpwyd ymholiad"
+        },
+        "obligations": {
+          "heading": "Rhwymedigaethau ailgylchu",
+          "valuesInTonnes": "Mae’r holl werthoedd yn cael eu dangos fel tunelli.",
+          "tableCaption": "Rhwymedigaethau ailgylchu yn ôl deunydd, mewn tunelli",
+          "material": "Deunydd",
+          "obligationToMeet": "Rhwymedigaethau ailgylchu i’w cyflawni",
+          "awaitingAcceptance": "Tunelli sy’n aros i gael eu derbyn",
+          "accepted": "Tunelli sydd wedi’u derbyn",
+          "outstanding": "Tunelli sy’n aros",
+          "status": "Statws",
+          "totals": "Cyfansymiau",
+          "noData": "Dim data",
+          "glassBreakdownHeading": "Dadansoddiad o’r rhwymedigaeth ailgylchu gwydr",
+          "glassBreakdownCaption": "Crynodeb o’r Rhwymedigaeth ailgylchu gwydr yn ôl deunydd, mewn tunelli"
+        },
+        "currentYear": {
+          "heading": "Blwyddyn gyfredol",
+          "noPreviousSubmissions": "Dim cyflwyniadau blaenorol",
+          "tableCaption": "Hanes cyflwyno’r flwyddyn gyfredol",
+          "date": "Dyddiad gweithredu",
+          "action": "Cam gweithredu",
+          "by": "Gan",
+          "reason": "Rheswm",
+          "viewSubmissionHidden": "Gweld y cyflwyniad",
+          "viewSubmissionLink": "Gweld y cyflwyniad (yn agor mewn tab newydd)"
+        },
+        "previousYears": {
+          "heading": "Blynyddoedd blaenorol",
+          "tableCaption": "Y 3 blynedd cydymffurfio diwethaf",
+          "relevantYear": "Blwyddyn berthnasol",
+          "dateSubmitted": "Dyddiad cyflwyno",
+          "submissionStatus": "Statws cyflwyniad",
+          "recyclingObligations": "Rhwymedigaethau ailgylchu",
+          "certificateHidden": "Tystysgrif",
+          "viewCertificateLink": "Gweld tystysgrif",
+          "viewCertificateForHidden": " ar gyfer {{year}}",
+          "submissionStatusSubmitted": "Wedi cyflwyno"
+        }
+      }
+    }
   }
 }
