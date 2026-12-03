@@ -17,7 +17,7 @@ export function mapCaseListItemToRow(item) {
     caseId: item.id,
     organisationName: displayFieldValue(displayData, 'organisationName'),
     organisationId:
-      item.orgId ?? displayFieldValue(displayData, 'organisationId'),
+      displayFieldValue(displayData, 'organisationId') ?? item.orgId ?? null,
     dateSubmitted: item.submittedAt ?? null,
     submissionStatus: item.stateId ?? null,
     producerType: item.producerType ?? null
