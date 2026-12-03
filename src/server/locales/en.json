@@ -529,6 +529,117 @@
         "assigned-to-team": "There are no cases assigned to your team.",
         "completed": "There are no completed cases."
       }
+    },
+    "detail": {
+      "backlinkText": "Back to cases",
+      "summary": {
+        "heading": "Case summary",
+        "submissionStatus": "Submission status",
+        "submittedOn": "Submitted on",
+        "assignee": "Assigned to",
+        "unassigned": "Unassigned",
+        "decision": "Decision",
+        "unknownOrganisation": "Unknown organisation"
+      },
+      "timeline": {
+        "heading": "Case history",
+        "when": "When",
+        "action": "Action",
+        "by": "By",
+        "detail": "Detail",
+        "system": "System",
+        "unknownActor": "Unknown",
+        "empty": "There is no history for this case."
+      },
+      "submission": {
+        "heading": "Submission details",
+        "unavailable": "Submission details are unavailable",
+        "noData": "No data",
+        "companiesHouseViewLink": "View on Companies House",
+        "statusTag": {
+          "noData": "No data",
+          "met": "Met",
+          "notMet": "Not met",
+          "compliant": "Compliant",
+          "notCompliant": "Not compliant"
+        },
+        "inset": {
+          "statementNotSubmitted": "This statement is not submitted so the information will update if changed by the compliance scheme.",
+          "statementSubmitted": "The information on this statement was correct at the time of submission.",
+          "certificateNotSubmitted": "This certificate is not submitted so the information will update if changed by the producer.",
+          "certificateSubmitted": "The information on this certificate was correct at the time of submission."
+        },
+        "summary": {
+          "regulation43": "Regulation 43",
+          "recyclingObligations": "Recycling obligations",
+          "submissionStatus": "Submission status",
+          "submittedOn": "Submitted on",
+          "assignedTo": "Assigned to",
+          "acceptedBy": "Accepted by",
+          "acceptedDate": "Accepted date",
+          "cancelledBy": "Cancelled by",
+          "cancelledDate": "Cancelled date",
+          "reasonForCancellation": "Reason for cancellation",
+          "organisationType": "Organisation type",
+          "organisationId": "Organisation ID",
+          "companyNumber": "Company number",
+          "nameOnAccount": "Name on account",
+          "emailAddress": "Email address",
+          "phoneNumber": "Phone number"
+        },
+        "declaration": {
+          "heading": "Declaration",
+          "intro": "{{signedBy}} signed the declaration to verify that:",
+          "bulletEligibleBefore": "they are an approved or delegated person who is eligible to submit this ",
+          "bulletEligibleAfter": " on behalf of {{companyName}}",
+          "bulletAccurate": "the information they submitted is accurate",
+          "bulletEnforcement": "they understand that they may face enforcement action if they submit false or misleading information"
+        },
+        "queryDetails": {
+          "heading": "Query details",
+          "queriedMaterials": "Queried materials",
+          "reason": "Reason",
+          "dateQueried": "Date queried"
+        },
+        "obligations": {
+          "heading": "Recycling obligations",
+          "valuesInTonnes": "All values are in tonnes.",
+          "tableCaption": "Recycling obligations by material, in tonnes",
+          "material": "Material",
+          "obligationToMeet": "Recycling obligations to meet",
+          "awaitingAcceptance": "Tonnage awaiting acceptance",
+          "accepted": "Tonnage accepted",
+          "outstanding": "Tonnage outstanding",
+          "status": "Status",
+          "totals": "Totals",
+          "noData": "No data",
+          "glassBreakdownHeading": "Glass recycling obligation breakdown",
+          "glassBreakdownCaption": "Glass recycling obligation breakdown by material, in tonnes"
+        },
+        "currentYear": {
+          "heading": "Current year",
+          "noPreviousSubmissions": "No previous submissions",
+          "tableCaption": "Current year submission history",
+          "date": "Date actioned",
+          "action": "Action",
+          "by": "By",
+          "reason": "Reason",
+          "viewSubmissionHidden": "View submission",
+          "viewSubmissionLink": "View submission (opens in new tab)"
+        },
+        "previousYears": {
+          "heading": "Previous years",
+          "tableCaption": "Last 3 compliance years",
+          "relevantYear": "Relevant year",
+          "dateSubmitted": "Date submitted",
+          "submissionStatus": "Submission status",
+          "recyclingObligations": "Recycling obligations",
+          "certificateHidden": "Certificate",
+          "viewCertificateLink": "View certificate",
+          "viewCertificateForHidden": " for {{year}}",
+          "submissionStatusSubmitted": "Submitted"
+        }
+      }
     }
   }
 }

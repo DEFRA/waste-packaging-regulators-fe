@@ -1,0 +1,68 @@
+import { describe, expect, test } from 'vitest'
+
+import { mapCaseDetailSummary, mapTimelineRow } from './case-summary-mapping.js'
+
+describe('case-summary-mapping', () => {
+  test('maps case summary and marks intake as System', () => {
+    const summary = mapCaseDetailSummary(
+      {
+        id: '01CASE',
+        stateId: 'SUBMITTED',
+        submittedAt: '2026-11-10T10:30:00.000Z',
+        assignedToId: null,
+        isTerminal: false,
+        displayData: {
+          organisationName: { value: 'Howco Group plc', type: 'string' }
+        },
+        timeline: [
+          {
+            action: 'case-created',
+            actionDisplayName: 'Case created',
+            performedAt: '2026-11-10T10:30:00.000Z',
+            performedById: 'service:intake',
+            performedByName: 'intake'
+          }
+        ]
+      },
+      'en'
+    )
+
+    expect(summary.organisationName).toBe('Howco Group plc')
+    expect(summary.submissionStatus).toBe('Pending')
+    expect(summary.assignee).toBe('Unassigned')
+    expect(summary.timeline[0].by).toBe('System')
+  })
+
+  test('shows terminal decision reason', () => {
+    const summary = mapCaseDetailSummary(
+      {
+        stateId: 'CANCELLED',
+        submittedAt: '2026-11-10T10:30:00.000Z',
+        isTerminal: true,
+        decision: { reason: 'Wrong year.' },
+        displayData: {},
+        timeline: []
+      },
+      'en'
+    )
+
+    expect(summary.decisionReason).toBe('Wrong year.')
+  })
+
+  test('mapTimelineRow uses note text as detail', () => {
+    const row = mapTimelineRow(
+      {
+        action: 'note-added',
+        actionDisplayName: 'Note added',
+        performedAt: '2026-11-11T10:30:00.000Z',
+        performedByName: 'Alex Regulator',
+        details: { text: 'Please review materials.' }
+      },
+      'en',
+      { t: (key) => key }
+    )
+
+    expect(row.detail).toBe('Please review materials.')
+    expect(row.by).toBe('Alex Regulator')
+  })
+})
