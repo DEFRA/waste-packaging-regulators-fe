@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 
 import { config } from '#config/config.js'
 import { dataHandler, trimTrailingSlash } from '#mocks/http.js'
+import { MAX_LIST_PAGE } from './store.js'
 
 function problemResponse(status, title, detail) {
   return HttpResponse.json(
@@ -15,6 +16,20 @@ function normaliseQueryToken(value) {
   return trimmed || null
 }
 
+function requireReadNation(request) {
+  const nation = normaliseQueryToken(request.headers.get('x-cdp-user-nation'))
+  if (!nation) {
+    return {
+      error: problemResponse(
+        403,
+        'Not authorised',
+        "Reading cases requires a 'user:nation' claim scoping the caller to a nation."
+      )
+    }
+  }
+  return { nation }
+}
+
 export function caseManagementHandlers(store) {
   const base = trimTrailingSlash(config.get('caseManagementApi.baseUrl'))
 
@@ -22,6 +37,11 @@ export function caseManagementHandlers(store) {
     http.get(
       `${base}/cases`,
       dataHandler(({ request }) => {
+        const { nation, error } = requireReadNation(request)
+        if (error) {
+          return error
+        }
+
         const url = new URL(request.url)
         const caseTypes = url.searchParams.getAll('caseType')
         const stateIds = url.searchParams.getAll('stateId')
@@ -29,14 +49,20 @@ export function caseManagementHandlers(store) {
         const isTerminal = url.searchParams.get('isTerminal')
         const producerTypes = url.searchParams.getAll('producerType')
         const page = Number.parseInt(url.searchParams.get('page') ?? '1', 10)
+        if (Number.isFinite(page) && page > MAX_LIST_PAGE) {
+          return problemResponse(
+            400,
+            'Page out of range',
+            `'page' must be <= ${MAX_LIST_PAGE}.`
+          )
+        }
         const pageSize = Number.parseInt(
           url.searchParams.get('pageSize') ?? '20',
           10
         )
-        const nation = request.headers.get('x-cdp-user-nation')
 
         const body = store.listCases({
-          nation: nation || null,
+          nation,
           caseTypes,
           stateIds,
           assigneeId: normaliseQueryToken(url.searchParams.get('assigneeId')),
@@ -57,8 +83,12 @@ export function caseManagementHandlers(store) {
     http.get(
       `${base}/cases/:caseId`,
       dataHandler(({ params, request }) => {
-        const nation = request.headers.get('x-cdp-user-nation')
-        const found = store.getCaseById(params.caseId, nation || null)
+        const { nation, error } = requireReadNation(request)
+        if (error) {
+          return error
+        }
+
+        const found = store.getCaseById(params.caseId, nation)
         if (!found) {
           return new HttpResponse(null, { status: 404 })
         }

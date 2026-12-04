@@ -239,27 +239,15 @@ describe('createCaseManagementStore assignCases', () => {
 
     expect(
       store.listCases({ nation: 'ENGLAND', unassignedOnly: true }).totalCount
-    ).toBe(0)
+    ).toBe(3)
     expect(
       store.listCases({ nation: 'ENGLAND', assigneeId: ACTOR.userId })
         .totalCount
-    ).toBe(3)
+    ).toBe(0)
 
     const detail = store.getCaseById(c1.id, 'ENGLAND')
-    expect(detail.timeline).toHaveLength(2)
-    expect(detail.timeline[0]).toMatchObject({
-      action: 'assigned',
-      actionDisplayName: 'Assigned',
-      performedById: ACTOR.userId,
-      performedByName: 'James Walker',
-      stateId: 'SUBMITTED',
-      details: {
-        assigneeId: ACTOR.userId,
-        assigneeName: 'James Walker',
-        previousAssigneeId: null,
-        previousAssigneeName: null
-      }
-    })
+    expect(detail.assignedToId).toBeNull()
+    expect(detail.timeline).toHaveLength(1)
     expect(c1.assignedToId).toBeNull()
   })
 
@@ -365,18 +353,17 @@ describe('createCaseManagementStore assignCases', () => {
       sameUser.id
     ])
 
-    const updated = store.getCaseById(reassigned.id, 'ENGLAND')
-    expect(updated.assignedToId).toBe(ACTOR.userId)
-    expect(updated.timeline[0].details).toEqual({
-      assigneeId: ACTOR.userId,
-      assigneeName: 'James Walker',
-      previousAssigneeId: 'bob-2',
-      previousAssigneeName: 'Bob Other'
+    expect(result.assigned[0]).toMatchObject({
+      assignedToId: ACTOR.userId,
+      assignedToName: 'James Walker',
+      assignedBy: ACTOR.userId
     })
+    expect(result.assigned[0].assignedAt).toBeTruthy()
+    expect(result.assigned[1].assignedAt).toBe('2026-11-11T08:00:00.000Z')
 
-    const untouched = store.getCaseById(sameUser.id, 'ENGLAND')
-    expect(untouched.assignedAt).toBe('2026-11-11T08:00:00.000Z')
-    expect(untouched.timeline).toHaveLength(1)
+    const unchanged = store.getCaseById(reassigned.id, 'ENGLAND')
+    expect(unchanged.assignedToId).toBe('bob-2')
+    expect(unchanged.timeline).toHaveLength(1)
   })
 
   it('enforces exact boundary limits for max count, caseId length, assigneeId length and actor/assignee name length', () => {

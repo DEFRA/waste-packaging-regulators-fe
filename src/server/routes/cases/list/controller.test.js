@@ -246,6 +246,9 @@ describe('#casesList', () => {
       '<strong>1</strong>\n        unassigned case\n'
     )
     expect(response.payload).toContain('Unassigned Producer Ltd')
+    expect(response.payload).toContain(
+      `href="/cases/CSoC/${dpCaseId}?type=direct-producers&amp;tab=unassigned"`
+    )
     expect(response.payload).toContain('100010')
     expect(response.payload).toContain('15 December 2026')
     expect(response.payload).toContain('govuk-tag--blue">Pending')
@@ -261,17 +264,18 @@ describe('#casesList', () => {
 
   it('lists open unassigned compliance scheme cases and excludes direct producers', async () => {
     // Arrange
-    givenCases([
-      makeCaseRecord(1, {
-        orgId: '200001',
-        producerType: 'COMPLIANCE_SCHEME',
-        displayData: {
-          organisationName: {
-            value: 'Unassigned Scheme Ltd',
-            type: 'string'
-          }
+    const schemeCase = makeCaseRecord(1, {
+      orgId: '200001',
+      producerType: 'COMPLIANCE_SCHEME',
+      displayData: {
+        organisationName: {
+          value: 'Unassigned Scheme Ltd',
+          type: 'string'
         }
-      }),
+      }
+    })
+    givenCases([
+      schemeCase,
       makeCaseRecord(2, {
         orgId: '100010',
         producerType: 'DIRECT_PRODUCER',
@@ -287,6 +291,9 @@ describe('#casesList', () => {
     // Assert
     expect(response.payload).toContain('aria-current="page">Unassigned (1)')
     expect(response.payload).toContain('Unassigned Scheme Ltd')
+    expect(response.payload).toContain(
+      `href="/cases/CSoC/${schemeCase.id}?type=compliance-schemes&amp;tab=unassigned"`
+    )
     expect(response.payload).toContain('200001')
     expect(response.payload).not.toContain('Producer Only Ltd')
   })
@@ -327,6 +334,22 @@ describe('#casesList', () => {
     // Assert
     expect(response.payload).toContain('Unassigned (0)')
     expect(response.payload).toContain('There are no unassigned cases.')
+  })
+
+  it('clamps requested pages above 1000 before calling the Case Management API', async () => {
+    const cases = Array.from({ length: 25 }, (_, index) =>
+      makeCaseRecord(index + 1)
+    )
+    givenCases(cases)
+
+    const response = await app.get('/cases?page=1001')
+
+    expect(response.statusCode).toBe(200)
+    expect(response.payload).toContain('aria-label="Page 2"')
+    expect(response.payload).toContain('aria-current="page"')
+    expect(response.payload).toContain(
+      cases[24].displayData.organisationName.value
+    )
   })
 
   it('shows no cases on the other direct producer tabs', async () => {
@@ -411,6 +434,9 @@ describe('#casesList', () => {
         expect(response.payload).toContain('id="select-all" data-todo')
         expect(response.payload).toContain(
           myCases[0].displayData.organisationName.value
+        )
+        expect(response.payload).toContain(
+          `href="/cases/CSoC/${myCases[0].id}?type=${type}&amp;tab=assigned-to-me"`
         )
         expect(response.payload).toContain(
           myCases[9].displayData.organisationName.value

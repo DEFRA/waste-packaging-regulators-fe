@@ -19,6 +19,8 @@
   {% set routePrefix = params.routePrefix %}
   {% set i18n = params.i18n %}
   {% set pagination = params.pagination %}
+  {% set organisationType = params.organisationType %}
+  {% set activeTab = params.activeTab %}
   {% set useTodoCheckboxes = params.useTodoCheckboxes %}
   {% set hasSelectionError = params.hasSelectionError %}
   {% if items.length > 0 %}
@@ -57,7 +59,7 @@
                 </div>
               </td>
               <td class="govuk-table__cell">
-                <a class="govuk-link" href="{{ localeUrl(routePrefix ~ '/cases/CSoC/' ~ item.caseId) }}">{{ item.organisationName }}</a>
+                <a class="govuk-link" href="{{ localeUrl(routePrefix ~ '/cases/CSoC/' ~ (item.caseId | urlencode) ~ '?type=' ~ organisationType ~ '&tab=' ~ activeTab) }}">{{ item.organisationName }}</a>
               </td>
               <td class="govuk-table__cell">{{ item.organisationId }}</td>
               <td class="govuk-table__cell">{{ item.dateSubmitted }}</td>
@@ -165,14 +167,13 @@
           <div class="govuk-form-group{% if errors %} govuk-form-group--error{% endif %}">
             {% if errors and errors.selection %}
               <p id="case-selection-error" class="govuk-error-message" tabindex="-1">
-                <span class="govuk-visually-hidden">{{ t(locale, 'common.errorPrefix') }}</span>{{ errors.selection.text }}
+                <span class="govuk-visually-hidden">{{ t(locale, 'common.errorPrefix') | trim }} </span>{{ errors.selection.text }}
               </p>
             {% endif %}
             <div class="govuk-button-group govuk-!-margin-bottom-4">
               {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
               {{ govukButton({ text: i18n.t('assignToMe'), type: 'submit', classes: 'govuk-button--secondary' }) }}
             </div>
-          </div>
           {{ casesTable({
             items: items,
             tabSummaryText: tabSummaryText,
@@ -181,9 +182,12 @@
             routePrefix: routePrefix,
             i18n: i18n,
             pagination: pagination,
+            organisationType: organisationType,
+            activeTab: activeTab,
             useTodoCheckboxes: false,
             hasSelectionError: errors and errors.selection
           }) }}
+          </div>
         </form>
       {% elif activeTab == 'assigned-to-me' %}
         <div class="govuk-button-group govuk-!-margin-bottom-4">
@@ -197,6 +201,8 @@
           routePrefix: routePrefix,
           i18n: i18n,
           pagination: pagination,
+          organisationType: organisationType,
+          activeTab: activeTab,
           useTodoCheckboxes: true,
           hasSelectionError: false
         }) }}

@@ -144,6 +144,15 @@ describe('caseManagementHandlers', () => {
     const unassignedDp = await unassignedDpRes.json()
     expect(unassignedDp.totalCount).toBe(25)
     expect(unassignedDp.items).toHaveLength(5)
+
+    const overMaxPageRes = await fetch(`${BASE_URL}/cases?page=1001`, {
+      headers: HEADERS
+    })
+    expect(overMaxPageRes.status).toBe(400)
+    expect(await overMaxPageRes.json()).toMatchObject({
+      title: 'Page out of range',
+      detail: "'page' must be <= 1000."
+    })
   })
 
   it('returns case details with timeline and 404 across nations', async () => {
@@ -158,9 +167,20 @@ describe('caseManagementHandlers', () => {
       headers: HEADERS
     })
     expect(walesRes.status).toBe(404)
+
+    const listNoNationRes = await fetch(`${BASE_URL}/cases`, {
+      headers: { 'x-cdp-client-id': 'frontend' }
+    })
+    expect(listNoNationRes.status).toBe(403)
+
+    const detailNoNationRes = await fetch(
+      `${BASE_URL}/cases/case-unassigned-dp-01`,
+      { headers: { 'x-cdp-client-id': 'frontend' } }
+    )
+    expect(detailNoNationRes.status).toBe(403)
   })
 
-  it('assigns cases via POST /cases/assign and reflects partial failures and updated lists', async () => {
+  it('assigns cases via POST /cases/assign, reports partial failures and keeps the store stateless', async () => {
     const assignRes = await fetch(`${BASE_URL}/cases/assign`, {
       method: 'POST',
       headers: HEADERS,
@@ -185,6 +205,12 @@ describe('caseManagementHandlers', () => {
       'case-unassigned-dp-01',
       'case-unassigned-cs-01'
     ])
+    expect(body.assigned[0]).toMatchObject({
+      assignedToId: MOCK_AUTH_USER_OIDS.en,
+      assignedToName: mockEnglishRegulatorAuditUser.name,
+      assignedBy: MOCK_AUTH_USER_OIDS.en
+    })
+    expect(body.assigned[0].assignedAt).toBeTruthy()
     expect(body.failed).toEqual([
       {
         caseId: 'case-assigned-dp-01',
@@ -210,8 +236,7 @@ describe('caseManagementHandlers', () => {
       }
     )
     const updatedCase = await updatedDetail.json()
-    expect(updatedCase.assignedToId).toBe(MOCK_AUTH_USER_OIDS.en)
-    expect(updatedCase.timeline[0].action).toBe('assigned')
+    expect(updatedCase.assignedToId).toBeNull()
   })
 
   it('returns ProblemDetails errors for missing auth headers, invalid payloads and malformed JSON', async () => {

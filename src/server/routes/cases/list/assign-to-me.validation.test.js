@@ -154,6 +154,8 @@ describe('POST /cases/assign-to-me validation and error handling', () => {
       '/cases?type=direct-producers&tab=unassigned&lang=cy'
     )
     expect(errorRes.payload).toContain('Mae problem')
+    expect(errorRes.payload).toContain('Gwall: Gweld tystysgrifau')
+    expect(errorRes.payload).toContain('Gwall: </span>Select a submission')
     expect(errorRes.payload).toContain('Select a submission to assign to you')
 
     const assignPost = await app.post(
@@ -211,6 +213,28 @@ describe('POST /cases/assign-to-me validation and error handling', () => {
       `type=direct-producers&page=1&${tooManyIds}`
     )
     expect(tooManyRes.statusCode).toBe(400)
+
+    const overMaxIdRes = await app.post(
+      '/cases/assign-to-me',
+      `type=direct-producers&page=1&caseIds=${'x'.repeat(129)}`
+    )
+    expect(overMaxIdRes.statusCode).toBe(400)
+
+    givenCases([makeCaseRecord(1)])
+    const overMaxPagePost = await app.post(
+      '/cases/assign-to-me',
+      'type=direct-producers&page=1001'
+    )
+    expect(overMaxPagePost.statusCode).toBe(302)
+    expect(overMaxPagePost.headers.location).toBe(
+      '/cases?type=direct-producers&tab=unassigned&page=1000'
+    )
+    const { response: clampedRes } = await followRedirect(
+      app,
+      overMaxPagePost,
+      app.authCookie
+    )
+    expect(clampedRes.statusCode).toBe(200)
 
     const noCsrfRes = await app.rawInject({
       method: 'POST',

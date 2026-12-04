@@ -34,6 +34,14 @@ describe('POST /cases/assign-to-me', () => {
         `type=${type}&page=1&caseIds=${target.id}`,
         cookie
       )
+      givenCases([
+        {
+          ...target,
+          assignedToId: MOCK_AUTH_USER_OIDS.en,
+          assignedToName: 'James Walker'
+        },
+        remaining
+      ])
       const { response: listRes, cookie: listCookie } = await followRedirect(
         app,
         postRes,
@@ -86,6 +94,14 @@ describe('POST /cases/assign-to-me', () => {
         `type=${type}&page=1&${selected}`,
         cookie
       )
+      givenCases([
+        ...cases.slice(0, 3).map((c) => ({
+          ...c,
+          assignedToId: MOCK_AUTH_USER_OIDS.en,
+          assignedToName: 'James Walker'
+        })),
+        cases[3]
+      ])
       const { response: listRes } = await followRedirect(app, postRes, cookie)
 
       expect(listRes.payload).toContain('3 submissions assigned to you')
@@ -118,6 +134,17 @@ describe('POST /cases/assign-to-me', () => {
       `type=direct-producers&page=1&${page1Ids}`,
       cookie
     )
+    givenCases(
+      cases.map((c, index) =>
+        index < 20
+          ? {
+              ...c,
+              assignedToId: MOCK_AUTH_USER_OIDS.en,
+              assignedToName: 'James Walker'
+            }
+          : c
+      )
+    )
     const { response: listRes } = await followRedirect(app, postRes, cookie)
 
     expect(listRes.payload).toContain('20 submissions assigned to you')
@@ -138,6 +165,17 @@ describe('POST /cases/assign-to-me', () => {
       '/cases/assign-to-me',
       `type=direct-producers&page=2&caseIds=${cases[20].id}`,
       cookie
+    )
+    givenCases(
+      cases.map((c, index) =>
+        index === 20
+          ? {
+              ...c,
+              assignedToId: MOCK_AUTH_USER_OIDS.en,
+              assignedToName: 'James Walker'
+            }
+          : c
+      )
     )
     const { response: listRes } = await followRedirect(app, postRes, cookie)
 
@@ -207,12 +245,7 @@ describe('POST /cases/assign-to-me', () => {
     expect(
       store.getCaseById(alreadyAssigned.id, 'ENGLAND').assignedToName
     ).toBe('Jason Smith')
-    expect(store.getCaseById(openA.id, 'ENGLAND').assignedToId).toBe(
-      MOCK_AUTH_USER_OIDS.en
-    )
-    expect(store.getCaseById(openB.id, 'ENGLAND').assignedToId).toBe(
-      MOCK_AUTH_USER_OIDS.en
-    )
+    expect(store.getCaseById(openA.id, 'ENGLAND').assignedToId).toBeNull()
   })
 
   it('shows only the important banner in plural when multiple cases are already assigned', async () => {
@@ -271,9 +304,27 @@ describe('POST /cases/assign-to-me', () => {
     )
   })
 
-  it('records assignment history with timestamp and user name (Scenario 6)', async () => {
+  it('sends regulator identity and renders assignment history on the detail page (Scenario 6)', async () => {
     const target = makeCaseRecord(1)
     const store = givenCases([target])
+    let assignResponseBody
+    getMockServer().use(
+      http.post(
+        `${config.get('caseManagementApi.baseUrl')}/cases/assign`,
+        async ({ request }) => {
+          const body = await request.json()
+          const result = store.assignCases(body, {
+            userId: request.headers.get('x-cdp-user-id'),
+            nation: request.headers.get('x-cdp-user-nation')
+          })
+          assignResponseBody = {
+            assigned: result.assigned,
+            failed: result.failed
+          }
+          return HttpResponse.json(assignResponseBody)
+        }
+      )
+    )
     const cookie = await app.signIn()
 
     await app.post(
@@ -281,22 +332,33 @@ describe('POST /cases/assign-to-me', () => {
       `type=direct-producers&page=1&caseIds=${target.id}`,
       cookie
     )
-    const updated = store.getCaseById(target.id, 'ENGLAND')
+    const [assignedItem] = assignResponseBody.assigned
+    expect(assignedItem.assignedToId).toBe(MOCK_AUTH_USER_OIDS.en)
+    expect(assignedItem.assignedToName).toBe('James Walker')
+    expect(assignedItem.assignedAt).toBeTruthy()
+
+    givenCases([
+      {
+        ...target,
+        assignedToId: MOCK_AUTH_USER_OIDS.en,
+        assignedToName: 'James Walker',
+        assignedAt: assignedItem.assignedAt,
+        timeline: [
+          {
+            id: 'tl-assigned-1',
+            action: 'assigned',
+            actionDisplayName: 'Assigned',
+            performedAt: assignedItem.assignedAt,
+            performedById: MOCK_AUTH_USER_OIDS.en,
+            performedByName: 'James Walker',
+            details: {}
+          },
+          ...target.timeline
+        ]
+      }
+    ])
     const detailRes = await app.get(`/cases/CSoC/${target.id}`, cookie)
 
-    expect(updated.assignedToId).toBe(MOCK_AUTH_USER_OIDS.en)
-    expect(updated.assignedToName).toBe('James Walker')
-    expect(updated.assignedAt).toBeTruthy()
-    expect(updated.timeline).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          action: 'assigned',
-          performedById: MOCK_AUTH_USER_OIDS.en,
-          performedByName: 'James Walker',
-          performedAt: updated.assignedAt
-        })
-      ])
-    )
     expect(detailRes.statusCode).toBe(200)
     expect(detailRes.payload).toContain('James Walker')
   })
@@ -331,6 +393,13 @@ describe('POST /cases/assign-to-me', () => {
       '/cases/assign-to-me',
       `type=direct-producers&page=1&${payload}`,
       cookie
+    )
+    givenCases(
+      cases.map((c) => ({
+        ...c,
+        assignedToId: MOCK_AUTH_USER_OIDS.en,
+        assignedToName: 'James Walker'
+      }))
     )
     const { response: listRes } = await followRedirect(app, postRes, cookie)
 

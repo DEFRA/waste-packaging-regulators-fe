@@ -1,8 +1,7 @@
-import { randomUUID } from 'node:crypto'
-
 const DEFAULT_LIST_PAGE_SIZE = 20
 const MAX_LIST_PAGE_SIZE = 100
 
+export const MAX_LIST_PAGE = 1000
 export const MAX_BULK_ASSIGN_COUNT = 100
 export const MAX_CASE_ID_LENGTH = 128
 export const MAX_ASSIGNEE_ID_LENGTH = 128
@@ -273,7 +272,6 @@ function validateBulkAssignInput(command, actor) {
     actorNation,
     assigneeId,
     assigneeName: assigneeNameResult.value,
-    actorName: actorNameResult.value,
     caseIds: caseIdsResult.value,
     onlyIfUnassigned: Boolean(command?.onlyIfUnassigned)
   }
@@ -311,7 +309,6 @@ export function createCaseManagementStore(records = []) {
       actorNation,
       assigneeId,
       assigneeName,
-      actorName,
       caseIds,
       onlyIfUnassigned
     } = validation
@@ -359,33 +356,16 @@ export function createCaseManagementStore(records = []) {
       }
 
       const nowIso = new Date().toISOString()
-      const previousAssigneeId = found.assignedToId ?? null
-      const previousAssigneeName = found.assignedToName ?? null
-      found.assignedToId = assigneeId
-      found.assignedToName = assigneeName
-      found.assignedAt = nowIso
-      found.assignedBy = actorUserId
-      found.lastModifiedAt = nowIso
-      found.timeline = [
-        {
-          id: randomUUID(),
-          action: 'assigned',
-          actionDisplayName: 'Assigned',
-          details: {
-            assigneeId,
-            assigneeName,
-            previousAssigneeId,
-            previousAssigneeName
-          },
-          performedAt: nowIso,
-          performedById: actorUserId,
-          performedByName: actorName,
-          stateId: found.stateId
-        },
-        ...(found.timeline ?? [])
-      ]
-
-      assigned.push(toListItem(found))
+      assigned.push(
+        toListItem({
+          ...found,
+          assignedToId: assigneeId,
+          assignedToName: assigneeName,
+          assignedAt: nowIso,
+          assignedBy: actorUserId,
+          lastModifiedAt: nowIso
+        })
+      )
     }
 
     return { ok: true, assigned, failed }

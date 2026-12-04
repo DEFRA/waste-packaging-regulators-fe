@@ -30,6 +30,8 @@ const TABS = ['unassigned', 'assigned-to-me', 'assigned-to-team', 'completed']
 const PAGE_QUERY_PATTERN = /^-?[A-Za-z0-9]+$/
 const CASES_ASSIGN_RESULT_SESSION_KEY = 'cases-assign-result'
 const CASES_ASSIGN_ERROR_SESSION_KEY = 'cases-assign-error'
+const MAX_CASE_PAGE = 1000
+const MAX_CASE_ID_LENGTH = 128
 const MAX_BULK_ASSIGN_COUNT = 100
 
 // Case Management CSoC states, shown with the certificate statuses the
@@ -42,7 +44,7 @@ const SUBMISSION_STATUS_BY_STATE = {
 
 const parsePageNumber = (raw) => {
   const page = Number.parseInt(raw, 10)
-  return Number.isFinite(page) && page >= 1 ? page : 1
+  return Number.isFinite(page) && page >= 1 ? Math.min(page, MAX_CASE_PAGE) : 1
 }
 
 function requireSessionUserWithNation(request) {
@@ -145,10 +147,16 @@ function validateCasesAssignQuery(query) {
   return query
 }
 
+function rethrowOrBadRequest(message) {
+  return (_request, _h, err) => {
+    throw err?.isBoom ? err : Boom.badRequest(message)
+  }
+}
+
 async function renderCasesListView(
   request,
   h,
-  { type, tab, page, hasSelectionError = false, banners = null }
+  { type, tab, page, hasSelectionError, banners }
 ) {
   const sessionUser = requireSessionUserWithNation(request)
 
@@ -181,9 +189,8 @@ async function renderCasesListView(
   }
 
   const heading = i18n.t('heading')
-  const pageTitle = errors
-    ? `${translate(locale, 'common.errorPrefix')}${heading}`
-    : heading
+  const errorPrefix = translate(locale, 'common.errorPrefix').trim()
+  const pageTitle = errors ? `${errorPrefix} ${heading}` : heading
 
   return h
     .view('cases/list/index', {
@@ -225,9 +232,7 @@ async function renderCasesListView(
 export const casesListController = {
   validate: {
     query: validateCasesListQuery,
-    failAction: (_request, _h, err) => {
-      throw err?.isBoom ? err : Boom.badRequest('Invalid request query input')
-    }
+    failAction: rethrowOrBadRequest('Invalid request query input')
   },
   async handler(request, h) {
     const { type = DIRECT_PRODUCERS, tab = 'unassigned', page } = request.query
@@ -249,9 +254,7 @@ export const casesListController = {
 export const casesAssignToMeGetController = {
   validate: {
     query: validateCasesAssignQuery,
-    failAction: (_request, _h, err) => {
-      throw err?.isBoom ? err : Boom.badRequest('Invalid request query input')
-    }
+    failAction: rethrowOrBadRequest('Invalid request query input')
   },
   handler(request, h) {
     requireSessionUserWithNation(request)
@@ -262,9 +265,7 @@ export const casesAssignToMeGetController = {
 export const casesAssignToMeController = {
   validate: {
     query: validateCasesAssignQuery,
-    failAction: (_request, _h, err) => {
-      throw err?.isBoom ? err : Boom.badRequest('Invalid request input')
-    }
+    failAction: rethrowOrBadRequest('Invalid request input')
   },
   async handler(request, h) {
     const sessionUser = requireSessionUserWithNation(request)
@@ -288,6 +289,11 @@ export const casesAssignToMeController = {
     if (caseIds.length > MAX_BULK_ASSIGN_COUNT) {
       throw Boom.badRequest(
         `Cannot assign more than ${MAX_BULK_ASSIGN_COUNT} cases at once`
+      )
+    }
+    if (caseIds.some((id) => id.length > MAX_CASE_ID_LENGTH)) {
+      throw Boom.badRequest(
+        `Case IDs must be ${MAX_CASE_ID_LENGTH} characters or fewer`
       )
     }
 
