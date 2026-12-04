@@ -11,7 +11,16 @@
 
 {% set listPath = routePrefix ~ '/cases' %}
 
-{% macro casesTable(items, tabSummaryText, emptyTabMessage, locale, routePrefix, i18n, pagination, useTodoCheckboxes) %}
+{% macro casesTable(params) %}
+  {% set items = params.items %}
+  {% set tabSummaryText = params.tabSummaryText %}
+  {% set emptyTabMessage = params.emptyTabMessage %}
+  {% set locale = params.locale %}
+  {% set routePrefix = params.routePrefix %}
+  {% set i18n = params.i18n %}
+  {% set pagination = params.pagination %}
+  {% set useTodoCheckboxes = params.useTodoCheckboxes %}
+  {% set hasSelectionError = params.hasSelectionError %}
   {% if items.length > 0 %}
     <div class="moj-scrollable-pane" role="region" aria-label="{{ tabSummaryText | capitalize }}" tabindex="0">
       <table class="govuk-table v3-compact-table app-cases-table">
@@ -40,7 +49,7 @@
               <td class="govuk-table__cell">
                 <div class="govuk-checkboxes govuk-checkboxes--small">
                   <div class="govuk-checkboxes__item">
-                    <input class="govuk-checkboxes__input" type="checkbox" id="select-{{ item.caseId }}"{% if useTodoCheckboxes %} data-todo{% else %} name="caseIds" value="{{ item.caseId }}" data-case-select-item{% endif %}>
+                    <input class="govuk-checkboxes__input" type="checkbox" id="select-{{ item.caseId }}"{% if useTodoCheckboxes %} data-todo{% else %} name="caseIds" value="{{ item.caseId }}" data-case-select-item{% if hasSelectionError %} aria-describedby="case-selection-error"{% endif %}{% endif %}>
                     <label class="govuk-label govuk-checkboxes__label" for="select-{{ item.caseId }}">
                       <span class="govuk-visually-hidden">{{ i18n.t('selectCase', { organisationName: item.organisationName }) }}</span>
                     </label>
@@ -155,7 +164,7 @@
           <input type="hidden" name="page" value="{{ pagination.currentPage }}">
           <div class="govuk-form-group{% if errors %} govuk-form-group--error{% endif %}">
             {% if errors and errors.selection %}
-              <p id="case-selection-error" class="govuk-error-message">
+              <p id="case-selection-error" class="govuk-error-message" tabindex="-1">
                 <span class="govuk-visually-hidden">{{ t(locale, 'common.errorPrefix') }}</span>{{ errors.selection.text }}
               </p>
             {% endif %}
@@ -164,13 +173,33 @@
               {{ govukButton({ text: i18n.t('assignToMe'), type: 'submit', classes: 'govuk-button--secondary' }) }}
             </div>
           </div>
-          {{ casesTable(items, tabSummaryText, emptyTabMessage, locale, routePrefix, i18n, pagination, false) }}
+          {{ casesTable({
+            items: items,
+            tabSummaryText: tabSummaryText,
+            emptyTabMessage: emptyTabMessage,
+            locale: locale,
+            routePrefix: routePrefix,
+            i18n: i18n,
+            pagination: pagination,
+            useTodoCheckboxes: false,
+            hasSelectionError: errors and errors.selection
+          }) }}
         </form>
       {% elif activeTab == 'assigned-to-me' %}
         <div class="govuk-button-group govuk-!-margin-bottom-4">
           {{ govukButton({ text: i18n.t('unassign'), href: '#todo', classes: 'govuk-button--secondary' }) }}
         </div>
-        {{ casesTable(items, tabSummaryText, emptyTabMessage, locale, routePrefix, i18n, pagination, true) }}
+        {{ casesTable({
+          items: items,
+          tabSummaryText: tabSummaryText,
+          emptyTabMessage: emptyTabMessage,
+          locale: locale,
+          routePrefix: routePrefix,
+          i18n: i18n,
+          pagination: pagination,
+          useTodoCheckboxes: true,
+          hasSelectionError: false
+        }) }}
       {% else %}
         <p class="govuk-body">{{ emptyTabMessage }}</p>
       {% endif %}

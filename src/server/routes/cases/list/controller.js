@@ -1,7 +1,10 @@
 import Boom from '@hapi/boom'
 import { config } from '#config/config.js'
 import { getLocale } from '#server/common/helpers/i18n/get-locale.js'
-import { bindLocaleUrl } from '#server/common/helpers/i18n/locale-url.js'
+import {
+  bindLocaleUrl,
+  redirectWithLocale
+} from '#server/common/helpers/i18n/locale-url.js'
 import { pageI18n, translate } from '#server/common/helpers/i18n/translate.js'
 import { getForwardedPrefix } from '#server/common/helpers/proxy/forwarded-prefix.js'
 import { getSessionUser } from '#server/common/helpers/get-session-user.js'
@@ -26,6 +29,8 @@ import {
 const TABS = ['unassigned', 'assigned-to-me', 'assigned-to-team', 'completed']
 const PAGE_QUERY_PATTERN = /^-?[A-Za-z0-9]+$/
 const CASES_ASSIGN_RESULT_SESSION_KEY = 'cases-assign-result'
+const CASES_ASSIGN_ERROR_SESSION_KEY = 'cases-assign-error'
+const MAX_BULK_ASSIGN_COUNT = 100
 
 // Case Management CSoC states, shown with the certificate statuses the
 // submission-status tag already renders.
@@ -35,9 +40,34 @@ const SUBMISSION_STATUS_BY_STATE = {
   CANCELLED: 'Cancelled'
 }
 
-export const parsePageNumber = (raw) => {
+const parsePageNumber = (raw) => {
   const page = Number.parseInt(raw, 10)
   return Number.isFinite(page) && page >= 1 ? page : 1
+}
+
+function requireSessionUserWithNation(request) {
+  const sessionUser = getSessionUser(request)
+  if (getRegulatorCaseManagementNation(sessionUser) == null) {
+    throw Boom.forbidden('Session user has no mapped Case Management nation')
+  }
+  return sessionUser
+}
+
+function pluralise(i18n, baseKey, count) {
+  return i18n.t(`${baseKey}.${count === 1 ? 'one' : 'other'}`, { count })
+}
+
+function buildUnassignedRedirectUrl(request, locale, type, page) {
+  const routePrefix = getForwardedPrefix(request)
+  const url = bindLocaleUrl(locale)
+  const params = new URLSearchParams({
+    type,
+    tab: 'unassigned'
+  })
+  if (page > 1) {
+    params.set('page', String(page))
+  }
+  return url(`${routePrefix}/cases?${params.toString()}`)
 }
 
 function normaliseCaseIds(rawCaseIds) {
@@ -45,14 +75,18 @@ function normaliseCaseIds(rawCaseIds) {
     return []
   }
   const values = Array.isArray(rawCaseIds) ? rawCaseIds : [rawCaseIds]
-  return values
-    .map((value) => (typeof value === 'string' ? value.trim() : ''))
-    .filter(Boolean)
+  return [
+    ...new Set(
+      values
+        .map((value) => (typeof value === 'string' ? value.trim() : ''))
+        .filter(Boolean)
+    )
+  ]
 }
 
-function readAndClearAssignBanners(request, i18n) {
+function readAndClearAssignBanners(request, i18n, { type, tab }) {
   const assignResult = request.yar.get(CASES_ASSIGN_RESULT_SESSION_KEY)
-  if (!assignResult) {
+  if (tab !== 'unassigned' || assignResult?.type !== type) {
     return null
   }
   request.yar.clear(CASES_ASSIGN_RESULT_SESSION_KEY)
@@ -65,37 +99,29 @@ function readAndClearAssignBanners(request, i18n) {
 
   const success =
     assignedCount > 0
-      ? i18n.t(
-          assignedCount === 1
-            ? 'banners.assigned.one'
-            : 'banners.assigned.other',
-          { count: assignedCount }
-        )
+      ? pluralise(i18n, 'banners.assigned', assignedCount)
       : null
 
   const failures = []
   if (alreadyAssignedCount > 0) {
     failures.push(
-      i18n.t(
-        alreadyAssignedCount === 1
-          ? 'banners.alreadyAssigned.one'
-          : 'banners.alreadyAssigned.other',
-        { count: alreadyAssignedCount }
-      )
+      pluralise(i18n, 'banners.alreadyAssigned', alreadyAssignedCount)
     )
   }
   if (otherFailedCount > 0) {
-    failures.push(
-      i18n.t(
-        otherFailedCount === 1
-          ? 'banners.failedOther.one'
-          : 'banners.failedOther.other',
-        { count: otherFailedCount }
-      )
-    )
+    failures.push(pluralise(i18n, 'banners.failedOther', otherFailedCount))
   }
 
   return success || failures.length > 0 ? { success, failures } : null
+}
+
+function readAndClearSelectionError(request, { type, tab }) {
+  const assignError = request.yar.get(CASES_ASSIGN_ERROR_SESSION_KEY)
+  if (tab !== 'unassigned' || assignError?.type !== type) {
+    return false
+  }
+  request.yar.clear(CASES_ASSIGN_ERROR_SESSION_KEY)
+  return true
 }
 
 function validateCasesListQuery(query) {
@@ -122,12 +148,9 @@ function validateCasesAssignQuery(query) {
 async function renderCasesListView(
   request,
   h,
-  { type, tab, page, errors = null, banners = null }
+  { type, tab, page, hasSelectionError = false, banners = null }
 ) {
-  const sessionUser = getSessionUser(request)
-  if (getRegulatorCaseManagementNation(sessionUser) == null) {
-    throw Boom.forbidden('Session user has no mapped Case Management nation')
-  }
+  const sessionUser = requireSessionUserWithNation(request)
 
   const locale = getLocale(request)
   const routePrefix = getForwardedPrefix(request)
@@ -146,6 +169,17 @@ async function renderCasesListView(
   )
 
   const i18n = pageI18n(locale, 'cases.list')
+  let errors = null
+  if (hasSelectionError) {
+    const errorText = i18n.t('errors.selectSubmission')
+    const targetHref =
+      items.length > 0 ? `#select-${items[0].caseId}` : '#case-selection-error'
+    errors = {
+      summary: [{ text: errorText, href: targetHref }],
+      selection: { text: errorText }
+    }
+  }
+
   const heading = i18n.t('heading')
   const pageTitle = errors
     ? `${translate(locale, 'common.errorPrefix')}${heading}`
@@ -170,9 +204,7 @@ async function renderCasesListView(
         current: id === tab
       })),
       tabCount: counts[tab],
-      tabSummaryText: i18n.t(
-        `tabSummary.${tab}.${counts[tab] === 1 ? 'one' : 'other'}`
-      ),
+      tabSummaryText: pluralise(i18n, `tabSummary.${tab}`, counts[tab]),
       emptyTabMessage: i18n.t(`emptyTab.${tab}`),
       pagination: {
         currentPage,
@@ -201,14 +233,29 @@ export const casesListController = {
     const { type = DIRECT_PRODUCERS, tab = 'unassigned', page } = request.query
     const locale = getLocale(request)
     const i18n = pageI18n(locale, 'cases.list')
-    const banners = readAndClearAssignBanners(request, i18n)
+    const banners = readAndClearAssignBanners(request, i18n, { type, tab })
+    const hasSelectionError = readAndClearSelectionError(request, { type, tab })
 
     return renderCasesListView(request, h, {
       type,
       tab,
       page: parsePageNumber(page),
+      hasSelectionError,
       banners
     })
+  }
+}
+
+export const casesAssignToMeGetController = {
+  validate: {
+    query: validateCasesAssignQuery,
+    failAction: (_request, _h, err) => {
+      throw err?.isBoom ? err : Boom.badRequest('Invalid request query input')
+    }
+  },
+  handler(request, h) {
+    requireSessionUserWithNation(request)
+    return redirectWithLocale(h, request, '/cases')
   }
 }
 
@@ -220,34 +267,35 @@ export const casesAssignToMeController = {
     }
   },
   async handler(request, h) {
-    const sessionUser = getSessionUser(request)
-    if (getRegulatorCaseManagementNation(sessionUser) == null) {
-      throw Boom.forbidden('Session user has no mapped Case Management nation')
-    }
+    const sessionUser = requireSessionUserWithNation(request)
 
     const type = request.payload?.type || DIRECT_PRODUCERS
     if (!VALID_ORGANISATION_TYPES.includes(type)) {
       throw Boom.badRequest('Invalid type')
     }
 
-    const page = parsePageNumber(request.payload?.page)
+    const rawPage = request.payload?.page
+    try {
+      assertOptionalPattern(rawPage, PAGE_QUERY_PATTERN, 'page', {
+        allowEmpty: true
+      })
+    } catch {
+      throw Boom.badRequest('Invalid page')
+    }
+
+    const page = parsePageNumber(rawPage)
     const caseIds = normaliseCaseIds(request.payload?.caseIds)
+    if (caseIds.length > MAX_BULK_ASSIGN_COUNT) {
+      throw Boom.badRequest(
+        `Cannot assign more than ${MAX_BULK_ASSIGN_COUNT} cases at once`
+      )
+    }
 
     const locale = getLocale(request)
-    const i18n = pageI18n(locale, 'cases.list')
 
     if (caseIds.length === 0) {
-      const errorText = i18n.t('errors.selectSubmission')
-      const errors = {
-        summary: [{ text: errorText, href: '#case-selection-error' }],
-        selection: { text: errorText }
-      }
-      return renderCasesListView(request, h, {
-        type,
-        tab: 'unassigned',
-        page,
-        errors
-      })
+      request.yar.set(CASES_ASSIGN_ERROR_SESSION_KEY, { type })
+      return h.redirect(buildUnassignedRedirectUrl(request, locale, type, page))
     }
 
     const traceId = request.headers[config.get('tracing.header')]
@@ -262,21 +310,12 @@ export const casesAssignToMeController = {
     ).length
 
     request.yar.set(CASES_ASSIGN_RESULT_SESSION_KEY, {
+      type,
       assignedCount: assigned.length,
       alreadyAssignedCount,
       otherFailedCount: failed.length - alreadyAssignedCount
     })
 
-    const routePrefix = getForwardedPrefix(request)
-    const url = bindLocaleUrl(locale)
-    const params = new URLSearchParams({
-      type,
-      tab: 'unassigned'
-    })
-    if (page > 1) {
-      params.set('page', String(page))
-    }
-
-    return h.redirect(url(`${routePrefix}/cases?${params.toString()}`))
+    return h.redirect(buildUnassignedRedirectUrl(request, locale, type, page))
   }
 }

@@ -229,6 +229,7 @@ describe('fetchCasesListData', () => {
         totalCount: 4
       })
     })
+    createCaseManagementApiService.mockClear()
     createCaseManagementApiService.mockReturnValue({ listCases })
 
     const result = await fetchCasesListData(
@@ -241,6 +242,8 @@ describe('fetchCasesListData', () => {
         pageSize: 20
       }
     )
+
+    expect(createCaseManagementApiService).toHaveBeenCalledTimes(1)
 
     expect(listCases).toHaveBeenCalledWith(
       expect.objectContaining({

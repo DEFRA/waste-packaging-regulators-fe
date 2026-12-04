@@ -1,4 +1,5 @@
 import { caseManagementRecords } from './fixtures.js'
+import { orgs } from '#mocks/identities.js'
 import {
   MAX_ACTOR_NAME_LENGTH,
   MAX_ASSIGNEE_ID_LENGTH,
@@ -45,13 +46,14 @@ function makeCase(overrides = {}) {
 
 describe('caseManagementRecords default fixtures', () => {
   it('provides unique case ids across direct producers, compliance schemes and all four nations', () => {
-    const ids = caseManagementRecords.map((record) => record.id)
+    const ids = caseManagementRecords.map((r) => r.id)
     expect(new Set(ids).size).toBe(ids.length)
     expect(caseManagementRecords[0].id).toBe('01JBR0UNASSIGNEDDP01')
-
-    const nations = new Set(
-      caseManagementRecords.map((record) => record.nation)
-    )
+    const knownOrgIds = new Set(Object.values(orgs).map((o) => o.id))
+    expect(
+      caseManagementRecords.filter((r) => !knownOrgIds.has(r.orgId))
+    ).toEqual([])
+    const nations = new Set(caseManagementRecords.map((r) => r.nation))
     expect(nations).toEqual(
       new Set(['ENGLAND', 'WALES', 'SCOTLAND', 'N_IRELAND'])
     )

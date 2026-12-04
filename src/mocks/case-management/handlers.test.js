@@ -1,7 +1,6 @@
 import { setupServer } from 'msw/node'
 
 import { config } from '#config/config.js'
-import { caseManagementRecords } from './fixtures.js'
 import { caseManagementHandlers } from './handlers.js'
 import { createCaseManagementStore } from './store.js'
 import {
@@ -18,18 +17,96 @@ const HEADERS = {
   'x-cdp-user-nation': 'ENGLAND'
 }
 
+function makeCase(overrides = {}) {
+  return {
+    id: 'case-default-01',
+    caseType: 'CSoC',
+    stateId: 'SUBMITTED',
+    isTerminal: false,
+    submittedAt: '2026-11-10T10:30:00.000Z',
+    lastModifiedAt: '2026-11-10T10:30:00.000Z',
+    nation: 'ENGLAND',
+    orgId: 'org-test-1',
+    sourceSystemId: 'decl-test-1',
+    producerType: 'DIRECT_PRODUCER',
+    assignedToId: null,
+    timeline: [
+      {
+        id: 'tl-1',
+        action: 'case-created',
+        actionDisplayName: 'Case created',
+        details: { caseType: 'CSoC', stateId: 'SUBMITTED' },
+        performedAt: '2026-11-10T10:30:00.000Z',
+        performedById: 'service:case-intake-processor',
+        performedByName: 'case-intake-processor',
+        stateId: 'SUBMITTED'
+      }
+    ],
+    displayData: {
+      organisationName: { value: 'Test Org Ltd', type: 'string' },
+      organisationId: { value: '100001', type: 'string' }
+    },
+    ...overrides
+  }
+}
+
+function makeSeedCases() {
+  const unassignedDp = Array.from({ length: 25 }, (_, index) =>
+    makeCase({
+      id: `case-unassigned-dp-${String(index + 1).padStart(2, '0')}`,
+      submittedAt: new Date(
+        Date.parse('2026-11-10T10:30:00.000Z') - index * 60_000
+      ).toISOString()
+    })
+  )
+
+  const mySchemes = Array.from({ length: 3 }, (_, index) =>
+    makeCase({
+      id: `case-my-cs-${String(index + 1).padStart(2, '0')}`,
+      producerType: 'COMPLIANCE_SCHEME',
+      assignedToId: MOCK_AUTH_USER_OIDS.en,
+      assignedToName: mockEnglishRegulatorAuditUser.name
+    })
+  )
+
+  return [
+    ...unassignedDp,
+    makeCase({
+      id: 'case-unassigned-cs-01',
+      producerType: 'COMPLIANCE_SCHEME'
+    }),
+    ...mySchemes,
+    makeCase({
+      id: 'case-assigned-dp-01',
+      assignedToId: 'caseworker-1',
+      assignedToName: 'Case Worker One'
+    }),
+    makeCase({
+      id: 'case-wales-dp-01',
+      nation: 'WALES'
+    }),
+    makeCase({
+      id: 'case-cancelled-dp-01',
+      stateId: 'CANCELLED',
+      isTerminal: true,
+      assignedToId: 'caseworker-1',
+      assignedToName: 'Case Worker One'
+    })
+  ]
+}
+
 describe('caseManagementHandlers', () => {
   let store
   let server
 
   beforeAll(() => {
-    store = createCaseManagementStore(caseManagementRecords)
+    store = createCaseManagementStore(makeSeedCases())
     server = setupServer(...caseManagementHandlers(store))
     server.listen({ onUnhandledRequest: 'error' })
   })
 
   beforeEach(() => {
-    store = createCaseManagementStore(caseManagementRecords)
+    store = createCaseManagementStore(makeSeedCases())
     server.use(...caseManagementHandlers(store))
   })
 
@@ -70,14 +147,14 @@ describe('caseManagementHandlers', () => {
   })
 
   it('returns case details with timeline and 404 across nations', async () => {
-    const detailRes = await fetch(`${BASE_URL}/cases/01JBR0UNASSIGNEDDP01`, {
+    const detailRes = await fetch(`${BASE_URL}/cases/case-unassigned-dp-01`, {
       headers: HEADERS
     })
     expect(detailRes.status).toBe(200)
     const detail = await detailRes.json()
     expect(detail.timeline).toHaveLength(1)
 
-    const walesRes = await fetch(`${BASE_URL}/cases/01JBR0WALESDP01`, {
+    const walesRes = await fetch(`${BASE_URL}/cases/case-wales-dp-01`, {
       headers: HEADERS
     })
     expect(walesRes.status).toBe(404)
@@ -89,11 +166,11 @@ describe('caseManagementHandlers', () => {
       headers: HEADERS,
       body: JSON.stringify({
         caseIds: [
-          '01JBR0UNASSIGNEDDP01',
-          '01JBR0UNASSIGNEDSCHEME01',
-          '01JBR0ASSIGNEDDP01',
-          '01JBR0WALESDP01',
-          '01JBR0CANCELLEDDP01'
+          'case-unassigned-dp-01',
+          'case-unassigned-cs-01',
+          'case-assigned-dp-01',
+          'case-wales-dp-01',
+          'case-cancelled-dp-01'
         ],
         assigneeId: MOCK_AUTH_USER_OIDS.en,
         assigneeName: mockEnglishRegulatorAuditUser.name,
@@ -105,30 +182,32 @@ describe('caseManagementHandlers', () => {
     expect(assignRes.status).toBe(200)
     const body = await assignRes.json()
     expect(body.assigned.map((c) => c.id)).toEqual([
-      '01JBR0UNASSIGNEDDP01',
-      '01JBR0UNASSIGNEDSCHEME01'
+      'case-unassigned-dp-01',
+      'case-unassigned-cs-01'
     ])
     expect(body.failed).toEqual([
       {
-        caseId: '01JBR0ASSIGNEDDP01',
+        caseId: 'case-assigned-dp-01',
         reason: 'already_assigned',
         message: 'Case is already assigned.'
       },
       {
-        caseId: '01JBR0WALESDP01',
+        caseId: 'case-wales-dp-01',
         reason: 'not_found',
-        message: "No case exists with id '01JBR0WALESDP01'."
+        message: "No case exists with id 'case-wales-dp-01'."
       },
       {
-        caseId: '01JBR0CANCELLEDDP01',
+        caseId: 'case-cancelled-dp-01',
         reason: 'terminal_state',
         message: 'This case has concluded and can no longer be assigned.'
       }
     ])
 
     const updatedDetail = await fetch(
-      `${BASE_URL}/cases/01JBR0UNASSIGNEDDP01`,
-      { headers: HEADERS }
+      `${BASE_URL}/cases/case-unassigned-dp-01`,
+      {
+        headers: HEADERS
+      }
     )
     const updatedCase = await updatedDetail.json()
     expect(updatedCase.assignedToId).toBe(MOCK_AUTH_USER_OIDS.en)
@@ -144,7 +223,7 @@ describe('caseManagementHandlers', () => {
         'x-cdp-user-nation': 'ENGLAND'
       },
       body: JSON.stringify({
-        caseIds: ['01JBR0UNASSIGNEDDP01'],
+        caseIds: ['case-unassigned-dp-01'],
         assigneeId: MOCK_AUTH_USER_OIDS.en
       })
     })
@@ -158,7 +237,7 @@ describe('caseManagementHandlers', () => {
         'x-cdp-user-nation': 'ENGLAND'
       },
       body: JSON.stringify({
-        caseIds: ['01JBR0UNASSIGNEDDP01'],
+        caseIds: ['case-unassigned-dp-01'],
         assigneeId: MOCK_AUTH_USER_OIDS.en
       })
     })
@@ -172,7 +251,7 @@ describe('caseManagementHandlers', () => {
         'x-cdp-user-id': MOCK_AUTH_USER_OIDS.en
       },
       body: JSON.stringify({
-        caseIds: ['01JBR0UNASSIGNEDDP01'],
+        caseIds: ['case-unassigned-dp-01'],
         assigneeId: MOCK_AUTH_USER_OIDS.en
       })
     })
@@ -208,7 +287,7 @@ describe('caseManagementHandlers', () => {
       method: 'POST',
       headers: HEADERS,
       body: JSON.stringify({
-        caseIds: ['01JBR0UNASSIGNEDDP01'],
+        caseIds: ['case-unassigned-dp-01'],
         assigneeId: MOCK_AUTH_USER_OIDS.en
       })
     })

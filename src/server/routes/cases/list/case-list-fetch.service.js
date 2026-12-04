@@ -42,15 +42,15 @@ export function mapCaseListItemToRow(item) {
 export async function fetchCsocCases(
   sessionUser,
   traceId,
-  { producerType, tab = 'unassigned', page = 1, pageSize = PAGE_SIZE } = {}
+  { producerType, tab = 'unassigned', page = 1, pageSize = PAGE_SIZE, api } = {}
 ) {
   const buildTabFilter = QUERY_FILTER_BY_TAB[tab]
   if (!buildTabFilter) {
     return { items: [], totalCount: 0, page, pageSize }
   }
 
-  const api = createCaseManagementApiService({ sessionUser })
-  const response = await api.listCases(
+  const client = api ?? createCaseManagementApiService({ sessionUser })
+  const response = await client.listCases(
     {
       caseType: 'CSoC',
       producerType,
@@ -95,18 +95,22 @@ export async function fetchCasesListData(
     }
   }
 
+  const api = createCaseManagementApiService({ sessionUser })
+
   const [unassignedResult, assignedToMeResult] = await Promise.all([
     fetchCsocCases(sessionUser, traceId, {
       producerType,
       tab: 'unassigned',
       page: tab === 'unassigned' ? page : 1,
-      pageSize: tab === 'unassigned' ? pageSize : 1
+      pageSize: tab === 'unassigned' ? pageSize : 1,
+      api
     }),
     fetchCsocCases(sessionUser, traceId, {
       producerType,
       tab: 'assigned-to-me',
       page: tab === 'assigned-to-me' ? page : 1,
-      pageSize: tab === 'assigned-to-me' ? pageSize : 1
+      pageSize: tab === 'assigned-to-me' ? pageSize : 1,
+      api
     })
   ])
 
@@ -141,7 +145,8 @@ export async function fetchCasesListData(
         producerType,
         tab,
         page: lastPage,
-        pageSize
+        pageSize,
+        api
       })
       counts[tab] = activeResult.totalCount
       currentPage = lastPage
