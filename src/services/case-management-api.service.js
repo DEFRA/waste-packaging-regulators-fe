@@ -89,6 +89,21 @@ export class CaseManagementApiService extends BaseApiService {
     const encodedId = encodeURIComponent(String(caseId))
     return this.getJson(`/cases/${encodedId}`, this.getTracingHeader(traceId))
   }
+
+  async assignCases(
+    { caseIds, assigneeId, assigneeName, actorName, onlyIfUnassigned },
+    traceId
+  ) {
+    const body = {
+      caseIds,
+      assigneeId,
+      ...(assigneeName != null ? { assigneeName } : {}),
+      ...(actorName != null ? { actorName } : {}),
+      ...(onlyIfUnassigned != null ? { onlyIfUnassigned } : {})
+    }
+
+    return this.postJson('/cases/assign', body, this.getTracingHeader(traceId))
+  }
 }
 
 export function createCaseManagementApiService({

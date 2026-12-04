@@ -480,8 +480,28 @@
       "downloadReport": "Lawrlwytho adroddiad (Excel)",
       "assign": "Neilltuo",
       "assignToMe": "Neilltuo i mi",
+      "unassign": "Dad-neilltuo",
       "selectAll": "Dewis pob un",
       "selectCase": "Dewis {{organisationName}}",
+      "errors": {
+        "selectSubmission": "Dewiswch gyflwyniad i'w neilltuo i chi"
+      },
+      "banners": {
+        "successTitle": "Llwyddiant",
+        "importantTitle": "Pwysig",
+        "assigned": {
+          "one": "1 cyflwyniad wedi'i neilltuo i chi",
+          "other": "{{count}} cyflwyniad wedi'u neilltuo i chi"
+        },
+        "alreadyAssigned": {
+          "one": "Ni ellid neilltuo 1 cyflwyniad oherwydd ei fod eisoes wedi'i neilltuo",
+          "other": "Ni ellid neilltuo {{count}} cyflwyniad oherwydd eu bod eisoes wedi'u neilltuo"
+        },
+        "failedOther": {
+          "one": "Ni ellid neilltuo 1 cyflwyniad",
+          "other": "Ni ellid neilltuo {{count}} cyflwyniad"
+        }
+      },
       "tabs": {
         "unassigned": "Heb neilltuo ({{count}})",
         "assigned-to-me": "Wedi neilltuo i mi ({{count}})",
