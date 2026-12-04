@@ -8,7 +8,7 @@ import { getMockServer } from '#mocks/server.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
 import { AccountApiService } from '#services/account-api.service.js'
-import { givenCases, makeCaseRecord } from './test-helpers.js'
+import { givenCases, makeCaseRecord } from '#test-helpers/cases-list.js'
 
 vi.mock(
   '#server/common/helpers/regulator-case-management-nation.js',

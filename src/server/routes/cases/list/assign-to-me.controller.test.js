@@ -5,7 +5,11 @@ import { config } from '#config/config.js'
 import { MOCK_AUTH_USER_OIDS } from '#mocks/mock-auth-users.js'
 import { getMockServer } from '#mocks/server.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
-import { followRedirect, givenCases, makeCaseRecord } from './test-helpers.js'
+import {
+  followRedirect,
+  givenCases,
+  makeCaseRecord
+} from '#test-helpers/cases-list.js'
 
 describe('POST /cases/assign-to-me', () => {
   const app = setupRegulatorsApp()

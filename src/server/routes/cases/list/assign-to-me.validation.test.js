@@ -4,7 +4,11 @@ import { config } from '#config/config.js'
 import { getMockServer } from '#mocks/server.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
-import { followRedirect, givenCases, makeCaseRecord } from './test-helpers.js'
+import {
+  followRedirect,
+  givenCases,
+  makeCaseRecord
+} from '#test-helpers/cases-list.js'
 
 vi.mock(
   '#server/common/helpers/regulator-case-management-nation.js',
