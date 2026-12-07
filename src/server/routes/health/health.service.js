@@ -7,6 +7,7 @@ import { previewCancellationTemplate } from '#services/govuk-notify.service.js'
 import { generateToken } from '#services/aws/generate-token.js'
 import { cancellationEmailTemplateIds } from '#server/routes/certificatesOfCompliance/cancel/cancellation-email-templates.js'
 import { buildCancellationNotificationParameters } from '#server/routes/certificatesOfCompliance/actions/cancellation-notification-parameters.js'
+import {trimTrailingSlash} from "#mocks/http.js";
 
 const HEALTH_CHECK_TIMEOUT_MS = 5000
 
@@ -73,10 +74,7 @@ async function checkWastePackagingRegulatorsSecure(sts) {
   }
 
   const token = await generateToken(sts, audience)
-  const baseUrl = String(config.get('caseManagementApi.baseUrl')).replace(
-    /\/+$/,
-    ''
-  )
+  const baseUrl = trimTrailingSlash(config.get('caseManagementApi.baseUrl'))
   const response = await fetch(`${baseUrl}/health/secure`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${token}` },
