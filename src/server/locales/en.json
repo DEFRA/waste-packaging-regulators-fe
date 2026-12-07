@@ -501,7 +501,7 @@
       "selectAll": "Select all",
       "selectCase": "Select {{organisationName}}",
       "errors": {
-        "selectSubmission": "Select a submission to assign to you"
+        "selectSubmission": "Select a submission to assign"
       },
       "banners": {
         "successTitle": "Success",
@@ -511,8 +511,8 @@
           "other": "{{count}} submissions assigned to you"
         },
         "alreadyAssigned": {
-          "one": "1 submission could not be assigned because it has already been assigned",
-          "other": "{{count}} submissions could not be assigned because they have already been assigned"
+          "one": "1 submission is already assigned",
+          "other": "{{count}} submissions are already assigned"
         },
         "failedOther": {
           "one": "1 submission could not be assigned",

@@ -23,9 +23,18 @@ export const CASE_PRODUCER_TYPE_BY_ORGANISATION_TYPE = {
   [COMPLIANCE_SCHEMES]: 'COMPLIANCE_SCHEME'
 }
 
-const QUERY_FILTER_BY_TAB = {
-  [TAB_UNASSIGNED]: () => ({ unassigned: true }),
-  [TAB_ASSIGNED_TO_ME]: (sessionUser) => ({ assigneeId: sessionUser.id })
+function isSupportedTab(tab) {
+  return tab === TAB_UNASSIGNED || tab === TAB_ASSIGNED_TO_ME
+}
+
+function buildTabFilter(tab, sessionUser) {
+  if (tab === TAB_UNASSIGNED) {
+    return { unassigned: true }
+  }
+  if (tab === TAB_ASSIGNED_TO_ME) {
+    return { assigneeId: sessionUser.id }
+  }
+  return null
 }
 
 function displayFieldValue(displayData, fieldName) {
@@ -63,8 +72,8 @@ export async function fetchCsocCases(
     api
   } = {}
 ) {
-  const buildTabFilter = QUERY_FILTER_BY_TAB[tab]
-  if (!buildTabFilter) {
+  const tabFilter = buildTabFilter(tab, sessionUser)
+  if (!tabFilter) {
     return { items: [], totalCount: 0, page, pageSize }
   }
 
@@ -73,7 +82,7 @@ export async function fetchCsocCases(
     {
       caseType: 'CSoC',
       producerType,
-      ...buildTabFilter(sessionUser),
+      ...tabFilter,
       isTerminal: false,
       page,
       pageSize
@@ -110,7 +119,7 @@ async function clampToLastPageIfOutOfRange(
   { producerType, tab, page, pageSize, api, activeResult }
 ) {
   if (
-    !QUERY_FILTER_BY_TAB[tab] ||
+    !isSupportedTab(tab) ||
     activeResult.items.length > 0 ||
     activeResult.totalCount === 0 ||
     page <= FIRST_PAGE
@@ -195,11 +204,12 @@ export async function fetchCasesListData(
     traceId,
     { producerType, tab, page, pageSize, api, activeResult: initialResult }
   )
-  if (QUERY_FILTER_BY_TAB[tab]) {
+  const isActiveSupported = isSupportedTab(tab)
+  if (isActiveSupported) {
     counts[tab] = activeResult.totalCount
   }
 
-  const totalPages = QUERY_FILTER_BY_TAB[tab]
+  const totalPages = isActiveSupported
     ? Math.ceil(activeResult.totalCount / pageSize) || MIN_TOTAL_PAGES
     : MIN_TOTAL_PAGES
 

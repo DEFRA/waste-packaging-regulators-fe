@@ -240,9 +240,7 @@ describe('POST /cases/assign-to-me', () => {
     const $ = cheerio.load(listRes.payload)
     expect($('.govuk-notification-banner')).toHaveLength(2)
     expect(listRes.payload).toContain('2 submissions assigned to you')
-    expect(listRes.payload).toContain(
-      '1 submission could not be assigned because it has already been assigned'
-    )
+    expect(listRes.payload).toContain('1 submission is already assigned')
     expect(store.getCaseById(alreadyAssigned.id, 'ENGLAND').assignedToId).toBe(
       'caseworker-2'
     )
@@ -274,9 +272,7 @@ describe('POST /cases/assign-to-me', () => {
     const $ = cheerio.load(listRes.payload)
     expect($('.govuk-notification-banner')).toHaveLength(1)
     expect(listRes.payload).not.toContain('assigned to you')
-    expect(listRes.payload).toContain(
-      '2 submissions could not be assigned because they have already been assigned'
-    )
+    expect(listRes.payload).toContain('2 submissions are already assigned')
   })
 
   it('shows multi-line failure banner when both already-assigned and other failure reasons occur', async () => {
@@ -301,7 +297,7 @@ describe('POST /cases/assign-to-me', () => {
     const $ = cheerio.load(listRes.payload)
     expect($('.govuk-notification-banner')).toHaveLength(1)
     expect($('.govuk-notification-banner__heading').text()).toContain(
-      '1 submission could not be assigned because it has already been assigned'
+      '1 submission is already assigned'
     )
     expect($('.govuk-notification-banner__content .govuk-body').text()).toBe(
       '1 submission could not be assigned'

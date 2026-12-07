@@ -78,7 +78,7 @@ describe('POST /cases/assign-to-me validation and error handling', () => {
       )
       expect(errorRes.payload).toContain('There is a problem')
       expect(errorRes.payload).toContain(
-        `<a href="#select-${target.id}">Select a submission to assign to you</a>`
+        `<a href="#select-${target.id}">Select a submission to assign</a>`
       )
       expect(errorRes.payload).toContain(
         '<p id="case-selection-error" class="govuk-error-message" tabindex="-1">'
@@ -105,7 +105,7 @@ describe('POST /cases/assign-to-me validation and error handling', () => {
     const { response: errorRes } = await followRedirect(app, postRes, cookie)
 
     expect(errorRes.payload).toContain(
-      '<a href="#case-selection-error">Select a submission to assign to you</a>'
+      '<a href="#case-selection-error">Select a submission to assign</a>'
     )
   })
 
@@ -160,7 +160,7 @@ describe('POST /cases/assign-to-me validation and error handling', () => {
     expect(errorRes.payload).toContain('Mae problem')
     expect(errorRes.payload).toContain('Gwall: Gweld tystysgrifau')
     expect(errorRes.payload).toContain('Gwall: </span>Select a submission')
-    expect(errorRes.payload).toContain('Select a submission to assign to you')
+    expect(errorRes.payload).toContain('Select a submission to assign')
 
     const assignPost = await app.post(
       '/cases/assign-to-me?lang=cy',
