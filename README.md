@@ -98,6 +98,12 @@ Install application dependencies:
 npm install
 ```
 
+Build frontend assets:
+
+```bash
+npm run build:frontend
+```
+
 #### Nix dev shell (optional)
 
 [`flake.nix`](./flake.nix) provides a dev shell with tools used by this repo.
