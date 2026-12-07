@@ -195,6 +195,12 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Completed (0)')
     expect(response.payload).toContain('>\n  Assign\n</a>')
     expect(response.payload).toContain('Assign to me\n</button>')
+    const $ = cheerio.load(response.payload)
+    expect(
+      $('form[action="/cases/assign-to-me"] button[type="submit"]').attr(
+        'data-prevent-double-click'
+      )
+    ).toBe('true')
     expect(response.payload).toContain('name="CSRFToken"')
   })
 
@@ -298,7 +304,7 @@ describe('#casesList', () => {
     expect(response.payload).not.toContain('Producer Only Ltd')
   })
 
-  it('paginates unassigned cases in pages of 20 (Scenario 3)', async () => {
+  it('paginates unassigned cases in pages of 20', async () => {
     // Arrange
     givenCases(
       Array.from({ length: 25 }, (_, index) => makeCaseRecord(index + 1))
@@ -366,7 +372,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('There are no completed cases.')
   })
 
-  describe('Assigned to me tab (Scenario 7)', () => {
+  describe('Assigned to me tab', () => {
     it.each([
       ['direct-producers', 'DIRECT_PRODUCER'],
       ['compliance-schemes', 'COMPLIANCE_SCHEME']

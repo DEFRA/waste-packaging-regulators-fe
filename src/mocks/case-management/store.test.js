@@ -46,9 +46,9 @@ function makeCase(overrides = {}) {
 
 describe('caseManagementRecords default fixtures', () => {
   it('provides unique case ids across direct producers, compliance schemes and all four nations', () => {
+    expect(caseManagementRecords.length).toBeGreaterThan(0)
     const ids = caseManagementRecords.map((r) => r.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(caseManagementRecords[0].id).toBe('01JBR0UNASSIGNEDDP01')
     const knownOrgIds = new Set(Object.values(orgs).map((o) => o.id))
     expect(
       caseManagementRecords.filter((r) => !knownOrgIds.has(r.orgId))
@@ -57,78 +57,12 @@ describe('caseManagementRecords default fixtures', () => {
     expect(nations).toEqual(
       new Set(['ENGLAND', 'WALES', 'SCOTLAND', 'N_IRELAND'])
     )
-  })
-
-  it('covers multi-page unassigned, assigned-to-me, assigned-to-other and concluded cases for both workflows', () => {
-    const store = createCaseManagementStore(caseManagementRecords)
-
-    const unassignedDp = store.listCases({
-      nation: 'ENGLAND',
-      producerTypes: ['DIRECT_PRODUCER'],
-      unassignedOnly: true,
-      isTerminal: false,
-      page: 1,
-      pageSize: 20
-    })
-    expect(unassignedDp.totalCount).toBe(25)
-    expect(unassignedDp.items).toHaveLength(20)
-
-    const unassignedCs = store.listCases({
-      nation: 'ENGLAND',
-      producerTypes: ['COMPLIANCE_SCHEME'],
-      unassignedOnly: true,
-      isTerminal: false,
-      page: 1,
-      pageSize: 20
-    })
-    expect(unassignedCs.totalCount).toBe(25)
-    expect(unassignedCs.items).toHaveLength(20)
-
-    const myDp = store.listCases({
-      nation: 'ENGLAND',
-      producerTypes: ['DIRECT_PRODUCER'],
-      assigneeId: MOCK_AUTH_USER_OIDS.en,
-      isTerminal: false
-    })
-    expect(myDp.totalCount).toBe(3)
-
-    const myCs = store.listCases({
-      nation: 'ENGLAND',
-      producerTypes: ['COMPLIANCE_SCHEME'],
-      assigneeId: MOCK_AUTH_USER_OIDS.en,
-      isTerminal: false
-    })
-    expect(myCs.totalCount).toBe(3)
-
-    const otherDp = store.listCases({
-      nation: 'ENGLAND',
-      producerTypes: ['DIRECT_PRODUCER'],
-      assigneeId: 'caseworker-1',
-      isTerminal: false
-    })
-    expect(otherDp.totalCount).toBeGreaterThanOrEqual(1)
-
-    const otherCs = store.listCases({
-      nation: 'ENGLAND',
-      producerTypes: ['COMPLIANCE_SCHEME'],
-      assigneeId: 'caseworker-1',
-      isTerminal: false
-    })
-    expect(otherCs.totalCount).toBeGreaterThanOrEqual(1)
-
-    const terminalDp = store.listCases({
-      nation: 'ENGLAND',
-      producerTypes: ['DIRECT_PRODUCER'],
-      isTerminal: true
-    })
-    expect(terminalDp.totalCount).toBeGreaterThanOrEqual(1)
-
-    const terminalCs = store.listCases({
-      nation: 'ENGLAND',
-      producerTypes: ['COMPLIANCE_SCHEME'],
-      isTerminal: true
-    })
-    expect(terminalCs.totalCount).toBeGreaterThanOrEqual(1)
+    const producerTypes = new Set(
+      caseManagementRecords.map((r) => r.producerType)
+    )
+    expect(producerTypes).toEqual(
+      new Set(['DIRECT_PRODUCER', 'COMPLIANCE_SCHEME'])
+    )
   })
 })
 

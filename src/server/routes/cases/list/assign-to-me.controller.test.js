@@ -26,7 +26,7 @@ describe('POST /cases/assign-to-me', () => {
     ['direct-producers', 'DIRECT_PRODUCER'],
     ['compliance-schemes', 'COMPLIANCE_SCHEME']
   ])(
-    'assigns one %s case to the signed-in regulator and stays on Unassigned (Scenario 1)',
+    'assigns one %s case to the signed-in regulator and stays on Unassigned',
     async (type, producerType) => {
       const target = makeCaseRecord(1, { producerType })
       const remaining = makeCaseRecord(2, { producerType })
@@ -81,7 +81,7 @@ describe('POST /cases/assign-to-me', () => {
     ['direct-producers', 'DIRECT_PRODUCER'],
     ['compliance-schemes', 'COMPLIANCE_SCHEME']
   ])(
-    'assigns multiple %s cases and shows plural success banner (Scenario 2)',
+    'assigns multiple %s cases and shows plural success banner',
     async (type, producerType) => {
       const cases = [1, 2, 3, 4].map((index) =>
         makeCaseRecord(index, { producerType })
@@ -122,7 +122,7 @@ describe('POST /cases/assign-to-me', () => {
     }
   )
 
-  it('assigns only page 1 cases and leaves page 2 cases unassigned (Scenario 3)', async () => {
+  it('assigns only page 1 cases and leaves page 2 cases unassigned', async () => {
     const cases = Array.from({ length: 25 }, (_, index) =>
       makeCaseRecord(index + 1)
     )
@@ -220,7 +220,7 @@ describe('POST /cases/assign-to-me', () => {
     expect(matchingRes.payload).toContain('1 submission assigned to you')
   })
 
-  it('shows two banners on partial failure when one case was already assigned (Scenario 5)', async () => {
+  it('shows two banners on partial failure when one case was already assigned', async () => {
     const openA = makeCaseRecord(1)
     const openB = makeCaseRecord(2)
     const alreadyAssigned = makeCaseRecord(3, {
@@ -304,7 +304,7 @@ describe('POST /cases/assign-to-me', () => {
     )
   })
 
-  it('sends regulator identity and renders assignment history on the detail page (Scenario 6)', async () => {
+  it('sends regulator identity and renders assignment history on the detail page', async () => {
     const target = makeCaseRecord(1)
     const store = givenCases([target])
     let assignResponseBody
@@ -363,7 +363,7 @@ describe('POST /cases/assign-to-me', () => {
     expect(detailRes.payload).toContain('James Walker')
   })
 
-  it('sends deduplicated selected cases in a single POST /cases/assign request (Scenario 8)', async () => {
+  it('sends deduplicated selected cases in a single POST /cases/assign request', async () => {
     const cases = Array.from({ length: 10 }, (_, index) =>
       makeCaseRecord(index + 1)
     )

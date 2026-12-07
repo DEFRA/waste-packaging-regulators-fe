@@ -34,7 +34,7 @@ describe('POST /cases/assign-to-me validation and error handling', () => {
   })
 
   it.each(['direct-producers', 'compliance-schemes'])(
-    'redirects with PRG validation error linked to first row checkbox for %s (Scenario 4)',
+    'redirects with PRG validation error linked to first row checkbox for %s',
     async (type) => {
       const target = makeCaseRecord(1, {
         producerType:

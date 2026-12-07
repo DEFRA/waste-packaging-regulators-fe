@@ -172,7 +172,7 @@
             {% endif %}
             <div class="govuk-button-group govuk-!-margin-bottom-4">
               {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
-              {{ govukButton({ text: i18n.t('assignToMe'), type: 'submit', classes: 'govuk-button--secondary' }) }}
+              {{ govukButton({ text: i18n.t('assignToMe'), type: 'submit', classes: 'govuk-button--secondary', preventDoubleClick: true }) }}
             </div>
           {{ casesTable({
             items: items,
