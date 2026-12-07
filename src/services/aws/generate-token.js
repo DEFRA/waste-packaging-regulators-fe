@@ -1,13 +1,23 @@
 import { GetWebIdentityTokenCommand } from '@aws-sdk/client-sts'
-import { config } from '#config/config.js'
 
-export const generateToken = async (stsClient, audience, duration = 300) => {
-  const input = {
+const DEFAULT_TOKEN_DURATION_SECONDS = 300
+
+export const generateToken = async (
+  stsClient,
+  audience,
+  duration = DEFAULT_TOKEN_DURATION_SECONDS
+) => {
+  const command = new GetWebIdentityTokenCommand({
     SigningAlgorithm: 'RS256',
-    Audience: audience,
+    Audience: [audience],
     DurationSeconds: duration
+  })
+
+  const { WebIdentityToken } = await stsClient.send(command)
+
+  if (!WebIdentityToken) {
+    throw new Error('STS GetWebIdentityToken returned no token')
   }
-  const command = new GetWebIdentityTokenCommand()
-  const { WebIdentifityToken, Expiration } = await stsClient.send(command)
-  return webIdentity
+
+  return WebIdentityToken
 }

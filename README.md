@@ -262,6 +262,8 @@ The case list is served at `/cases` only when `CASE_MANAGEMENT_ENABLED=true`.
 
 Deployed dev environments also need `CASE_MANAGEMENT_API_AUTH_KEY` and `CASE_MANAGEMENT_API_X_API_KEY` so the BFF can authenticate to Case Management and pass the ephemeral API gateway.
 
+`/health/all` includes a `case-management-secure` check: it requests an AWS STS WebIdentity token for the `caseManagementApi.webIdentityAudience` audience and calls `GET {CASE_MANAGEMENT_API_BASE_URL}/health/secure` with it as a bearer token. The service's IAM role needs `sts:GetWebIdentityToken`; until it has that and the audience is set, the check reports `degraded` (the endpoint still returns 200).
+
 ### Country-specific mock data
 
 When `MOCK_AUTH=true` (the default in local development), the signed-in regulator

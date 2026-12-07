@@ -85,9 +85,11 @@ describe('healthAllController handler (non-mock mode)', () => {
       checks
     })
 
-    await healthAllController.handler({}, h)
+    const sts = { send: vi.fn() }
+    await healthAllController.handler({ sts }, h)
 
     expect(runHealthChecks).toHaveBeenCalledOnce()
+    expect(runHealthChecks).toHaveBeenCalledWith({ sts })
     expect(h.response).toHaveBeenCalledWith({ message: 'success', checks })
   })
 

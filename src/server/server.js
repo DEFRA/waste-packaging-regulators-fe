@@ -27,6 +27,7 @@ import { forwardedPrefixRedirects } from './plugins/forwarded-prefix-redirects.j
 import { accountDetailsContext } from './plugins/account-details-context.js'
 import { metrics } from '@defra/cdp-metrics'
 import { resolveMockAuthProfile } from '#mocks/mock-auth-users.js'
+import { awsClients } from '#services/aws/aws-clients.js'
 
 /**
  * Bell `location` must be the app origin (see `@hapi/bell`: redirect_uri = location + request.path).
@@ -184,6 +185,7 @@ export async function createServer() {
     boomErrorLogger,
     metrics,
     secureContext,
+    awsClients,
     pulse,
     sessionCache,
     accountDetailsContext,

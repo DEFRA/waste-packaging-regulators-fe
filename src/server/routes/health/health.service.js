@@ -4,6 +4,7 @@ import { createWasteObligationsApiService } from '#services/waste-obligations-ap
 import { createWasteOrganisationsApiService } from '#services/waste-organisations-api.service.js'
 import { createCaseManagementApiService } from '#services/case-management-api.service.js'
 import { previewCancellationTemplate } from '#services/govuk-notify.service.js'
+import { generateToken } from '#services/aws/generate-token.js'
 import { cancellationEmailTemplateIds } from '#server/routes/certificatesOfCompliance/cancel/cancellation-email-templates.js'
 import { buildCancellationNotificationParameters } from '#server/routes/certificatesOfCompliance/actions/cancellation-notification-parameters.js'
 
@@ -65,23 +66,53 @@ async function checkCaseManagementApi() {
   await service.listCases({ caseType: 'CSoC', pageSize: 1 })
 }
 
-export async function runHealthChecks() {
+async function checkWastePackagingRegulatorsSecure(sts) {
+  const audience = config.get('caseManagementApi.webIdentityAudience')
+  if (!audience) {
+    throw new Error('WebIdentity audience is not configured')
+  }
+
+  const token = await generateToken(sts, audience)
+  const baseUrl = String(config.get('caseManagementApi.baseUrl')).replace(
+    /\/+$/,
+    ''
+  )
+  const response = await fetch(`${baseUrl}/health/secure`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(HEALTH_CHECK_TIMEOUT_MS)
+  })
+
+  if (!response.ok) {
+    throw new Error(`health/secure responded with status ${response.status}`)
+  }
+}
+
+export async function runHealthChecks({ sts } = {}) {
   const caseManagementEnabled = config.get('caseManagement.enabled')
 
-  const [obligations, organisations, accountToken, notify, caseManagement] =
-    await Promise.allSettled([
-      checkWasteObligationsApi(),
-      checkWasteOrganisationsApi(),
-      checkAccountApiToken(),
-      checkGovukNotify(),
-      caseManagementEnabled ? checkCaseManagementApi() : undefined
-    ])
+  const [
+    obligations,
+    organisations,
+    accountToken,
+    notify,
+    secure,
+    caseManagement
+  ] = await Promise.allSettled([
+    checkWasteObligationsApi(),
+    checkWasteOrganisationsApi(),
+    checkAccountApiToken(),
+    checkGovukNotify(),
+    checkWastePackagingRegulatorsSecure(sts),
+    caseManagementEnabled ? checkCaseManagementApi() : undefined
+  ])
 
   const checks = {
     'waste-obligations': toCheckResult(obligations),
     'waste-organisations': toCheckResult(organisations),
     'account-token': toCheckResult(accountToken),
-    'govuk-notify': toCheckResult(notify)
+    'govuk-notify': toCheckResult(notify),
+    'case-management-secure': toCheckResult(secure)
   }
   if (caseManagementEnabled) {
     checks['case-management'] = toCheckResult(caseManagement)
