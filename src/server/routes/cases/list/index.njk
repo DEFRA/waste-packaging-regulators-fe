@@ -1,6 +1,9 @@
 {% extends 'layouts/page.njk' %}
 
 {% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+{% from "csrf-field/macro.njk" import appCsrfField %}
 {% from "search/macro.njk" import appSearch %}
 {% from "producer-subnavigation/macro.njk" import appProducerSubnavigation %}
 {% from "tabs-list/macro.njk" import appTabsList %}
@@ -8,7 +11,108 @@
 
 {% set listPath = routePrefix ~ '/cases' %}
 
+{% macro casesTable(params) %}
+  {% set items = params.items %}
+  {% set tabSummaryText = params.tabSummaryText %}
+  {% set emptyTabMessage = params.emptyTabMessage %}
+  {% set locale = params.locale %}
+  {% set routePrefix = params.routePrefix %}
+  {% set i18n = params.i18n %}
+  {% set pagination = params.pagination %}
+  {% set organisationType = params.organisationType %}
+  {% set activeTab = params.activeTab %}
+  {% set useTodoCheckboxes = params.useTodoCheckboxes %}
+  {% set hasSelectionError = params.hasSelectionError %}
+  {% if items.length > 0 %}
+    <div class="moj-scrollable-pane" role="region" aria-label="{{ tabSummaryText | capitalize }}" tabindex="0">
+      <table class="govuk-table v3-compact-table app-cases-table">
+        <caption class="govuk-table__caption govuk-visually-hidden">{{ tabSummaryText | capitalize }}</caption>
+        <thead class="govuk-table__head">
+          <tr class="govuk-table__row">
+            <th scope="col" class="govuk-table__header">
+              <div class="govuk-checkboxes govuk-checkboxes--small">
+                <div class="govuk-checkboxes__item">
+                  <input class="govuk-checkboxes__input" type="checkbox" id="select-all"{% if useTodoCheckboxes %} data-todo{% else %} data-case-select-all{% endif %}>
+                  <label class="govuk-label govuk-checkboxes__label" for="select-all">
+                    <span class="govuk-visually-hidden">{{ i18n.t('selectAll') }}</span>
+                  </label>
+                </div>
+              </div>
+            </th>
+            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationName') }}</th>
+            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationId') }}</th>
+            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.dateSubmitted') }}</th>
+            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.submissionStatus') }}</th>
+          </tr>
+        </thead>
+        <tbody class="govuk-table__body">
+          {% for item in items %}
+            <tr class="govuk-table__row">
+              <td class="govuk-table__cell">
+                <div class="govuk-checkboxes govuk-checkboxes--small">
+                  <div class="govuk-checkboxes__item">
+                    <input class="govuk-checkboxes__input" type="checkbox" id="select-{{ item.caseId }}"{% if useTodoCheckboxes %} data-todo{% else %} name="caseIds" value="{{ item.caseId }}" data-case-select-item{% if hasSelectionError %} aria-describedby="case-selection-error"{% endif %}{% endif %}>
+                    <label class="govuk-label govuk-checkboxes__label" for="select-{{ item.caseId }}">
+                      <span class="govuk-visually-hidden">{{ i18n.t('selectCase', { organisationName: item.organisationName }) }}</span>
+                    </label>
+                  </div>
+                </div>
+              </td>
+              <td class="govuk-table__cell">
+                <a class="govuk-link" href="{{ localeUrl(routePrefix ~ '/cases/CSoC/' ~ (item.caseId | urlencode) ~ '?type=' ~ organisationType ~ '&tab=' ~ activeTab) }}">{{ item.organisationName }}</a>
+              </td>
+              <td class="govuk-table__cell">{{ item.organisationId }}</td>
+              <td class="govuk-table__cell">{{ item.dateSubmitted }}</td>
+              <td class="govuk-table__cell">{{ appSubmissionStatusTag({ status: item.submissionStatus, locale: locale }) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "pagination/template.njk" %}
+  {% else %}
+    <p class="govuk-body">{{ emptyTabMessage }}</p>
+  {% endif %}
+{% endmacro %}
+
 {% block content %}
+  {% if errors or banners %}
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        {% if errors %}
+          {{ govukErrorSummary({
+            titleText: t(locale, 'common.errorSummary.title'),
+            errorList: errors.summary
+          }) }}
+        {% endif %}
+        {% if banners and banners.success %}
+          {{ govukNotificationBanner({
+            type: 'success',
+            titleText: i18n.t('banners.successTitle'),
+            text: banners.success
+          }) }}
+        {% endif %}
+        {% if banners and banners.failures and banners.failures.length > 0 %}
+          {% if banners.failures.length == 1 %}
+            {{ govukNotificationBanner({
+              titleText: i18n.t('banners.importantTitle'),
+              text: banners.failures[0]
+            }) }}
+          {% else %}
+            {% set failureHtml %}
+              {% for message in banners.failures %}
+                <p class="{{ 'govuk-notification-banner__heading' if loop.first else 'govuk-body govuk-!-margin-bottom-0' }}">{{ message }}</p>
+              {% endfor %}
+            {% endset %}
+            {{ govukNotificationBanner({
+              titleText: i18n.t('banners.importantTitle'),
+              html: failureHtml
+            }) }}
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
       <span class="govuk-caption-l">{{ i18n.t('relevantYearCaption', { complianceYear: complianceYear }) }}</span>
@@ -55,56 +159,53 @@
         <strong>{{ tabCount }}</strong>
         {{ tabSummaryText }}
       </p>
-      <div class="govuk-button-group govuk-!-margin-bottom-4">
-        {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
-        {{ govukButton({ text: i18n.t('assignToMe'), href: '#todo', classes: 'govuk-button--secondary' }) }}
-      </div>
-      {% if items.length > 0 %}
-        <div class="moj-scrollable-pane" role="region" aria-label="{{ tabSummaryText | capitalize }}" tabindex="0">
-          <table class="govuk-table v3-compact-table">
-            <caption class="govuk-table__caption govuk-visually-hidden">{{ tabSummaryText | capitalize }}</caption>
-            <thead class="govuk-table__head">
-              <tr class="govuk-table__row">
-                <th scope="col" class="govuk-table__header">
-                  <div class="govuk-checkboxes govuk-checkboxes--small">
-                    <div class="govuk-checkboxes__item">
-                      <input class="govuk-checkboxes__input" type="checkbox" id="select-all" data-todo>
-                      <label class="govuk-label govuk-checkboxes__label" for="select-all">
-                        <span class="govuk-visually-hidden">{{ i18n.t('selectAll') }}</span>
-                      </label>
-                    </div>
-                  </div>
-                </th>
-                <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationName') }}</th>
-                <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationId') }}</th>
-                <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.dateSubmitted') }}</th>
-                <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.submissionStatus') }}</th>
-              </tr>
-            </thead>
-            <tbody class="govuk-table__body">
-              {% for item in items %}
-                <tr class="govuk-table__row">
-                  <td class="govuk-table__cell">
-                    <div class="govuk-checkboxes govuk-checkboxes--small">
-                      <div class="govuk-checkboxes__item">
-                        <input class="govuk-checkboxes__input" type="checkbox" id="select-{{ item.caseId }}" data-todo>
-                        <label class="govuk-label govuk-checkboxes__label" for="select-{{ item.caseId }}">
-                          <span class="govuk-visually-hidden">{{ i18n.t('selectCase', { organisationName: item.organisationName }) }}</span>
-                        </label>
-                      </div>
-                    </div>
-                  </td>
-                  <td class="govuk-table__cell">
-                    <a class="govuk-link" href="{{ localeUrl(routePrefix ~ '/cases/CSoC/' ~ item.caseId) }}">{{ item.organisationName }}</a>
-                  </td>
-                  <td class="govuk-table__cell">{{ item.organisationId }}</td>
-                  <td class="govuk-table__cell">{{ item.dateSubmitted }}</td>
-                  <td class="govuk-table__cell">{{ appSubmissionStatusTag({ status: item.submissionStatus, locale: locale }) }}</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+      {% if activeTab == 'unassigned' %}
+        <form method="post" action="{{ localeUrl(listPath ~ '/assign-to-me') }}">
+          {{ appCsrfField(CSRFToken) }}
+          <input type="hidden" name="type" value="{{ organisationType }}">
+          <input type="hidden" name="page" value="{{ pagination.currentPage }}">
+          <div class="govuk-form-group{% if errors %} govuk-form-group--error{% endif %}">
+            {% if errors and errors.selection %}
+              <p id="case-selection-error" class="govuk-error-message" tabindex="-1">
+                <span class="govuk-visually-hidden">{{ t(locale, 'common.errorPrefix') | trim }} </span>{{ errors.selection.text }}
+              </p>
+            {% endif %}
+            <div class="govuk-button-group govuk-!-margin-bottom-4">
+              {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
+              {{ govukButton({ text: i18n.t('assignToMe'), type: 'submit', classes: 'govuk-button--secondary', preventDoubleClick: true }) }}
+            </div>
+          {{ casesTable({
+            items: items,
+            tabSummaryText: tabSummaryText,
+            emptyTabMessage: emptyTabMessage,
+            locale: locale,
+            routePrefix: routePrefix,
+            i18n: i18n,
+            pagination: pagination,
+            organisationType: organisationType,
+            activeTab: activeTab,
+            useTodoCheckboxes: false,
+            hasSelectionError: errors and errors.selection
+          }) }}
+          </div>
+        </form>
+      {% elif activeTab == 'assigned-to-me' %}
+        <div class="govuk-button-group govuk-!-margin-bottom-4">
+          {{ govukButton({ text: i18n.t('unassign'), href: '#todo', classes: 'govuk-button--secondary' }) }}
         </div>
+        {{ casesTable({
+          items: items,
+          tabSummaryText: tabSummaryText,
+          emptyTabMessage: emptyTabMessage,
+          locale: locale,
+          routePrefix: routePrefix,
+          i18n: i18n,
+          pagination: pagination,
+          organisationType: organisationType,
+          activeTab: activeTab,
+          useTodoCheckboxes: true,
+          hasSelectionError: false
+        }) }}
       {% else %}
         <p class="govuk-body">{{ emptyTabMessage }}</p>
       {% endif %}

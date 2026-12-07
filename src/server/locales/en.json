@@ -497,8 +497,28 @@
       "downloadReport": "Download report (Excel)",
       "assign": "Assign",
       "assignToMe": "Assign to me",
+      "unassign": "Unassign",
       "selectAll": "Select all",
       "selectCase": "Select {{organisationName}}",
+      "errors": {
+        "selectSubmission": "Select a submission to assign"
+      },
+      "banners": {
+        "successTitle": "Success",
+        "importantTitle": "Important",
+        "assigned": {
+          "one": "1 submission assigned to you",
+          "other": "{{count}} submissions assigned to you"
+        },
+        "alreadyAssigned": {
+          "one": "1 submission is already assigned",
+          "other": "{{count}} submissions are already assigned"
+        },
+        "failedOther": {
+          "one": "1 submission could not be assigned",
+          "other": "{{count}} submissions could not be assigned"
+        }
+      },
       "tabs": {
         "unassigned": "Unassigned ({{count}})",
         "assigned-to-me": "Assigned to me ({{count}})",
