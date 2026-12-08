@@ -27,6 +27,9 @@ try {
 } catch (e) {
   console.warn('Failed to copy GOV.UK assets:', e)
 }
+
+// govuk-frontend's service-navigation emits an IE 9-11 `@media screen and (min-width: 0\0)`
+// hack that LightningCSS rejects when minifying CSS.
 const stripIeMediaHackPlugin = {
   postcssPlugin: 'strip-ie-media-hack',
   AtRule: {
@@ -45,7 +48,8 @@ export default defineConfig({
     outDir: '.public',
     manifest: true,
     rolldownOptions: {
-      external: [/^\.\.\/\.\.\/\.\.\/assets\//],
+      // Preserve relative `$moj-assets-path` image URLs to be resolved at runtime.
+      external: (id) => id.startsWith('../../../assets/'),
       input: {
         application: 'src/client/javascripts/application.js',
         applicationCss: 'src/client/stylesheets/application.scss'
