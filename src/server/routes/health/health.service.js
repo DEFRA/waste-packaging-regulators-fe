@@ -67,7 +67,7 @@ async function checkCaseManagementApi() {
   await service.listCases({ caseType: 'CSoC', pageSize: 1 })
 }
 
-async function checkWastePackagingRegulatorsSecure(sts) {
+async function checkWastePackagingRegulators(sts) {
   const audience = config.get('caseManagementApi.webIdentityAudience')
   if (!audience) {
     throw new Error('WebIdentity audience is not configured')
@@ -101,7 +101,7 @@ export async function runHealthChecks({ sts } = {}) {
     checkWasteOrganisationsApi(),
     checkAccountApiToken(),
     checkGovukNotify(),
-    caseManagementEnabled ? checkWastePackagingRegulatorsSecure(sts) : undefined,
+    caseManagementEnabled ? checkWastePackagingRegulators(sts) : undefined,
     caseManagementEnabled ? checkCaseManagementApi() : undefined
   ])
 
