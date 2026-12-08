@@ -4,7 +4,8 @@
 import { http, HttpResponse } from 'msw'
 
 import { config } from '#config/config.js'
-import { dataHandler, notFound, trimTrailingSlash } from '#mocks/http.js'
+import { dataHandler, notFound } from '#mocks/http.js'
+import { trimTrailingSlash } from '#services/apiBaseClient/trim-trailing.slash.js'
 
 export function organisationsHandlers(data) {
   const base = trimTrailingSlash(config.get('wasteOrganisationsApi.baseUrl'))

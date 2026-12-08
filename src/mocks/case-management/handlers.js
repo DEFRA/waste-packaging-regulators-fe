@@ -1,7 +1,8 @@
 import { http, HttpResponse } from 'msw'
 
 import { config } from '#config/config.js'
-import { dataHandler, trimTrailingSlash } from '#mocks/http.js'
+import { dataHandler } from '#mocks/http.js'
+import { trimTrailingSlash } from '#services/apiBaseClient/trim-trailing.slash.js'
 
 export function caseManagementHandlers(store) {
   const base = trimTrailingSlash(config.get('caseManagementApi.baseUrl'))

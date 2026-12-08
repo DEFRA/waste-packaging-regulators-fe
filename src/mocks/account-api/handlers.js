@@ -5,8 +5,9 @@
 import { http, HttpResponse } from 'msw'
 
 import { config } from '#config/config.js'
-import { dataHandler, notFound, trimTrailingSlash } from '#mocks/http.js'
+import { dataHandler, notFound } from '#mocks/http.js'
 import { resolveMockAccountUser } from '#mocks/mock-auth-users.js'
+import { trimTrailingSlash } from '#services/apiBaseClient/trim-trailing.slash.js'
 
 export function accountHandlers(data) {
   const base = trimTrailingSlash(config.get('accountApi.baseUrl'))

@@ -8,9 +8,9 @@ import {
   badRequest,
   dataHandler,
   notFound,
-  trimTrailingSlash
 } from '#mocks/http.js'
 import { UNSUBMITTED_SORT_FIELDS, parseUnsubmittedSort } from './query.js'
+import { trimTrailingSlash } from '#services/apiBaseClient/trim-trailing.slash.js'
 
 // The real request DTO rejects these, and the frontend's design depends on every
 // one of them holding. A mock more permissive than production is the drift that
