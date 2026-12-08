@@ -511,6 +511,32 @@
         "assigned-to-me": "Nid oes unrhyw achosion wedi neilltuo i chi.",
         "assigned-to-team": "Nid oes unrhyw achosion wedi neilltuo i'ch tîm.",
         "completed": "Nid oes unrhyw achosion wedi gorffen."
+      },
+      "schemeList": {
+        "tabSummary": {
+          "unassigned": {
+            "one": "cyflwyniad heb neilltuo",
+            "other": "cyflwyniadau heb neilltuo"
+          },
+          "assigned-to-me": {
+            "one": "achos wedi neilltuo i chi",
+            "other": "achosion wedi neilltuo i chi"
+          },
+          "assigned-to-team": {
+            "one": "achos wedi neilltuo i'ch tîm",
+            "other": "achosion wedi neilltuo i'ch tîm"
+          },
+          "completed": {
+            "one": "achos wedi gorffen",
+            "other": "achosion wedi gorffen"
+          }
+        },
+        "emptyTab": {
+          "unassigned": "Dim cyflwyniadau heb neilltuo",
+          "assigned-to-me": "Nid oes unrhyw achosion wedi neilltuo i chi.",
+          "assigned-to-team": "Nid oes unrhyw achosion wedi neilltuo i'ch tîm.",
+          "completed": "Nid oes unrhyw achosion wedi gorffen."
+        }
       }
     },
     "detail": {
