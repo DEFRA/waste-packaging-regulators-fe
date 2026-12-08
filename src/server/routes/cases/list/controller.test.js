@@ -273,6 +273,7 @@ describe('#casesList', () => {
     const schemeCase = makeCaseRecord(1, {
       orgId: '200001',
       producerType: 'COMPLIANCE_SCHEME',
+      submittedAt: '2026-12-15T10:30:00.000Z',
       displayData: {
         organisationName: {
           value: 'Unassigned Scheme Ltd',
@@ -296,11 +297,116 @@ describe('#casesList', () => {
 
     // Assert
     expect(response.payload).toContain('aria-current="page">Unassigned (1)')
+    expect(response.payload).toContain(
+      '<strong>1</strong>\n        unassigned submission\n'
+    )
     expect(response.payload).toContain('Unassigned Scheme Ltd')
     expect(response.payload).toContain(
       `href="/cases/CSoC/${schemeCase.id}?type=compliance-schemes&amp;tab=unassigned"`
     )
     expect(response.payload).toContain('200001')
+    expect(response.payload).toContain('15 December 2026')
+    expect(response.payload).toContain('govuk-tag--blue">Pending')
+    expect(response.payload).toContain('id="select-all" data-case-select-all')
+    expect(response.payload).toContain(
+      `name="caseIds" value="${schemeCase.id}" data-case-select-item`
+    )
+    expect(response.payload).not.toContain('Producer Only Ltd')
+    expect(response.payload).not.toContain('unassigned case')
+  })
+
+  it('shows the compliance schemes page layout', async () => {
+    givenCases([])
+
+    const response = await app.get('/cases?type=compliance-schemes')
+
+    expect(response.statusCode).toBe(200)
+    expect(response.payload).toContain(
+      'aria-current="page" href="/cases?type=compliance-schemes">Compliance schemes'
+    )
+    expect(response.payload).toContain('Download report (Excel)')
+    expect(response.payload).toContain('aria-current="page">Unassigned (0)')
+    expect(response.payload).toContain('Assigned to me (0)')
+    expect(response.payload).toContain('Assigned to team (0)')
+    expect(response.payload).toContain('Completed (0)')
+    expect(response.payload).toContain('>\n  Assign\n</a>')
+    expect(response.payload).toContain('Assign to me\n</button>')
+  })
+
+  it('shows unassigned compliance scheme submission count in the tab and heading', async () => {
+    givenCases(
+      Array.from({ length: 4 }, (_, index) =>
+        makeCaseRecord(index + 1, { producerType: 'COMPLIANCE_SCHEME' })
+      )
+    )
+
+    const response = await app.get('/cases?type=compliance-schemes')
+
+    expect(response.payload).toContain('aria-current="page">Unassigned (4)')
+    expect(response.payload).toContain(
+      '<strong>4</strong>\n        unassigned submissions\n'
+    )
+  })
+
+  it('says there are no unassigned submissions for compliance schemes when there are none', async () => {
+    givenCases([])
+
+    const response = await app.get('/cases?type=compliance-schemes')
+
+    expect(response.payload).toContain('Unassigned (0)')
+    expect(response.payload).toContain('No unassigned submissions')
+    expect(response.payload).not.toContain('There are no unassigned cases.')
+  })
+
+  it('shows no cases on the other compliance scheme tabs', async () => {
+    givenCases([])
+
+    const response = await app.get(
+      '/cases?type=compliance-schemes&tab=completed'
+    )
+
+    expect(response.payload).toContain('Assigned to me (0)')
+    expect(response.payload).toContain('Assigned to team (0)')
+    expect(response.payload).toContain('aria-current="page">Completed (0)')
+    expect(response.payload).toContain('There are no completed cases.')
+  })
+
+  it('lists open unassigned compliance scheme cases in the regulator nation only', async () => {
+    const schemeCaseId = randomUUID()
+    givenCases([
+      makeCaseRecord(1, {
+        id: schemeCaseId,
+        orgId: '200010',
+        producerType: 'COMPLIANCE_SCHEME',
+        displayData: {
+          organisationName: {
+            value: 'England Scheme Ltd',
+            type: 'string'
+          }
+        }
+      }),
+      makeCaseRecord(2, {
+        orgId: '200011',
+        producerType: 'COMPLIANCE_SCHEME',
+        nation: 'SCOTLAND',
+        displayData: {
+          organisationName: { value: 'Scotland Scheme Ltd', type: 'string' }
+        }
+      }),
+      makeCaseRecord(3, {
+        orgId: '100010',
+        producerType: 'DIRECT_PRODUCER',
+        displayData: {
+          organisationName: { value: 'Producer Only Ltd', type: 'string' }
+        }
+      })
+    ])
+
+    const response = await app.get('/cases?type=compliance-schemes')
+
+    expect(response.payload).toContain('Unassigned (1)')
+    expect(response.payload).toContain('England Scheme Ltd')
+    expect(response.payload).not.toContain('Scotland Scheme Ltd')
     expect(response.payload).not.toContain('Producer Only Ltd')
   })
 
