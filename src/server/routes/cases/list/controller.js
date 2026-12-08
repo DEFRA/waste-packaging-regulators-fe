@@ -15,6 +15,7 @@ import {
   assertOptionalPattern
 } from '#server/common/helpers/query-validation.js'
 import {
+  COMPLIANCE_SCHEMES,
   COMPLIANCE_YEAR,
   DIRECT_PRODUCERS,
   PAGE_SIZE,
@@ -57,6 +58,10 @@ function requireSessionUserWithNation(request) {
 
 function pluralise(i18n, baseKey, count) {
   return i18n.t(`${baseKey}.${count === 1 ? 'one' : 'other'}`, { count })
+}
+
+function casesListI18nKeyPrefix(organisationType) {
+  return organisationType === COMPLIANCE_SCHEMES ? 'schemeList.' : ''
 }
 
 function buildUnassignedRedirectUrl(request, locale, type, page) {
@@ -191,6 +196,7 @@ async function renderCasesListView(
   const heading = i18n.t('heading')
   const errorPrefix = translate(locale, 'common.errorPrefix').trim()
   const pageTitle = errors ? `${errorPrefix} ${heading}` : heading
+  const i18nKeyPrefix = casesListI18nKeyPrefix(type)
 
   return h
     .view('cases/list/index', {
@@ -211,8 +217,12 @@ async function renderCasesListView(
         current: id === tab
       })),
       tabCount: counts[tab],
-      tabSummaryText: pluralise(i18n, `tabSummary.${tab}`, counts[tab]),
-      emptyTabMessage: i18n.t(`emptyTab.${tab}`),
+      tabSummaryText: pluralise(
+        i18n,
+        `${i18nKeyPrefix}tabSummary.${tab}`,
+        counts[tab]
+      ),
+      emptyTabMessage: i18n.t(`${i18nKeyPrefix}emptyTab.${tab}`),
       pagination: {
         currentPage,
         totalPages,
