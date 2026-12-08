@@ -67,18 +67,13 @@ async function checkCaseManagementApi() {
   await service.listCases({ caseType: 'CSoC', pageSize: 1 })
 }
 
-async function checkWastePackagingRegulators(sts) {
+async function checkCaseManagementSecure(sts) {
   const audience = config.get('caseManagementApi.webIdentityAudience')
   if (!audience) {
     throw new Error('WebIdentity audience is not configured')
   }
 
-  const token = await generateToken(
-    sts,
-    audience,
-    HEALTH_CHECK_TIMEOUT_MS,
-    AbortSignal.timeout(HEALTH_CHECK_TIMEOUT_MS)
-  )
+  const token = await generateToken(sts, audience, HEALTH_CHECK_TIMEOUT_MS)
   const baseUrl = trimTrailingSlash(config.get('caseManagementApi.baseUrl'))
   const response = await fetch(`${baseUrl}/health/secure`, {
     method: 'GET',
@@ -106,7 +101,7 @@ export async function runHealthChecks({ sts } = {}) {
     checkWasteOrganisationsApi(),
     checkAccountApiToken(),
     checkGovukNotify(),
-    caseManagementEnabled ? checkWastePackagingRegulators(sts) : undefined,
+    caseManagementEnabled ? checkCaseManagementSecure(sts) : undefined,
     caseManagementEnabled ? checkCaseManagementApi() : undefined
   ])
 

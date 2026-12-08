@@ -290,8 +290,7 @@ describe('runHealthChecks', () => {
       expect(generateToken).toHaveBeenCalledWith(
         sts,
         'api://case-management',
-        5000,
-        expect.any(AbortSignal)
+        5000
       )
     })
 
