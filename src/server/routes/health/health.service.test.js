@@ -287,7 +287,12 @@ describe('runHealthChecks', () => {
     it('generates a token for the configured audience with the STS client', async () => {
       await runHealthChecks({ sts })
 
-      expect(generateToken).toHaveBeenCalledWith(sts, 'api://case-management')
+      expect(generateToken).toHaveBeenCalledWith(
+        sts,
+        'api://case-management',
+        5000,
+        expect.any(AbortSignal)
+      )
     })
 
     it('calls health/secure on the case management base URL with the bearer token and a 5s timeout', async () => {

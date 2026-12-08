@@ -6,7 +6,6 @@ export const generateToken = async (
   stsClient,
   audience,
   timeout,
-  abortSignal,
   duration = DEFAULT_TOKEN_DURATION_SECONDS
 ) => {
   const command = new GetWebIdentityTokenCommand({
@@ -15,7 +14,9 @@ export const generateToken = async (
     DurationSeconds: duration
   })
 
-  const { WebIdentityToken } = await stsClient.send(command)
+  const { WebIdentityToken } = await stsClient.send(command, {
+    abortSignal: AbortSignal.timeout(timeout)
+  })
 
   if (!WebIdentityToken) {
     throw new Error('STS GetWebIdentityToken returned no token')

@@ -73,7 +73,12 @@ async function checkWastePackagingRegulators(sts) {
     throw new Error('WebIdentity audience is not configured')
   }
 
-  const token = await generateToken(sts, audience, HEALTH_CHECK_TIMEOUT_MS, AbortSignal.timeout(HEALTH_CHECK_TIMEOUT_MS))
+  const token = await generateToken(
+    sts,
+    audience,
+    HEALTH_CHECK_TIMEOUT_MS,
+    AbortSignal.timeout(HEALTH_CHECK_TIMEOUT_MS)
+  )
   const baseUrl = trimTrailingSlash(config.get('caseManagementApi.baseUrl'))
   const response = await fetch(`${baseUrl}/health/secure`, {
     method: 'GET',
@@ -112,7 +117,7 @@ export async function runHealthChecks({ sts } = {}) {
     'govuk-notify': toCheckResult(notify)
   }
   if (caseManagementEnabled) {
-    checks['case-management-secure'] =  toCheckResult(secure)
+    checks['case-management-secure'] = toCheckResult(secure)
     checks['case-management'] = toCheckResult(caseManagement)
   }
 
