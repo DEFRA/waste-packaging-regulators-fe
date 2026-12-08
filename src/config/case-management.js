@@ -46,7 +46,7 @@ export const caseManagementConfig = {
     webIdentityAudience: {
       doc: 'The audience used when generating WebIdentity tokens to access the Case Management APIs',
       format: String,
-      default: '',
+      default: 'waste-packaging-regulators-fe$',
       env: 'CASE_MANAGEMENT_WEB_IDENTITY_AUDIENCE'
     }
   }
