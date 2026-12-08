@@ -5,6 +5,8 @@ const DEFAULT_TOKEN_DURATION_SECONDS = 300
 export const generateToken = async (
   stsClient,
   audience,
+  timeout,
+  abortSignal,
   duration = DEFAULT_TOKEN_DURATION_SECONDS
 ) => {
   const command = new GetWebIdentityTokenCommand({
