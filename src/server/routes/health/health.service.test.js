@@ -130,8 +130,7 @@ describe('runHealthChecks', () => {
       'waste-obligations',
       'waste-organisations',
       'account-token',
-      'govuk-notify',
-      'case-management-secure'
+      'govuk-notify'
     ])
     expect(createCaseManagementApiService).not.toHaveBeenCalled()
   })

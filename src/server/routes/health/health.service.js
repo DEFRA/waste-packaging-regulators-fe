@@ -101,7 +101,7 @@ export async function runHealthChecks({ sts } = {}) {
     checkWasteOrganisationsApi(),
     checkAccountApiToken(),
     checkGovukNotify(),
-    checkWastePackagingRegulatorsSecure(sts),
+    caseManagementEnabled ? checkWastePackagingRegulatorsSecure(sts) : undefined,
     caseManagementEnabled ? checkCaseManagementApi() : undefined
   ])
 
@@ -109,10 +109,10 @@ export async function runHealthChecks({ sts } = {}) {
     'waste-obligations': toCheckResult(obligations),
     'waste-organisations': toCheckResult(organisations),
     'account-token': toCheckResult(accountToken),
-    'govuk-notify': toCheckResult(notify),
-    'case-management-secure': toCheckResult(secure)
+    'govuk-notify': toCheckResult(notify)
   }
   if (caseManagementEnabled) {
+    checks['case-management-secure'] =  toCheckResult(secure)
     checks['case-management'] = toCheckResult(caseManagement)
   }
 
