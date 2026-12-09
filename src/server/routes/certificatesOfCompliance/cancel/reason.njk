@@ -3,7 +3,7 @@
 {% from "govuk/components/radios/macro.njk" import govukRadios %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
-{% from "csrf-field/macro.njk" import appCsrfField %}
+{% from "wrc/components/csrf-field/macro.njk" import wrcCsrfField %}
 
 {% block content %}
   <div class="govuk-grid-row">
@@ -16,7 +16,7 @@
       {% endif %}
 
       <form method="post" action="{{ localeUrl(routePrefix ~ '/' ~ organisationId ~ '/' ~ documentType ~ '/' ~ id ~ '/cancel/reason' ~ (queryString | default(''))) }}" novalidate>
-        {{ appCsrfField(CSRFToken) }}
+        {{ wrcCsrfField(CSRFToken) }}
         {{ govukRadios({
           name: "cancel-reason",
           fieldset: {

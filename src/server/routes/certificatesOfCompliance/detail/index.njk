@@ -1,9 +1,8 @@
 {% extends 'layouts/page.njk' %}
-{% from "status-tag/macro.njk" import appStatusTag %}
-{% from "submission-status-tag/macro.njk" import appSubmissionStatusTag %}
+{% from "wrc/components/status-tag/macro.njk" import wrcStatusTag %}
+{% from "wrc/components/submission-status-tag/macro.njk" import wrcSubmissionStatusTag %}
 {% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
-{% from "csrf-field/macro.njk" import appCsrfField %}
 
 {% macro materialStatusTag(status) %}
   {% switch status %}
@@ -21,7 +20,7 @@
     <div class="govuk-grid-column-full">
       {% if successBanner %}
         {{ govukNotificationBanner({
-          classes: 'app-notification-banner--cancelled' if successBanner.type == 'cancelled' else '',
+          classes: 'wrc-notification-banner--cancelled' if successBanner.type == 'cancelled' else '',
           titleText: successBanner.heading,
           html: '
             <p class="govuk-body govuk-!-margin-bottom-0">' ~ successBanner.text ~ '</p>
@@ -55,14 +54,14 @@
               <div class="govuk-summary-list__row">
                 <dt class="govuk-summary-list__key">{{ i18n.t('summary.regulation43') }}</dt>
                 <dd class="govuk-summary-list__value">
-                  {{ appStatusTag({ value: regulation43Met, trueText: i18n.ct('statusTag', 'compliant'), falseText: i18n.ct('statusTag', 'notCompliant'), fontSize:'', locale: locale, i18n: i18n }) }}
+                  {{ wrcStatusTag({ value: regulation43Met, trueText: i18n.ct('statusTag', 'compliant'), falseText: i18n.ct('statusTag', 'notCompliant'), fontSize:'', locale: locale, i18n: i18n }) }}
                 </dd>
               </div>
             {% endif %}
             <div class="govuk-summary-list__row">
               <dt class="govuk-summary-list__key">{{ i18n.t('summary.recyclingObligations') }}</dt>
               <dd class="govuk-summary-list__value">
-                {{ appStatusTag({ value: recyclingObligationsMet, trueText: i18n.ct('statusTag', 'met'), falseText: i18n.ct('statusTag', 'notMet'), fontSize:'', locale: locale, i18n: i18n }) }}
+                {{ wrcStatusTag({ value: recyclingObligationsMet, trueText: i18n.ct('statusTag', 'met'), falseText: i18n.ct('statusTag', 'notMet'), fontSize:'', locale: locale, i18n: i18n }) }}
               </dd>
             </div>
             <div class="govuk-summary-list__row">
@@ -75,7 +74,7 @@
                 {%- else -%}
                   {% set submissionStatus = 'Accepted' %}
                 {%- endif -%}
-                {{ appSubmissionStatusTag({ status: submissionStatus, locale: locale }) }}
+                {{ wrcSubmissionStatusTag({ status: submissionStatus, locale: locale }) }}
               </dd>
             </div>
             {% if showSubmittedOn %}
@@ -313,7 +312,7 @@
                   <tr class="govuk-table__row">
                     <td class="govuk-table__cell">{{ row.date }}</td>
                     <td class="govuk-table__cell">
-                      {{ appSubmissionStatusTag({ status: row.action, locale: locale }) }}
+                      {{ wrcSubmissionStatusTag({ status: row.action, locale: locale }) }}
                     </td>
                     <td class="govuk-table__cell">{{ row.by }}</td>
                     <td class="govuk-table__cell">{{ row.reason }}</td>

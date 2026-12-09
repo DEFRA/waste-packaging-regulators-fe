@@ -514,7 +514,7 @@ describe('certificates of compliance — cancel', () => {
       expect(detailResponse.statusCode).toBe(statusCodes.ok)
       expect(detailResponse.payload).toContain('Certificate cancelled')
       expect(detailResponse.payload).toContain(
-        'app-notification-banner--cancelled'
+        'wrc-notification-banner--cancelled'
       )
     })
 

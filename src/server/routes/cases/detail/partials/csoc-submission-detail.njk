@@ -1,5 +1,5 @@
-{% from 'status-tag/macro.njk' import appStatusTag %}
-{% from 'submission-status-tag/macro.njk' import appSubmissionStatusTag %}
+{% from 'wrc/components/status-tag/macro.njk' import wrcStatusTag %}
+{% from 'wrc/components/submission-status-tag/macro.njk' import wrcSubmissionStatusTag %}
 
 {% macro materialStatusTag(status) %}
   {% switch status %}
@@ -52,14 +52,14 @@
         <div class="govuk-summary-list__row">
           <dt class="govuk-summary-list__key">{{ submissionI18n.t('summary.regulation43') }}</dt>
           <dd class="govuk-summary-list__value">
-            {{ appStatusTag({ value: regulation43Met, trueText: submissionI18n.ct('statusTag', 'compliant'), falseText: submissionI18n.ct('statusTag', 'notCompliant'), fontSize:'', locale: locale, i18n: submissionI18n }) }}
+            {{ wrcStatusTag({ value: regulation43Met, trueText: submissionI18n.ct('statusTag', 'compliant'), falseText: submissionI18n.ct('statusTag', 'notCompliant'), fontSize:'', locale: locale, i18n: submissionI18n }) }}
           </dd>
         </div>
       {% endif %}
       <div class="govuk-summary-list__row">
         <dt class="govuk-summary-list__key">{{ submissionI18n.t('summary.recyclingObligations') }}</dt>
         <dd class="govuk-summary-list__value">
-          {{ appStatusTag({ value: recyclingObligationsMet, trueText: submissionI18n.ct('statusTag', 'met'), falseText: submissionI18n.ct('statusTag', 'notMet'), fontSize:'', locale: locale, i18n: submissionI18n }) }}
+          {{ wrcStatusTag({ value: recyclingObligationsMet, trueText: submissionI18n.ct('statusTag', 'met'), falseText: submissionI18n.ct('statusTag', 'notMet'), fontSize:'', locale: locale, i18n: submissionI18n }) }}
         </dd>
       </div>
       <div class="govuk-summary-list__row">
@@ -72,7 +72,7 @@
           {%- else -%}
             {% set submissionStatus = 'Accepted' %}
           {%- endif -%}
-          {{ appSubmissionStatusTag({ status: submissionStatus, locale: locale }) }}
+          {{ wrcSubmissionStatusTag({ status: submissionStatus, locale: locale }) }}
         </dd>
       </div>
       {% if showSubmittedOn %}
@@ -320,7 +320,7 @@
             <tr class="govuk-table__row">
               <td class="govuk-table__cell">{{ row.date }}</td>
               <td class="govuk-table__cell">
-                {{ appSubmissionStatusTag({ status: row.action, locale: locale }) }}
+                {{ wrcSubmissionStatusTag({ status: row.action, locale: locale }) }}
               </td>
               <td class="govuk-table__cell">{{ row.by }}</td>
               <td class="govuk-table__cell">{{ row.reason }}</td>

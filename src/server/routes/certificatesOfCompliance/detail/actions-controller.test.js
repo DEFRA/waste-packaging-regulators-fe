@@ -70,7 +70,7 @@ describe('certificates of compliance detail action buttons', () => {
         'Certificate has been cancelled and an email sent to the producer.'
       )
       expect(detailResponse.payload).toContain(
-        'app-notification-banner--cancelled'
+        'wrc-notification-banner--cancelled'
       )
     })
   })
