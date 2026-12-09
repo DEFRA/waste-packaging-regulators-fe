@@ -25,7 +25,7 @@ src/
     routes/           one folder per feature — certificatesOfCompliance is the main one
     plugins/          hapi plugins (router, views, sessions, security headers…)
     auth/             Azure AD B2C (@hapi/bell) strategy + the MOCK_AUTH stub
-    common/           helpers, shared components, constants, templates
+    common/           helpers, constants, templates
   services/           backend clients — apiBaseClient wraps fetch with OAuth tokens + error mapping
   client/             browser assets (javascripts, stylesheets, static), built by vite
   mocks/              in-process MSW mock of the three backends (see "Mock API")

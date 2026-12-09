@@ -16,6 +16,7 @@ const srcAssets = path.join(
   'assets'
 )
 const dest = path.join(dirname, 'src', 'client', 'static', 'assets')
+const outDir = '.public'
 const wrcImagesDir = path.join(
   path.dirname(
     require.resolve('@defra/waste-regulator-components-fe/package.json')
@@ -52,7 +53,7 @@ const wrcStaticImagesPlugin = {
     })
   },
   writeBundle() {
-    fs.cpSync(wrcImagesDir, path.join(dirname, '.public', 'assets', 'images'), {
+    fs.cpSync(wrcImagesDir, path.join(dirname, outDir, 'assets', 'images'), {
       recursive: true,
       force: true
     })
@@ -90,7 +91,7 @@ export default defineConfig({
   publicDir: 'src/client/static',
   plugins: [wrcStaticImagesPlugin],
   build: {
-    outDir: '.public',
+    outDir,
     manifest: true,
     rolldownOptions: {
       // Preserve relative `$moj-assets-path` image URLs to be resolved at runtime.
