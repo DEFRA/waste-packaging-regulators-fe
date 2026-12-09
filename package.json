@@ -46,6 +46,7 @@
     "@defra/cdp-metrics": "0.6.0",
     "@defra/hapi-secure-context": "0.4.0",
     "@defra/hapi-tracing": "1.30.0",
+    "@defra/waste-regulator-components-fe": "0.3.3",
     "@elastic/ecs-pino-format": "1.5.0",
     "@hapi/bell": "13.1.0",
     "@hapi/catbox-memory": "6.0.2",
@@ -100,15 +101,18 @@
     "vitest": "4.1.12"
   },
   "overrides": {
-    "tmp": "0.2.7",
-    "source-map-js": "^1.2.2",
-    "follow-redirects": "^1.16.2",
-    "@hapi/content": "^6.0.3",
     "@hapi/joi": "npm:joi@^17.13.9",
-    "joi": "^17.13.9",
+    "cross-spawn": "^7.1.0",
+    "exceljs": {
+      "glob": "^15.0.0",
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    },
     "hapi-pulse": {
       "joi": "^18.3.1"
     },
-    "cross-spawn": "^7.1.0"
+    "nodemon": {
+      "minimatch": "^11.0.8"
+    }
   }
 }

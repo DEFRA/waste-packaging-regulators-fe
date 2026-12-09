@@ -1,9 +1,17 @@
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { load } from 'cheerio'
-import { config } from '#config/config.js'
 import { createServer } from '#server/server.js'
 import { statusCodes } from '#server/common/constants/status-codes.js'
+
+const require = createRequire(import.meta.url)
+const wrcAssetsImagesDir = path.join(
+  path.dirname(
+    require.resolve('@defra/waste-regulator-components-fe/package.json')
+  ),
+  'dist/wrc/assets/images'
+)
 
 describe('#serveStaticFiles', () => {
   let server
@@ -27,7 +35,12 @@ describe('#serveStaticFiles', () => {
       expect(statusCode).toBe(statusCodes.noContent)
     })
 
-    test.each(['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'])(
+    test.each([
+      'favicon.ico',
+      'favicon.svg',
+      'apple-touch-icon.png',
+      'govuk-crest.svg'
+    ])(
       'Should serve the Defra %s instead of the GOV.UK default',
       async (icon) => {
         const { statusCode, rawPayload } = await server.inject({
@@ -37,13 +50,7 @@ describe('#serveStaticFiles', () => {
 
         expect(statusCode).toBe(statusCodes.ok)
         expect(rawPayload).toEqual(
-          readFileSync(
-            path.resolve(
-              config.get('root'),
-              'src/client/static/assets/images',
-              icon
-            )
-          )
+          readFileSync(path.join(wrcAssetsImagesDir, icon))
         )
       }
     )

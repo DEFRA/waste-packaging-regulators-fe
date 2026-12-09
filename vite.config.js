@@ -1,9 +1,11 @@
 import { defineConfig } from 'vite'
 import { NodePackageImporter } from 'sass-embedded'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+const require = createRequire(import.meta.url)
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const srcAssets = path.join(
   dirname,
@@ -14,6 +16,49 @@ const srcAssets = path.join(
   'assets'
 )
 const dest = path.join(dirname, 'src', 'client', 'static', 'assets')
+const outDir = '.public'
+const wrcImagesDir = path.join(
+  path.dirname(
+    require.resolve('@defra/waste-regulator-components-fe/package.json')
+  ),
+  'dist',
+  'wrc',
+  'assets',
+  'images'
+)
+
+const IMAGE_CONTENT_TYPES = {
+  '.ico': 'image/x-icon',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml'
+}
+
+const wrcStaticImagesPlugin = {
+  name: 'wrc-static-images',
+  configureServer(server) {
+    const allowedImages = new Set(fs.readdirSync(wrcImagesDir))
+    server.middlewares.use((req, res, next) => {
+      const pathname = (req.url ?? '').split('?')[0]
+      const match = /^(?:\/public)?\/assets\/images\/([^/]+)$/.exec(pathname)
+      if (!match || !allowedImages.has(match[1])) {
+        next()
+        return
+      }
+      const ext = path.extname(match[1])
+      res.setHeader(
+        'Content-Type',
+        IMAGE_CONTENT_TYPES[ext] ?? 'application/octet-stream'
+      )
+      fs.createReadStream(path.join(wrcImagesDir, match[1])).pipe(res)
+    })
+  },
+  writeBundle() {
+    fs.cpSync(wrcImagesDir, path.join(dirname, outDir, 'assets', 'images'), {
+      recursive: true,
+      force: true
+    })
+  }
+}
 
 try {
   fs.cpSync(srcAssets, dest, {
@@ -44,8 +89,9 @@ const stripIeMediaHackPlugin = {
 export default defineConfig({
   base: '/public',
   publicDir: 'src/client/static',
+  plugins: [wrcStaticImagesPlugin],
   build: {
-    outDir: '.public',
+    outDir,
     manifest: true,
     rolldownOptions: {
       // Preserve relative `$moj-assets-path` image URLs to be resolved at runtime.
@@ -70,7 +116,6 @@ export default defineConfig({
           'node_modules',
           'src/client/stylesheets',
           'src/server',
-          'src/server/common/components',
           'src/server/common/templates/partials'
         ],
         quietDeps: true,

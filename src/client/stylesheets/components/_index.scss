@@ -1,1 +1,17 @@
 // import custom component styles
+
+// Small GOV.UK checkboxes shift their 44px touch target and 10px hover ring
+// 10px to the left, which .moj-scrollable-pane's overflow-x: scroll clips when
+// the checkbox sits flush against the left edge of the first column.
+.moj-scrollable-pane .govuk-checkboxes--small {
+  padding-left: 10px;
+}
+
+.govuk-table tbody th {
+  font-weight: normal;
+}
+
+.app-cases-table .govuk-table__header,
+.app-cases-table .govuk-table__cell {
+  vertical-align: middle;
+}

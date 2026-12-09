@@ -3,11 +3,11 @@
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
 {% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
-{% from "csrf-field/macro.njk" import appCsrfField %}
-{% from "search/macro.njk" import appSearch %}
-{% from "producer-subnavigation/macro.njk" import appProducerSubnavigation %}
-{% from "tabs-list/macro.njk" import appTabsList %}
-{% from "submission-status-tag/macro.njk" import appSubmissionStatusTag %}
+{% from "wrc/components/csrf-field/macro.njk" import wrcCsrfField %}
+{% from "wrc/components/search/macro.njk" import wrcSearch %}
+{% from "wrc/components/subnavigation/macro.njk" import wrcSubnavigation %}
+{% from "wrc/components/tabs-list/macro.njk" import wrcTabsList %}
+{% from "wrc/components/submission-status-tag/macro.njk" import wrcSubmissionStatusTag %}
 
 {% set listPath = routePrefix ~ '/cases' %}
 
@@ -63,13 +63,13 @@
               </td>
               <td class="govuk-table__cell">{{ item.organisationId }}</td>
               <td class="govuk-table__cell">{{ item.dateSubmitted }}</td>
-              <td class="govuk-table__cell">{{ appSubmissionStatusTag({ status: item.submissionStatus, locale: locale }) }}</td>
+              <td class="govuk-table__cell">{{ wrcSubmissionStatusTag({ status: item.submissionStatus, locale: locale }) }}</td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-    {% include "pagination/template.njk" %}
+    {% include "wrc/components/pagination/template.njk" %}
   {% else %}
     <p class="govuk-body">{{ emptyTabMessage }}</p>
   {% endif %}
@@ -121,7 +121,7 @@
   </div>
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
-      {{ appSearch({
+      {{ wrcSearch({
         action: '#todo',
         locale: locale,
         label: i18n.t('searchLabel')
@@ -129,7 +129,7 @@
     </div>
   </div>
 
-  {{ appProducerSubnavigation({
+  {{ wrcSubnavigation({
     ariaLabel: i18n.t('producerTypeNavAriaLabel'),
     items: [
       {
@@ -152,7 +152,7 @@
   }) }}
 
   <div class="govuk-tabs">
-    {{ appTabsList({ items: tabs }) }}
+    {{ wrcTabsList({ items: tabs }) }}
 
     <div class="govuk-tabs__panel" id="{{ activeTab }}">
       <p class="govuk-body-l govuk-!-margin-bottom-4">
@@ -161,7 +161,7 @@
       </p>
       {% if activeTab == 'unassigned' %}
         <form method="post" action="{{ localeUrl(listPath ~ '/assign-to-me') }}">
-          {{ appCsrfField(CSRFToken) }}
+          {{ wrcCsrfField(CSRFToken) }}
           <input type="hidden" name="type" value="{{ organisationType }}">
           <input type="hidden" name="page" value="{{ pagination.currentPage }}">
           <div class="govuk-form-group{% if errors %} govuk-form-group--error{% endif %}">

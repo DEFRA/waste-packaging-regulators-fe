@@ -3,7 +3,7 @@
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 {% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
-{% from "csrf-field/macro.njk" import appCsrfField %}
+{% from "wrc/components/csrf-field/macro.njk" import wrcCsrfField %}
 
 {% block content %}
   <div class="govuk-grid-row">
@@ -41,7 +41,7 @@
       }) }}
 
       <form method="post" action="{{ cancelActionUrl }}" novalidate>
-        {{ appCsrfField(CSRFToken) }}
+        {{ wrcCsrfField(CSRFToken) }}
         <input type="hidden" name="cancel-reason" value="{{ reason }}">
 
         {{ govukInsetText({
