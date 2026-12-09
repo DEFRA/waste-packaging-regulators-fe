@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto'
+import * as cheerio from 'cheerio'
 import { http, HttpResponse } from 'msw'
 
 import { config } from '#config/config.js'
-import { caseManagementHandlers } from '#mocks/case-management/handlers.js'
-import { createCaseManagementStore } from '#mocks/case-management/store.js'
+import { MOCK_AUTH_USER_OIDS } from '#mocks/mock-auth-users.js'
 import { getMockServer } from '#mocks/server.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
 import { AccountApiService } from '#services/account-api.service.js'
+import { givenCases, makeCaseRecord } from '#test-helpers/cases-list.js'
 
 vi.mock(
   '#server/common/helpers/regulator-case-management-nation.js',
@@ -20,12 +21,6 @@ vi.mock(
     }
   }
 )
-
-function givenCases(records) {
-  getMockServer().use(
-    ...caseManagementHandlers(createCaseManagementStore(records))
-  )
-}
 
 describe('#casesList', () => {
   const app = setupRegulatorsApp()
@@ -199,71 +194,53 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('Completed (0)')
     expect(response.payload).toContain('>\n  Assign\n</a>')
-    expect(response.payload).toContain('Assign to me\n</a>')
+    expect(response.payload).toContain('Assign to me\n</button>')
+    const $ = cheerio.load(response.payload)
+    expect(
+      $('form[action="/cases/assign-to-me"] button[type="submit"]').attr(
+        'data-prevent-double-click'
+      )
+    ).toBe('true')
+    expect(response.payload).toContain('name="CSRFToken"')
   })
 
   it('lists open unassigned direct producer cases in the regulator nation', async () => {
     // Arrange
+    const dpCaseId = randomUUID()
     givenCases([
-      {
-        id: randomUUID(),
-        caseType: 'CSoC',
-        stateId: 'SUBMITTED',
-        isTerminal: false,
-        submittedAt: '2026-12-15T10:30:00.000Z',
-        nation: 'ENGLAND',
+      makeCaseRecord(1, {
+        id: dpCaseId,
         orgId: '100010',
-        assignedToId: null,
-        producerType: 'DIRECT_PRODUCER',
+        submittedAt: '2026-12-15T10:30:00.000Z',
         displayData: {
           organisationName: {
             value: 'Unassigned Producer Ltd',
             type: 'string'
           }
         }
-      },
-      {
-        id: randomUUID(),
-        caseType: 'CSoC',
-        stateId: 'SUBMITTED',
-        isTerminal: false,
-        submittedAt: '2026-12-15T10:30:00.000Z',
-        nation: 'ENGLAND',
+      }),
+      makeCaseRecord(2, {
         orgId: '200001',
-        assignedToId: null,
         producerType: 'COMPLIANCE_SCHEME',
         displayData: {
           organisationName: { value: 'Scheme Ltd', type: 'string' }
         }
-      },
-      {
-        id: randomUUID(),
-        caseType: 'CSoC',
+      }),
+      makeCaseRecord(3, {
+        orgId: '100011',
         stateId: 'ACCEPTED',
         isTerminal: true,
-        submittedAt: '2026-12-15T10:30:00.000Z',
-        nation: 'ENGLAND',
-        orgId: '100011',
-        assignedToId: null,
-        producerType: 'DIRECT_PRODUCER',
         displayData: {
           organisationName: { value: 'Concluded Producer Ltd', type: 'string' }
         }
-      },
-      {
-        id: randomUUID(),
-        caseType: 'CSoC',
-        stateId: 'SUBMITTED',
-        isTerminal: false,
-        submittedAt: '2026-12-15T10:30:00.000Z',
-        nation: 'WALES',
+      }),
+      makeCaseRecord(4, {
         orgId: '100012',
-        assignedToId: null,
-        producerType: 'DIRECT_PRODUCER',
+        nation: 'WALES',
         displayData: {
           organisationName: { value: 'Welsh Producer Ltd', type: 'string' }
         }
-      }
+      })
     ])
 
     // Act
@@ -275,105 +252,188 @@ describe('#casesList', () => {
       '<strong>1</strong>\n        unassigned case\n'
     )
     expect(response.payload).toContain('Unassigned Producer Ltd')
+    expect(response.payload).toContain(
+      `href="/cases/CSoC/${dpCaseId}?type=direct-producers&amp;tab=unassigned"`
+    )
     expect(response.payload).toContain('100010')
     expect(response.payload).toContain('15 December 2026')
     expect(response.payload).toContain('govuk-tag--blue">Pending')
-    expect(response.payload).toContain('id="select-all" data-todo')
+    expect(response.payload).toContain('id="select-all" data-case-select-all')
+    expect(response.payload).not.toContain('id="select-all" data-todo')
+    expect(response.payload).toContain(
+      `name="caseIds" value="${dpCaseId}" data-case-select-item`
+    )
     expect(response.payload).not.toContain('Scheme Ltd')
     expect(response.payload).not.toContain('Concluded Producer Ltd')
     expect(response.payload).not.toContain('Welsh Producer Ltd')
   })
 
-  it('shows the number of unassigned cases', async () => {
+  it('lists open unassigned compliance scheme cases and excludes direct producers', async () => {
     // Arrange
-    getMockServer().use(
-      http.get(`${config.get('caseManagementApi.baseUrl')}/cases`, () =>
-        HttpResponse.json({
-          items: [],
-          totalCount: 244,
-          page: 1,
-          pageSize: 100
-        })
+    const schemeCase = makeCaseRecord(1, {
+      orgId: '200001',
+      producerType: 'COMPLIANCE_SCHEME',
+      submittedAt: '2026-12-15T10:30:00.000Z',
+      displayData: {
+        organisationName: {
+          value: 'Unassigned Scheme Ltd',
+          type: 'string'
+        }
+      }
+    })
+    givenCases([
+      schemeCase,
+      makeCaseRecord(2, {
+        orgId: '100010',
+        producerType: 'DIRECT_PRODUCER',
+        displayData: {
+          organisationName: { value: 'Producer Only Ltd', type: 'string' }
+        }
+      })
+    ])
+
+    // Act
+    const response = await app.get('/cases?type=compliance-schemes')
+
+    // Assert
+    expect(response.payload).toContain('aria-current="page">Unassigned (1)')
+    expect(response.payload).toContain(
+      '<strong>1</strong>\n        unassigned submission\n'
+    )
+    expect(response.payload).toContain('Unassigned Scheme Ltd')
+    expect(response.payload).toContain(
+      `href="/cases/CSoC/${schemeCase.id}?type=compliance-schemes&amp;tab=unassigned"`
+    )
+    expect(response.payload).toContain('200001')
+    expect(response.payload).toContain('15 December 2026')
+    expect(response.payload).toContain('govuk-tag--blue">Pending')
+    expect(response.payload).toContain('id="select-all" data-case-select-all')
+    expect(response.payload).toContain(
+      `name="caseIds" value="${schemeCase.id}" data-case-select-item`
+    )
+    expect(response.payload).not.toContain('Producer Only Ltd')
+    expect(response.payload).not.toContain('unassigned case')
+  })
+
+  it('shows the compliance schemes page layout', async () => {
+    givenCases([])
+
+    const response = await app.get('/cases?type=compliance-schemes')
+
+    expect(response.statusCode).toBe(200)
+    expect(response.payload).toContain(
+      'aria-current="page" href="/cases?type=compliance-schemes">Compliance schemes'
+    )
+    expect(response.payload).toContain('Download report (Excel)')
+    expect(response.payload).toContain('aria-current="page">Unassigned (0)')
+    expect(response.payload).toContain('Assigned to me (0)')
+    expect(response.payload).toContain('Assigned to team (0)')
+    expect(response.payload).toContain('Completed (0)')
+    expect(response.payload).toContain('>\n  Assign\n</a>')
+    expect(response.payload).toContain('Assign to me\n</button>')
+  })
+
+  it('shows unassigned compliance scheme submission count in the tab and heading', async () => {
+    givenCases(
+      Array.from({ length: 4 }, (_, index) =>
+        makeCaseRecord(index + 1, { producerType: 'COMPLIANCE_SCHEME' })
       )
     )
 
-    // Act
-    const response = await app.get('/cases')
+    const response = await app.get('/cases?type=compliance-schemes')
 
-    // Assert
-    expect(response.payload).toContain('Unassigned (244)')
+    expect(response.payload).toContain('aria-current="page">Unassigned (4)')
     expect(response.payload).toContain(
-      '<strong>244</strong>\n        unassigned cases\n'
+      '<strong>4</strong>\n        unassigned submissions\n'
     )
   })
 
-  it('lists every unassigned case when there are more than fit on one Case Management page', async () => {
+  it('says there are no unassigned submissions for compliance schemes when there are none', async () => {
+    givenCases([])
+
+    const response = await app.get('/cases?type=compliance-schemes')
+
+    expect(response.payload).toContain('Unassigned (0)')
+    expect(response.payload).toContain('No unassigned submissions')
+    expect(response.payload).not.toContain('There are no unassigned cases.')
+  })
+
+  it('shows no cases on the other compliance scheme tabs', async () => {
+    givenCases([])
+
+    const response = await app.get(
+      '/cases?type=compliance-schemes&tab=completed'
+    )
+
+    expect(response.payload).toContain('Assigned to me (0)')
+    expect(response.payload).toContain('Assigned to team (0)')
+    expect(response.payload).toContain('aria-current="page">Completed (0)')
+    expect(response.payload).toContain('There are no completed cases.')
+  })
+
+  it('lists open unassigned compliance scheme cases in the regulator nation only', async () => {
+    const schemeCaseId = randomUUID()
+    givenCases([
+      makeCaseRecord(1, {
+        id: schemeCaseId,
+        orgId: '200010',
+        producerType: 'COMPLIANCE_SCHEME',
+        displayData: {
+          organisationName: {
+            value: 'England Scheme Ltd',
+            type: 'string'
+          }
+        }
+      }),
+      makeCaseRecord(2, {
+        orgId: '200011',
+        producerType: 'COMPLIANCE_SCHEME',
+        nation: 'SCOTLAND',
+        displayData: {
+          organisationName: { value: 'Scotland Scheme Ltd', type: 'string' }
+        }
+      }),
+      makeCaseRecord(3, {
+        orgId: '100010',
+        producerType: 'DIRECT_PRODUCER',
+        displayData: {
+          organisationName: { value: 'Producer Only Ltd', type: 'string' }
+        }
+      })
+    ])
+
+    const response = await app.get('/cases?type=compliance-schemes')
+
+    expect(response.payload).toContain('Unassigned (1)')
+    expect(response.payload).toContain('England Scheme Ltd')
+    expect(response.payload).not.toContain('Scotland Scheme Ltd')
+    expect(response.payload).not.toContain('Producer Only Ltd')
+  })
+
+  it('paginates unassigned cases in pages of 20', async () => {
     // Arrange
     givenCases(
-      Array.from({ length: 244 }, (_, index) => ({
-        id: randomUUID(),
-        caseType: 'CSoC',
-        stateId: 'SUBMITTED',
-        isTerminal: false,
-        submittedAt: '2026-12-15T10:30:00.000Z',
-        nation: 'ENGLAND',
-        orgId: String(100001 + index),
-        assignedToId: null,
-        producerType: 'DIRECT_PRODUCER',
-        displayData: {
-          organisationName: {
-            value: `Producer ${String(index + 1).padStart(3, '0')} Ltd`,
-            type: 'string'
-          }
-        }
-      }))
+      Array.from({ length: 25 }, (_, index) => makeCaseRecord(index + 1))
     )
 
     // Act
-    const response = await app.get('/cases')
+    const page1 = await app.get('/cases')
+    const page2 = await app.get('/cases?page=2')
 
     // Assert
-    expect(response.payload).toContain('Unassigned (244)')
-    expect(response.payload).toContain('Producer 001 Ltd')
-    expect(response.payload).toContain('Producer 100 Ltd')
-    expect(response.payload).toContain('Producer 101 Ltd')
-    expect(response.payload).toContain('Producer 244 Ltd')
-  })
+    const $page1 = cheerio.load(page1.payload)
+    expect($page1('input[name="caseIds"]')).toHaveLength(20)
+    expect(page1.payload).toContain('Unassigned (25)')
+    expect(page1.payload).toContain('Producer 001 Ltd')
+    expect(page1.payload).toContain('Producer 020 Ltd')
+    expect(page1.payload).not.toContain('Producer 021 Ltd')
+    expect($page1('nav.govuk-pagination')).toHaveLength(1)
 
-  it('lists every unassigned case when Case Management serves smaller pages than asked for', async () => {
-    // Arrange
-    const store = createCaseManagementStore(
-      Array.from({ length: 120 }, (_, index) => ({
-        id: randomUUID(),
-        caseType: 'CSoC',
-        stateId: 'SUBMITTED',
-        isTerminal: false,
-        submittedAt: '2026-12-15T10:30:00.000Z',
-        nation: 'ENGLAND',
-        orgId: String(100001 + index),
-        assignedToId: null,
-        producerType: 'DIRECT_PRODUCER',
-        displayData: {
-          organisationName: {
-            value: `Producer ${String(index + 1).padStart(3, '0')} Ltd`,
-            type: 'string'
-          }
-        }
-      }))
-    )
-    getMockServer().use(
-      ...caseManagementHandlers({
-        listCases: (query) => store.listCases({ ...query, pageSize: 50 })
-      })
-    )
-
-    // Act
-    const response = await app.get('/cases')
-
-    // Assert
-    expect(response.payload).toContain('Unassigned (120)')
-    expect(response.payload).toContain('Producer 051 Ltd')
-    expect(response.payload).toContain('Producer 120 Ltd')
+    const $page2 = cheerio.load(page2.payload)
+    expect($page2('input[name="caseIds"]')).toHaveLength(5)
+    expect(page2.payload).toContain('Producer 021 Ltd')
+    expect(page2.payload).toContain('Producer 025 Ltd')
+    expect(page2.payload).not.toContain('Producer 001 Ltd')
   })
 
   it('says there are no unassigned cases when there are none', async () => {
@@ -386,6 +446,22 @@ describe('#casesList', () => {
     // Assert
     expect(response.payload).toContain('Unassigned (0)')
     expect(response.payload).toContain('There are no unassigned cases.')
+  })
+
+  it('clamps requested pages above 1000 before calling the Case Management API', async () => {
+    const cases = Array.from({ length: 25 }, (_, index) =>
+      makeCaseRecord(index + 1)
+    )
+    givenCases(cases)
+
+    const response = await app.get('/cases?page=1001')
+
+    expect(response.statusCode).toBe(200)
+    expect(response.payload).toContain('aria-label="Page 2"')
+    expect(response.payload).toContain('aria-current="page"')
+    expect(response.payload).toContain(
+      cases[24].displayData.organisationName.value
+    )
   })
 
   it('shows no cases on the other direct producer tabs', async () => {
@@ -402,36 +478,85 @@ describe('#casesList', () => {
     expect(response.payload).toContain('There are no completed cases.')
   })
 
-  it('shows no cases for compliance schemes', async () => {
-    // Arrange
-    givenCases([
-      {
-        id: randomUUID(),
-        caseType: 'CSoC',
-        stateId: 'SUBMITTED',
-        isTerminal: false,
-        submittedAt: '2026-12-15T10:30:00.000Z',
-        nation: 'ENGLAND',
-        orgId: '100010',
-        assignedToId: null,
-        producerType: 'DIRECT_PRODUCER',
-        displayData: {
-          organisationName: {
-            value: 'Unassigned Producer Ltd',
-            type: 'string'
+  describe('Assigned to me tab', () => {
+    it.each([
+      ['direct-producers', 'DIRECT_PRODUCER'],
+      ['compliance-schemes', 'COMPLIANCE_SCHEME']
+    ])(
+      'shows only cases assigned to me for %s, accurate count, and Unassign button',
+      async (type, producerType) => {
+        // Arrange
+        const otherType =
+          producerType === 'DIRECT_PRODUCER'
+            ? 'COMPLIANCE_SCHEME'
+            : 'DIRECT_PRODUCER'
+        const myCases = Array.from({ length: 10 }, (_, index) =>
+          makeCaseRecord(index + 1, {
+            producerType,
+            assignedToId: MOCK_AUTH_USER_OIDS.en,
+            assignedToName: 'James Walker'
+          })
+        )
+        const otherUserCase = makeCaseRecord(11, {
+          producerType,
+          assignedToId: 'caseworker-2',
+          assignedToName: 'Jason Smith',
+          displayData: {
+            organisationName: { value: 'Jason Assigned Ltd', type: 'string' }
           }
-        }
+        })
+        const wrongProducerTypeCase = makeCaseRecord(12, {
+          producerType: otherType,
+          assignedToId: MOCK_AUTH_USER_OIDS.en,
+          assignedToName: 'James Walker',
+          displayData: {
+            organisationName: {
+              value: 'Other Producer Type Ltd',
+              type: 'string'
+            }
+          }
+        })
+        const unassignedCase = makeCaseRecord(13, {
+          producerType,
+          displayData: {
+            organisationName: { value: 'Still Unassigned Ltd', type: 'string' }
+          }
+        })
+        givenCases([
+          ...myCases,
+          otherUserCase,
+          wrongProducerTypeCase,
+          unassignedCase
+        ])
+
+        // Act
+        const response = await app.get(`/cases?type=${type}&tab=assigned-to-me`)
+
+        // Assert
+        expect(response.statusCode).toBe(200)
+        expect(response.payload).toContain('Unassigned (1)')
+        expect(response.payload).toContain(
+          'aria-current="page">Assigned to me (10)'
+        )
+        expect(response.payload).toContain(
+          '<strong>10</strong>\n        cases assigned to you'
+        )
+        expect(response.payload).toContain('>\n  Unassign\n</a>')
+        expect(response.payload).not.toContain('Assign to me')
+        expect(response.payload).toContain('id="select-all" data-todo')
+        expect(response.payload).toContain(
+          myCases[0].displayData.organisationName.value
+        )
+        expect(response.payload).toContain(
+          `href="/cases/CSoC/${myCases[0].id}?type=${type}&amp;tab=assigned-to-me"`
+        )
+        expect(response.payload).toContain(
+          myCases[9].displayData.organisationName.value
+        )
+        expect(response.payload).not.toContain('Jason Assigned Ltd')
+        expect(response.payload).not.toContain('Other Producer Type Ltd')
+        expect(response.payload).not.toContain('Still Unassigned Ltd')
       }
-    ])
-
-    // Act
-    const response = await app.get('/cases?type=compliance-schemes')
-
-    // Assert
-    expect(response.payload).toContain('aria-current="page">Unassigned (0)')
-    expect(response.payload).toContain('Assigned to me (0)')
-    expect(response.payload).toContain('Assigned to team (0)')
-    expect(response.payload).toContain('Completed (0)')
-    expect(response.payload).toContain('There are no unassigned cases.')
+    )
   })
 })

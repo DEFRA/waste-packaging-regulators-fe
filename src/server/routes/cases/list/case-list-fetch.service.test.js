@@ -6,7 +6,9 @@ vi.mock('#services/case-management-api.service.js', () => ({
 
 import { createCaseManagementApiService } from '#services/case-management-api.service.js'
 import {
-  fetchUnassignedCsocCases,
+  assignCsocCasesToMe,
+  fetchCasesListData,
+  fetchCsocCases,
   mapCaseListItemToRow
 } from './case-list-fetch.service.js'
 
@@ -74,7 +76,7 @@ describe('mapCaseListItemToRow', () => {
   })
 })
 
-describe('fetchUnassignedCsocCases', () => {
+describe('fetchCsocCases', () => {
   test('asks for open unassigned direct producer CSoC cases and keeps the total', async () => {
     const listCases = vi.fn().mockResolvedValue({
       items: [
@@ -93,8 +95,10 @@ describe('fetchUnassignedCsocCases', () => {
     })
     createCaseManagementApiService.mockReturnValue({ listCases })
 
-    const sessionUser = { nationId: 1 }
-    const result = await fetchUnassignedCsocCases(sessionUser, 'trace-1', {
+    const sessionUser = { id: 'user-1', nationId: 1 }
+    const result = await fetchCsocCases(sessionUser, 'trace-1', {
+      producerType: 'DIRECT_PRODUCER',
+      tab: 'unassigned',
       page: 1,
       pageSize: 20
     })
@@ -114,28 +118,256 @@ describe('fetchUnassignedCsocCases', () => {
     expect(result.totalCount).toBe(244)
   })
 
+  test('asks for open assigned-to-me cases by assigneeId', async () => {
+    const listCases = vi.fn().mockResolvedValue({
+      items: [
+        {
+          id: 'cs-1',
+          orgId: '200001',
+          stateId: 'SUBMITTED',
+          submittedAt: '2026-01-02T00:00:00.000Z',
+          producerType: 'COMPLIANCE_SCHEME',
+          displayData: {}
+        }
+      ],
+      totalCount: 1,
+      page: 1,
+      pageSize: 20
+    })
+    createCaseManagementApiService.mockReturnValue({ listCases })
+
+    const result = await fetchCsocCases(
+      { id: 'user-9', nationId: 1 },
+      'trace-2',
+      {
+        producerType: 'COMPLIANCE_SCHEME',
+        tab: 'assigned-to-me',
+        page: 1,
+        pageSize: 20
+      }
+    )
+
+    expect(listCases).toHaveBeenCalledWith(
+      {
+        caseType: 'CSoC',
+        producerType: 'COMPLIANCE_SCHEME',
+        assigneeId: 'user-9',
+        isTerminal: false,
+        page: 1,
+        pageSize: 20
+      },
+      'trace-2'
+    )
+    expect(result.items).toHaveLength(1)
+    expect(result.totalCount).toBe(1)
+  })
+
+  test('returns an empty page without calling the API for unsupported tabs', async () => {
+    const listCases = vi.fn()
+    createCaseManagementApiService.mockReturnValue({ listCases })
+
+    const result = await fetchCsocCases(
+      { id: 'user-1', nationId: 1 },
+      'trace-3',
+      {
+        producerType: 'DIRECT_PRODUCER',
+        tab: 'completed',
+        page: 1,
+        pageSize: 20
+      }
+    )
+
+    expect(listCases).not.toHaveBeenCalled()
+    expect(result).toEqual({ items: [], totalCount: 0, page: 1, pageSize: 20 })
+  })
+
   test('uses the requested paging and no cases when the response leaves them out', async () => {
     createCaseManagementApiService.mockReturnValue({
       listCases: vi.fn().mockResolvedValue({})
     })
 
-    const result = await fetchUnassignedCsocCases({ nationId: 1 }, 'trace-2', {
-      page: 3,
-      pageSize: 50
-    })
+    const result = await fetchCsocCases(
+      { id: 'user-1', nationId: 1 },
+      'trace-4',
+      {
+        producerType: 'DIRECT_PRODUCER',
+        tab: 'unassigned',
+        page: 3,
+        pageSize: 50
+      }
+    )
 
     expect(result).toEqual({ items: [], totalCount: 0, page: 3, pageSize: 50 })
   })
 
-  test('asks for the first page of 20 by default', async () => {
+  test('asks for the first page of 20 on unassigned by default', async () => {
     const listCases = vi.fn().mockResolvedValue({})
     createCaseManagementApiService.mockReturnValue({ listCases })
 
-    await fetchUnassignedCsocCases({ nationId: 1 }, 'trace-3')
+    await fetchCsocCases({ id: 'user-1', nationId: 1 }, 'trace-5', {
+      producerType: 'DIRECT_PRODUCER'
+    })
 
     expect(listCases).toHaveBeenCalledWith(
-      expect.objectContaining({ page: 1, pageSize: 20 }),
-      'trace-3'
+      expect.objectContaining({ unassigned: true, page: 1, pageSize: 20 }),
+      'trace-5'
     )
+  })
+})
+
+describe('fetchCasesListData', () => {
+  test('fetches active tab rows and parallel count probe for compliance schemes', async () => {
+    const listCases = vi.fn().mockImplementation((params) => {
+      if (params.unassigned) {
+        return Promise.resolve({
+          items: [{ id: 'case-u-1', displayData: {} }],
+          totalCount: 25
+        })
+      }
+      return Promise.resolve({
+        items: [{ id: 'case-m-1', displayData: {} }],
+        totalCount: 4
+      })
+    })
+    createCaseManagementApiService.mockClear()
+    createCaseManagementApiService.mockReturnValue({ listCases })
+
+    const result = await fetchCasesListData(
+      { id: 'user-1', nationId: 1 },
+      'trace-list-1',
+      {
+        organisationType: 'compliance-schemes',
+        tab: 'unassigned',
+        page: 1,
+        pageSize: 20
+      }
+    )
+
+    expect(createCaseManagementApiService).toHaveBeenCalledTimes(1)
+
+    expect(listCases).toHaveBeenCalledWith(
+      expect.objectContaining({
+        producerType: 'COMPLIANCE_SCHEME',
+        unassigned: true,
+        page: 1,
+        pageSize: 20
+      }),
+      'trace-list-1'
+    )
+    expect(listCases).toHaveBeenCalledWith(
+      expect.objectContaining({
+        producerType: 'COMPLIANCE_SCHEME',
+        assigneeId: 'user-1',
+        page: 1,
+        pageSize: 1
+      }),
+      'trace-list-1'
+    )
+    expect(result.counts).toEqual({
+      unassigned: 25,
+      'assigned-to-me': 4,
+      'assigned-to-team': 0,
+      completed: 0
+    })
+    expect(result.currentPage).toBe(1)
+    expect(result.totalPages).toBe(2)
+    expect(result.items).toHaveLength(1)
+  })
+
+  test('clamps to the last valid page when requested page exceeds total pages', async () => {
+    const listCases = vi.fn().mockImplementation((params) => {
+      if (params.assigneeId) {
+        return Promise.resolve({ items: [], totalCount: 0 })
+      }
+      if (params.page === 3) {
+        return Promise.resolve({ items: [], totalCount: 21 })
+      }
+      return Promise.resolve({
+        items: [{ id: 'case-21', displayData: {} }],
+        totalCount: 21
+      })
+    })
+    createCaseManagementApiService.mockReturnValue({ listCases })
+
+    const result = await fetchCasesListData(
+      { id: 'user-1', nationId: 1 },
+      'trace-clamp-1',
+      {
+        organisationType: 'direct-producers',
+        tab: 'unassigned',
+        page: 3,
+        pageSize: 20
+      }
+    )
+
+    expect(result.currentPage).toBe(2)
+    expect(result.totalPages).toBe(2)
+    expect(result.items.map((item) => item.caseId)).toEqual(['case-21'])
+  })
+
+  test('returns empty data for an unmapped organisation type', async () => {
+    const listCases = vi.fn()
+    createCaseManagementApiService.mockReturnValue({ listCases })
+
+    const result = await fetchCasesListData(
+      { id: 'user-1', nationId: 1 },
+      'trace-unknown',
+      { organisationType: 'unknown', tab: 'unassigned', page: 1 }
+    )
+
+    expect(listCases).not.toHaveBeenCalled()
+    expect(result).toEqual({
+      items: [],
+      counts: {
+        unassigned: 0,
+        'assigned-to-me': 0,
+        'assigned-to-team': 0,
+        completed: 0
+      },
+      currentPage: 1,
+      totalPages: 1
+    })
+  })
+})
+
+describe('assignCsocCasesToMe', () => {
+  test('calls assignCases with current regulator identity and onlyIfUnassigned', async () => {
+    const assignCases = vi.fn().mockResolvedValue({
+      assigned: [{ id: 'case-1' }],
+      failed: []
+    })
+    createCaseManagementApiService.mockReturnValue({ assignCases })
+
+    const result = await assignCsocCasesToMe(
+      { id: 'user-1', name: 'James Walker', nationId: 1 },
+      'trace-assign-1',
+      ['case-1']
+    )
+
+    expect(assignCases).toHaveBeenCalledWith(
+      {
+        caseIds: ['case-1'],
+        assigneeId: 'user-1',
+        assigneeName: 'James Walker',
+        actorName: 'James Walker',
+        onlyIfUnassigned: true
+      },
+      'trace-assign-1'
+    )
+    expect(result).toEqual({ assigned: [{ id: 'case-1' }], failed: [] })
+  })
+
+  test('defaults missing assigned and failed arrays to empty', async () => {
+    createCaseManagementApiService.mockReturnValue({
+      assignCases: vi.fn().mockResolvedValue(null)
+    })
+
+    const result = await assignCsocCasesToMe(
+      { id: 'user-1', name: 'James Walker', nationId: 1 },
+      'trace-assign-2',
+      ['case-1']
+    )
+
+    expect(result).toEqual({ assigned: [], failed: [] })
   })
 })

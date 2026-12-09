@@ -233,5 +233,26 @@ export const orgs = {
     id: '2b3c4d5e-6f70-8192-a3b4-c5d6e7f80912',
     name: 'Belfast Packaging Solutions Ltd',
     reference: '603714'
+  },
+  cymruScheme: {
+    id: '8f4e2a1b-3c5d-4e6f-9a0b-1c2d3e4f5a6c',
+    name: 'Cymru Circular Scheme',
+    operatorName: 'Cymru Circular Operators',
+    reference: '280101',
+    companiesHouseNumber: 'CS_GENERATED_2801011'
+  },
+  caledoniaScheme: {
+    id: '1a2b3c4d-5e6f-7081-92a3-b4c5d6e7f802',
+    name: 'Caledonia Producer Scheme',
+    operatorName: 'Caledonia Producer Group',
+    reference: '280102',
+    companiesHouseNumber: 'CS_GENERATED_2801022'
+  },
+  ulsterScheme: {
+    id: '2b3c4d5e-6f70-8192-a3b4-c5d6e7f80913',
+    name: 'Ulster Recovery Alliance',
+    operatorName: 'Ulster Recovery Group',
+    reference: '280103',
+    companiesHouseNumber: 'CS_GENERATED_2801033'
   }
 }
