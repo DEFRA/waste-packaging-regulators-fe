@@ -4,10 +4,6 @@ import { HttpResponse } from 'msw'
 
 import { config } from '#config/config.js'
 
-export function trimTrailingSlash(value) {
-  return String(value).replace(/\/+$/, '')
-}
-
 export function notFound(title) {
   return HttpResponse.json(
     { title, status: 404 },

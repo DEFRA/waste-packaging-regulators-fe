@@ -9,12 +9,12 @@ export const healthController = {
 }
 
 export const healthAllController = {
-  async handler(_request, h) {
+  async handler(request, h) {
     if (config.get('useMockApi')) {
       return h.response({ message: 'success' }).code(statusCodes.ok)
     }
 
-    const result = await runHealthChecks()
+    const result = await runHealthChecks({ sts: request.sts })
     return h.response(result).code(statusCodes.ok)
   }
 }

@@ -2,23 +2,13 @@ import { createLogger } from '#server/common/helpers/logging/logger.js'
 import { statusCodes } from '#server/common/constants/status-codes.js'
 import { ApiError } from './api-error.js'
 import { getServiceOAuthAccessToken } from './oauth-token.js'
+import { trimTrailingSlash } from '#services/apiBaseClient/trim-trailing.slash.js'
 
 const DEFAULT_CACHE_TTL_MS = 300000
 const DEFAULT_REQUEST_TIMEOUT_MS = 30000
 const DEFAULT_ACCEPT_HEADER = 'application/json'
 const AUTH_MODE_BASIC = 'basic'
 const AUTH_MODE_BEARER = 'bearer'
-
-function trimTrailingSlash(value) {
-  const text = String(value)
-  let endIndex = text.length - 1
-
-  while (endIndex >= 0 && text[endIndex] === '/') {
-    endIndex -= 1
-  }
-
-  return text.slice(0, endIndex + 1)
-}
 
 function coalesce(value, fallback) {
   return value ?? fallback
