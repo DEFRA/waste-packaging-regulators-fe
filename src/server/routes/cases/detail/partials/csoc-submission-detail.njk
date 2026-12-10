@@ -65,14 +65,7 @@
       <div class="govuk-summary-list__row">
         <dt class="govuk-summary-list__key">{{ submissionI18n.t('summary.submissionStatus') }}</dt>
         <dd class="govuk-summary-list__value">
-          {%- if declarationStatus == 'Unsubmitted' -%}
-            {% set submissionStatus = 'Not submitted' %}
-          {%- elseif reviewStatus == 'Pending' or reviewStatus == 'Cancelled' -%}
-            {% set submissionStatus = reviewStatus %}
-          {%- else -%}
-            {% set submissionStatus = 'Accepted' %}
-          {%- endif -%}
-          {{ wrcSubmissionStatusTag({ status: submissionStatus, locale: locale }) }}
+          {{ wrcSubmissionStatusTag({ status: caseSubmissionStatusTag, locale: locale }) }}
         </dd>
       </div>
       {% if showSubmittedOn %}

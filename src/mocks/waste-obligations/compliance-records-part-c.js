@@ -1,0 +1,320 @@
+import {
+  orgs,
+  generatedSchemeName,
+  DIRECT_PRODUCER,
+  COMPLIANCE_SCHEME,
+  MOCK_STATUS_SUBMITTED,
+  MOCK_STATUS_ACCEPTED,
+  MOCK_STATUS_CANCELLED,
+  MOCK_STATUS_QUERIED,
+  MOCK_CS_SUBMITTED_TIMESTAMP,
+  MOCK_CURRENT_YEAR_ACCEPTED_TIMESTAMP,
+  MOCK_CURRENT_YEAR_CANCELLED_TIMESTAMP,
+  MOCK_CS_CURRENT_YEAR_ACCEPTED_TIMESTAMP,
+  MOCK_CS_CURRENT_YEAR_CANCELLED_TIMESTAMP,
+  MOCK_ACCEPTED_ONLY_TIMESTAMP,
+  MOCK_CANCELLED_ONLY_TIMESTAMP,
+  MOCK_DECL_HOWCO_PREV_ACCEPTED_ID,
+  MOCK_DECL_HOWCO_PREV_CANCELLED_ID,
+  MOCK_DECL_CS_PREV_ACCEPTED_ID,
+  MOCK_DECL_CS_PREV_CANCELLED_ID
+} from '#mocks/identities.js'
+import { mockObligationsAllMet } from './obligation-data.js'
+import {
+  acceptedAudit,
+  cancelledAudit,
+  mockComplianceSchemeSubmittedAuditEntry,
+  mockRegulator2,
+  mockSubmittedAuditEntry
+} from './fixture-audit.js'
+import {
+  ASHFIELD_ORGANISATION_REFERENCE,
+  BEACON_ORGANISATION_REFERENCE,
+  DECLARATION_ID_DP_CANCELLED,
+  FIXTURE_DEFAULT_COMPANIES_HOUSE_NUMBER,
+  FIXTURE_DEFAULT_DATE_SUBMITTED,
+  FIXTURE_DEFAULT_DECLARATION_ISO,
+  FIXTURE_ECOPACK_DATE_SUBMITTED,
+  FIXTURE_OBLIGATION_STATUS_MET,
+  FIXTURE_REG_43_COMPLIANT,
+  FIXTURE_REG_43_NOT_COMPLIANT,
+  FIXTURE_SUBMITTER_CATHERINE_MORRIS,
+  FIXTURE_SUBMITTER_JANE_DOE
+} from './fixture-scalars.js'
+
+export const complianceRecordsPartC = [
+  {
+    key: 'dp-cancelled',
+    registrationType: DIRECT_PRODUCER,
+    organisationId: orgs.ashfield.id,
+    organisationName: orgs.ashfield.name,
+    organisationReferenceNumber: ASHFIELD_ORGANISATION_REFERENCE,
+    companiesHouseNumber: FIXTURE_DEFAULT_COMPANIES_HOUSE_NUMBER,
+    submissionStatus: null,
+    declarationId: DECLARATION_ID_DP_CANCELLED,
+    declarationStatus: MOCK_STATUS_CANCELLED,
+    created: FIXTURE_DEFAULT_DECLARATION_ISO,
+    updated: '2026-03-10T09:15:00Z',
+    dateSubmitted: FIXTURE_DEFAULT_DATE_SUBMITTED,
+    obligations: mockObligationsAllMet,
+    obligationStatus: FIXTURE_OBLIGATION_STATUS_MET,
+    isRegulation43Compliant: FIXTURE_REG_43_COMPLIANT,
+    submitterName: FIXTURE_SUBMITTER_CATHERINE_MORRIS,
+    audit: [
+      mockSubmittedAuditEntry,
+      cancelledAudit('2026-03-10T09:15:00Z', 'Submitted after the deadline.')
+    ]
+  },
+  {
+    key: 'cs-cancelled',
+    registrationType: COMPLIANCE_SCHEME,
+    organisationId: orgs.beacon.id,
+    organisationName: null,
+    complianceSchemeName: generatedSchemeName(orgs.beacon),
+    schemeOperatorName: orgs.beacon.operatorName,
+    organisationReferenceNumber: BEACON_ORGANISATION_REFERENCE,
+    companiesHouseNumber: orgs.beacon.companiesHouseNumber,
+    submissionStatus: null,
+    declarationId: 'decl-cs-cancelled',
+    declarationStatus: MOCK_STATUS_CANCELLED,
+    created: MOCK_CS_SUBMITTED_TIMESTAMP,
+    updated: '2026-03-08T11:30:00Z',
+    dateSubmitted: FIXTURE_ECOPACK_DATE_SUBMITTED,
+    obligations: mockObligationsAllMet,
+    obligationStatus: FIXTURE_OBLIGATION_STATUS_MET,
+    isRegulation43Compliant: FIXTURE_REG_43_NOT_COMPLIANT,
+    submitterName: FIXTURE_SUBMITTER_JANE_DOE,
+    audit: [
+      mockComplianceSchemeSubmittedAuditEntry,
+      cancelledAudit(
+        '2026-03-08T11:30:00Z',
+        'Incomplete member data submitted.'
+      )
+    ]
+  },
+  {
+    key: 'dp-queried',
+    registrationType: DIRECT_PRODUCER,
+    organisationId: orgs.howco.id,
+    organisationName: orgs.howco.name,
+    organisationReferenceNumber: orgs.howco.reference,
+    companiesHouseNumber: FIXTURE_DEFAULT_COMPANIES_HOUSE_NUMBER,
+    submissionStatus: null,
+    declarationId: 'decl-queried',
+    declarationStatus: MOCK_STATUS_QUERIED,
+    created: FIXTURE_DEFAULT_DECLARATION_ISO,
+    updated: FIXTURE_DEFAULT_DECLARATION_ISO,
+    dateSubmitted: FIXTURE_DEFAULT_DATE_SUBMITTED,
+    obligations: mockObligationsAllMet,
+    obligationStatus: FIXTURE_OBLIGATION_STATUS_MET,
+    isRegulation43Compliant: FIXTURE_REG_43_COMPLIANT,
+    submitterName: FIXTURE_SUBMITTER_CATHERINE_MORRIS,
+    audit: [mockSubmittedAuditEntry],
+    queryDetails: {
+      queriedMaterials: 'Plastic, Steel',
+      reason: 'Tonnage figures do not match submitted evidence.',
+      dateQueried: '2026-03-17T00:00:00Z'
+    }
+  },
+  {
+    key: 'cs-queried',
+    registrationType: COMPLIANCE_SCHEME,
+    organisationId: orgs.ecopack.id,
+    organisationName: null,
+    complianceSchemeName: generatedSchemeName(orgs.ecopack),
+    schemeOperatorName: orgs.ecopack.operatorName,
+    organisationReferenceNumber: orgs.ecopack.reference,
+    companiesHouseNumber: orgs.ecopack.companiesHouseNumber,
+    submissionStatus: null,
+    declarationId: 'decl-cs-queried',
+    declarationStatus: MOCK_STATUS_QUERIED,
+    created: MOCK_CS_SUBMITTED_TIMESTAMP,
+    updated: MOCK_CS_SUBMITTED_TIMESTAMP,
+    dateSubmitted: FIXTURE_ECOPACK_DATE_SUBMITTED,
+    obligations: mockObligationsAllMet,
+    obligationStatus: FIXTURE_OBLIGATION_STATUS_MET,
+    isRegulation43Compliant: FIXTURE_REG_43_NOT_COMPLIANT,
+    submitterName: FIXTURE_SUBMITTER_JANE_DOE,
+    audit: [mockComplianceSchemeSubmittedAuditEntry],
+    queryDetails: {
+      queriedMaterials: 'Plastic',
+      reason: 'Scheme member totals require clarification.',
+      dateQueried: '2026-03-15T00:00:00Z'
+    }
+  },
+  {
+    key: 'no-obligations',
+    registrationType: DIRECT_PRODUCER,
+    organisationId: orgs.sterling.id,
+    organisationName: orgs.sterling.name,
+    organisationReferenceNumber: orgs.sterling.reference,
+    companiesHouseNumber: FIXTURE_DEFAULT_COMPANIES_HOUSE_NUMBER,
+    submissionStatus: null,
+    declarationId: 'decl-no-obligations',
+    declarationStatus: MOCK_STATUS_SUBMITTED,
+    created: FIXTURE_DEFAULT_DECLARATION_ISO,
+    updated: FIXTURE_DEFAULT_DECLARATION_ISO,
+    dateSubmitted: FIXTURE_DEFAULT_DATE_SUBMITTED,
+    obligations: null,
+    obligationStatus: null,
+    isRegulation43Compliant: FIXTURE_REG_43_COMPLIANT,
+    submitterName: FIXTURE_SUBMITTER_CATHERINE_MORRIS,
+    audit: [mockSubmittedAuditEntry]
+  },
+  {
+    key: 'empty-obligations',
+    registrationType: DIRECT_PRODUCER,
+    organisationId: orgs.pinnacle.id,
+    organisationName: orgs.pinnacle.name,
+    organisationReferenceNumber: orgs.pinnacle.reference,
+    companiesHouseNumber: FIXTURE_DEFAULT_COMPANIES_HOUSE_NUMBER,
+    submissionStatus: null,
+    declarationId: 'decl-empty-obligations',
+    declarationStatus: MOCK_STATUS_SUBMITTED,
+    created: FIXTURE_DEFAULT_DECLARATION_ISO,
+    updated: FIXTURE_DEFAULT_DECLARATION_ISO,
+    dateSubmitted: FIXTURE_DEFAULT_DATE_SUBMITTED,
+    obligations: [],
+    obligationStatus: null,
+    isRegulation43Compliant: FIXTURE_REG_43_COMPLIANT,
+    submitterName: FIXTURE_SUBMITTER_CATHERINE_MORRIS,
+    audit: [mockSubmittedAuditEntry]
+  },
+
+  {
+    key: 'howco-prev-accepted',
+    registrationType: DIRECT_PRODUCER,
+    organisationId: orgs.howco.id,
+    organisationName: orgs.howco.name,
+    organisationReferenceNumber: orgs.howco.reference,
+    companiesHouseNumber: FIXTURE_DEFAULT_COMPANIES_HOUSE_NUMBER,
+    submissionStatus: null,
+    declarationId: MOCK_DECL_HOWCO_PREV_ACCEPTED_ID,
+    declarationStatus: MOCK_STATUS_ACCEPTED,
+    created: MOCK_CURRENT_YEAR_ACCEPTED_TIMESTAMP,
+    updated: MOCK_CURRENT_YEAR_ACCEPTED_TIMESTAMP,
+    dateSubmitted: '2026-02-13',
+    obligations: mockObligationsAllMet,
+    obligationStatus: FIXTURE_OBLIGATION_STATUS_MET,
+    isRegulation43Compliant: FIXTURE_REG_43_COMPLIANT,
+    submitterName: 'Test Submitter A',
+    audit: [acceptedAudit(MOCK_CURRENT_YEAR_ACCEPTED_TIMESTAMP)]
+  },
+  {
+    key: 'howco-prev-cancelled',
+    registrationType: DIRECT_PRODUCER,
+    organisationId: orgs.howco.id,
+    organisationName: orgs.howco.name,
+    organisationReferenceNumber: orgs.howco.reference,
+    companiesHouseNumber: FIXTURE_DEFAULT_COMPANIES_HOUSE_NUMBER,
+    submissionStatus: null,
+    declarationId: MOCK_DECL_HOWCO_PREV_CANCELLED_ID,
+    declarationStatus: MOCK_STATUS_CANCELLED,
+    created: MOCK_CURRENT_YEAR_CANCELLED_TIMESTAMP,
+    updated: MOCK_CURRENT_YEAR_CANCELLED_TIMESTAMP,
+    dateSubmitted: '2026-05-22',
+    obligations: mockObligationsAllMet,
+    obligationStatus: FIXTURE_OBLIGATION_STATUS_MET,
+    isRegulation43Compliant: FIXTURE_REG_43_COMPLIANT,
+    submitterName: 'Test Submitter A',
+    audit: [
+      cancelledAudit(
+        MOCK_CURRENT_YEAR_CANCELLED_TIMESTAMP,
+        'Producer requested to cancel'
+      )
+    ]
+  },
+  {
+    key: 'cs-prev-accepted',
+    registrationType: COMPLIANCE_SCHEME,
+    organisationId: orgs.ecopack.id,
+    organisationName: null,
+    complianceSchemeName: generatedSchemeName(orgs.ecopack),
+    schemeOperatorName: orgs.ecopack.operatorName,
+    organisationReferenceNumber: orgs.ecopack.reference,
+    companiesHouseNumber: orgs.ecopack.companiesHouseNumber,
+    submissionStatus: null,
+    declarationId: MOCK_DECL_CS_PREV_ACCEPTED_ID,
+    declarationStatus: MOCK_STATUS_ACCEPTED,
+    created: MOCK_CS_CURRENT_YEAR_ACCEPTED_TIMESTAMP,
+    updated: MOCK_CS_CURRENT_YEAR_ACCEPTED_TIMESTAMP,
+    dateSubmitted: '2026-03-04',
+    obligations: mockObligationsAllMet,
+    obligationStatus: FIXTURE_OBLIGATION_STATUS_MET,
+    isRegulation43Compliant: FIXTURE_REG_43_NOT_COMPLIANT,
+    submitterName: 'Test Submitter B',
+    audit: [
+      acceptedAudit(MOCK_CS_CURRENT_YEAR_ACCEPTED_TIMESTAMP, mockRegulator2)
+    ]
+  },
+  {
+    key: 'cs-prev-cancelled',
+    registrationType: COMPLIANCE_SCHEME,
+    organisationId: orgs.ecopack.id,
+    organisationName: null,
+    complianceSchemeName: generatedSchemeName(orgs.ecopack),
+    schemeOperatorName: orgs.ecopack.operatorName,
+    organisationReferenceNumber: orgs.ecopack.reference,
+    companiesHouseNumber: orgs.ecopack.companiesHouseNumber,
+    submissionStatus: null,
+    declarationId: MOCK_DECL_CS_PREV_CANCELLED_ID,
+    declarationStatus: MOCK_STATUS_CANCELLED,
+    created: MOCK_CS_CURRENT_YEAR_CANCELLED_TIMESTAMP,
+    updated: MOCK_CS_CURRENT_YEAR_CANCELLED_TIMESTAMP,
+    dateSubmitted: '2026-05-12',
+    obligations: mockObligationsAllMet,
+    obligationStatus: FIXTURE_OBLIGATION_STATUS_MET,
+    isRegulation43Compliant: FIXTURE_REG_43_NOT_COMPLIANT,
+    submitterName: 'Test Submitter B',
+    audit: [
+      cancelledAudit(
+        MOCK_CS_CURRENT_YEAR_CANCELLED_TIMESTAMP,
+        'Tonnage discrepancy identified',
+        mockRegulator2
+      )
+    ]
+  },
+  {
+    key: 'accepted-only',
+    registrationType: DIRECT_PRODUCER,
+    organisationId: orgs.hill.id,
+    organisationName: orgs.hill.name,
+    organisationReferenceNumber: orgs.hill.reference,
+    companiesHouseNumber: FIXTURE_DEFAULT_COMPANIES_HOUSE_NUMBER,
+    submissionStatus: null,
+    declarationId: 'decl-accepted-only',
+    declarationStatus: MOCK_STATUS_ACCEPTED,
+    created: MOCK_ACCEPTED_ONLY_TIMESTAMP,
+    updated: MOCK_ACCEPTED_ONLY_TIMESTAMP,
+    dateSubmitted: '2026-04-15',
+    obligations: mockObligationsAllMet,
+    obligationStatus: FIXTURE_OBLIGATION_STATUS_MET,
+    isRegulation43Compliant: FIXTURE_REG_43_COMPLIANT,
+    submitterName: 'Test Submitter D',
+    audit: [acceptedAudit(MOCK_ACCEPTED_ONLY_TIMESTAMP)]
+  },
+  {
+    key: 'cancelled-only',
+    registrationType: DIRECT_PRODUCER,
+    organisationId: orgs.riverdale.id,
+    organisationName: orgs.riverdale.name,
+    organisationReferenceNumber: orgs.riverdale.reference,
+    companiesHouseNumber: FIXTURE_DEFAULT_COMPANIES_HOUSE_NUMBER,
+    submissionStatus: null,
+    declarationId: 'decl-cancelled-only',
+    declarationStatus: MOCK_STATUS_CANCELLED,
+    created: MOCK_CANCELLED_ONLY_TIMESTAMP,
+    updated: MOCK_CANCELLED_ONLY_TIMESTAMP,
+    dateSubmitted: '2026-04-08',
+    obligations: mockObligationsAllMet,
+    obligationStatus: FIXTURE_OBLIGATION_STATUS_MET,
+    isRegulation43Compliant: FIXTURE_REG_43_COMPLIANT,
+    submitterName: 'Test Submitter C',
+    audit: [
+      cancelledAudit(
+        MOCK_CANCELLED_ONLY_TIMESTAMP,
+        'Information could not be verified'
+      )
+    ]
+  }
+]

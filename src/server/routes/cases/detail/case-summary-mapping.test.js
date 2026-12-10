@@ -1,13 +1,21 @@
 import { describe, expect, test } from 'vitest'
 
+import {
+  CM_CASE_STATE_CANCELLED,
+  CM_CASE_STATE_SUBMITTED,
+  CM_SUBMISSION_STATUS_BY_STATE
+} from '../common/constants.js'
 import { mapCaseDetailSummary, mapTimelineRow } from './case-summary-mapping.js'
+
+const PENDING_SUBMISSION_STATUS =
+  CM_SUBMISSION_STATUS_BY_STATE[CM_CASE_STATE_SUBMITTED]
 
 describe('case-summary-mapping', () => {
   test('maps case summary and marks intake as System', () => {
     const summary = mapCaseDetailSummary(
       {
         id: '01CASE',
-        stateId: 'SUBMITTED',
+        stateId: CM_CASE_STATE_SUBMITTED,
         submittedAt: '2026-11-10T10:30:00.000Z',
         assignedToId: null,
         isTerminal: false,
@@ -28,7 +36,7 @@ describe('case-summary-mapping', () => {
     )
 
     expect(summary.organisationName).toBe('Howco Group plc')
-    expect(summary.submissionStatus).toBe('Pending')
+    expect(summary.submissionStatus).toBe(PENDING_SUBMISSION_STATUS)
     expect(summary.assignee).toBe('Unassigned')
     expect(summary.timeline[0].by).toBe('System')
   })
@@ -36,7 +44,7 @@ describe('case-summary-mapping', () => {
   test('shows terminal decision reason', () => {
     const summary = mapCaseDetailSummary(
       {
-        stateId: 'CANCELLED',
+        stateId: CM_CASE_STATE_CANCELLED,
         submittedAt: '2026-11-10T10:30:00.000Z',
         isTerminal: true,
         decision: { reason: 'Wrong year.' },
