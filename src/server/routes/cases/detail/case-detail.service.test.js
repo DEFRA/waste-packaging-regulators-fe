@@ -13,8 +13,18 @@ vi.mock('../sources/index.js', () => ({
 }))
 
 import { createCaseManagementApiService } from '#services/case-management-api.service.js'
+import {
+  CM_CASE_STATE_ACCEPTED,
+  CM_CASE_STATE_SUBMITTED,
+  CM_SUBMISSION_STATUS_BY_STATE
+} from '../common/constants.js'
 import { getCaseTypeSource } from '../sources/index.js'
 import { getCaseDetailViewModel } from './case-detail.service.js'
+
+const PENDING_SUBMISSION_STATUS =
+  CM_SUBMISSION_STATUS_BY_STATE[CM_CASE_STATE_SUBMITTED]
+const ACCEPTED_SUBMISSION_STATUS =
+  CM_SUBMISSION_STATUS_BY_STATE[CM_CASE_STATE_ACCEPTED]
 
 describe('getCaseDetailViewModel', () => {
   const sessionUser = { nationId: 1 }
@@ -66,6 +76,8 @@ describe('getCaseDetailViewModel', () => {
       getCase: vi.fn().mockResolvedValue({
         id: 'case-1',
         caseType: 'CSoC',
+        stateId: CM_CASE_STATE_SUBMITTED,
+        isTerminal: false,
         assignedToId: null,
         assignedToName: null,
         displayData: {
@@ -99,12 +111,51 @@ describe('getCaseDetailViewModel', () => {
     expect(vm.backlink).toContain('/cases?')
     expect(vm.backlink).toContain('type=direct-producers')
     expect(vm.showAssignee).toBe(true)
+    expect(vm.caseSubmissionStatusTag).toBe(PENDING_SUBMISSION_STATUS)
     expect(vm.assignee).toBe('Unassigned')
     expect(vm.assigneeIsUnassigned).toBe(true)
     expect(vm.pageTitle).toBe('Howco Group plc')
     expect(vm.submissionPartial).toBe(
       'cases/detail/partials/csoc-submission-detail.njk'
     )
+  })
+
+  test('hides assignee and passes CM status tag for terminal accepted case', async () => {
+    createCaseManagementApiService.mockReturnValue({
+      getCase: vi.fn().mockResolvedValue({
+        id: 'case-accepted',
+        caseType: 'CSoC',
+        stateId: CM_CASE_STATE_ACCEPTED,
+        isTerminal: true,
+        assignedToId: 'caseworker-1',
+        assignedToName: 'Case Worker One',
+        displayData: {},
+        timeline: []
+      })
+    })
+    getCaseTypeSource.mockReturnValue({
+      submissionPartial: 'cases/detail/partials/csoc-submission-detail.njk',
+      fetchSubmission: vi.fn().mockResolvedValue({
+        submissionUnavailable: false,
+        submission: {
+          companyName: 'EcoPack Scheme',
+          submissionI18n: { t: (key) => key },
+          previousYears: []
+        }
+      })
+    })
+
+    const vm = await getCaseDetailViewModel({
+      caseType: 'CSoC',
+      caseId: 'case-accepted',
+      sessionUser,
+      traceId: 'trace',
+      locale: 'en',
+      routePrefix: ''
+    })
+
+    expect(vm.caseSubmissionStatusTag).toBe(ACCEPTED_SUBMISSION_STATUS)
+    expect(vm.showAssignee).toBe(false)
   })
 
   test('returns shell when submission is unavailable', async () => {

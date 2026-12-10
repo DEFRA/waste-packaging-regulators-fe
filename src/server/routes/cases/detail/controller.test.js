@@ -5,6 +5,20 @@ import { caseManagementRecords } from '#mocks/case-management/fixtures.js'
 import { getMockServer } from '#mocks/server.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
+import { CANCELLED_STATUS } from '#server/routes/certificatesOfCompliance/common/constants.js'
+import { loadDetailPage } from '#server/routes/certificatesOfCompliance/detail/detail.page-object.js'
+import {
+  CASE_DETAIL_HTML_UNASSIGNED_ASSIGNEE,
+  CASE_DETAIL_SUMMARY_ASSIGNED_TO_LABEL,
+  CM_CASE_STATE_ACCEPTED,
+  CM_CASE_STATE_SUBMITTED,
+  CM_SUBMISSION_STATUS_BY_STATE
+} from '../common/constants.js'
+
+const PENDING_SUBMISSION_STATUS =
+  CM_SUBMISSION_STATUS_BY_STATE[CM_CASE_STATE_SUBMITTED]
+const ACCEPTED_SUBMISSION_STATUS =
+  CM_SUBMISSION_STATUS_BY_STATE[CM_CASE_STATE_ACCEPTED]
 
 vi.mock(
   '#server/common/helpers/regulator-case-management-nation.js',
@@ -42,16 +56,50 @@ describe('#casesDetail', () => {
     expect(response.statusCode).toBe(404)
   })
 
-  it('renders submission details for a CSoC case', async () => {
+  it('renders submission details for a CSoC case (scenarios 1–2)', async () => {
     const response = await app.get('/cases/CSoC/01JBR0UNASSIGNEDDP01')
     expect(response.statusCode).toBe(200)
-    expect(response.payload).toContain('Howco Group plc')
+    const page = loadDetailPage(response.payload)
+    expect(page.heading).toBe('Howco Group plc')
     expect(response.payload).toContain('data-testid="wrc-heading"')
-    expect(response.payload).toContain('Assigned to')
-    expect(response.payload).toContain('govuk-hint">Unassigned')
+    expect(page.summaryRows.submissionStatus.tag?.text).toBe(
+      PENDING_SUBMISSION_STATUS
+    )
+    expect(page.summaryRows.submissionStatus.tag?.colour).toBe('blue')
+    expect(response.payload).toContain(CASE_DETAIL_SUMMARY_ASSIGNED_TO_LABEL)
+    expect(response.payload).toContain(CASE_DETAIL_HTML_UNASSIGNED_ASSIGNEE)
     expect(response.payload).toContain('data-testid="obligations-table"')
     expect(response.payload).not.toContain('Case summary')
     expect(response.payload).not.toContain('Case history')
+  })
+
+  it('renders pending unassigned compliance scheme with CM submission status and assignee', async () => {
+    const response = await app.get('/cases/CSoC/01JBR0UNASSIGNEDSCHEME01')
+    expect(response.statusCode).toBe(200)
+    const page = loadDetailPage(response.payload)
+    expect(page.heading).toBe('GreenCircle Group')
+    expect(page.summaryRows.submissionStatus.tag?.text).toBe(
+      PENDING_SUBMISSION_STATUS
+    )
+    expect(page.summaryRows.submissionStatus.tag?.colour).toBe('blue')
+    expect(response.payload).toContain(CASE_DETAIL_SUMMARY_ASSIGNED_TO_LABEL)
+    expect(response.payload).toContain(CASE_DETAIL_HTML_UNASSIGNED_ASSIGNEE)
+    expect(response.payload).toContain('data-testid="regulation-43"')
+  })
+
+  it('shows colleague name when pending case is assigned (scenario 3)', async () => {
+    const response = await app.get('/cases/CSoC/01JBR0ASSIGNEDDP02')
+    expect(response.statusCode).toBe(200)
+    expect(response.payload).toContain('Jason Smith')
+    expect(response.payload).toContain(CASE_DETAIL_SUMMARY_ASSIGNED_TO_LABEL)
+    expect(response.payload).not.toContain('govuk-hint">Jason Smith')
+  })
+
+  it('shows signed-in regulator name when case assigned to me (scenario 4)', async () => {
+    const response = await app.get('/cases/CSoC/01JBR0MYDP01')
+    expect(response.statusCode).toBe(200)
+    expect(response.payload).toContain('James Walker')
+    expect(response.payload).toContain(CASE_DETAIL_SUMMARY_ASSIGNED_TO_LABEL)
   })
 
   it('returns not found for an unknown case id', async () => {
@@ -69,10 +117,32 @@ describe('#casesDetail', () => {
     expect(response.statusCode).toBe(404)
   })
 
-  it('renders a cancelled CSoC case when declaration data is available', async () => {
+  it('renders accepted compliance scheme case without assignee (scenario 5)', async () => {
+    const response = await app.get('/cases/CSoC/01JBR0ACCEPTEDSCHEME01')
+    expect(response.statusCode).toBe(200)
+    const page = loadDetailPage(response.payload)
+    expect(page.summaryRows.submissionStatus.tag?.text).toBe(
+      ACCEPTED_SUBMISSION_STATUS
+    )
+    expect(page.accepted.present).toBe(true)
+    expect(page.accepted.acceptedBy).toBe('Case Worker One')
+    expect(response.payload).not.toContain(
+      CASE_DETAIL_SUMMARY_ASSIGNED_TO_LABEL
+    )
+  })
+
+  it('renders cancelled direct producer case without assignee (scenario 6)', async () => {
     const response = await app.get('/cases/CSoC/01JBR0CANCELLEDDP01')
     expect(response.statusCode).toBe(200)
-    expect(response.payload).toContain('Howco Group plc')
+    const page = loadDetailPage(response.payload)
+    expect(page.heading).toBe('Ashfield Distribution Ltd')
+    expect(page.summaryRows.submissionStatus.tag?.text).toBe(CANCELLED_STATUS)
+    expect(page.cancellation.present).toBe(true)
+    expect(page.cancellation.cancelledBy).toBe('James Walker')
+    expect(page.cancellation.reason).toBe('Submitted after the deadline.')
+    expect(response.payload).not.toContain(
+      CASE_DETAIL_SUMMARY_ASSIGNED_TO_LABEL
+    )
   })
 
   it('renders Welsh copy with lang=cy', async () => {

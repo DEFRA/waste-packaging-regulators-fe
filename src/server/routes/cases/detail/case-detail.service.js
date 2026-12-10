@@ -5,6 +5,7 @@ import { createCaseManagementApiService } from '#services/case-management-api.se
 import { statusCodes } from '#server/common/constants/status-codes.js'
 import { localeUrl } from '#server/common/helpers/i18n/locale-url.js'
 import { pageI18n } from '#server/common/helpers/i18n/translate.js'
+import { isPendingCmCase } from '../common/constants.js'
 import { getCaseTypeSource } from '../sources/index.js'
 import { mapCaseDetailSummary } from './case-summary-mapping.js'
 
@@ -72,7 +73,8 @@ function mergeSubmissionViewModel(base, submission, caseRecord, summary) {
     heading: submissionFields.companyName || base.heading,
     backlink: base.backlink,
     backlinkText: base.backlinkText,
-    showAssignee: true,
+    caseSubmissionStatusTag: summary.submissionStatus,
+    showAssignee: isPendingCmCase(caseRecord),
     assignee: summary.assignee,
     assigneeIsUnassigned: !caseRecord.assignedToName && !caseRecord.assignedToId
   }

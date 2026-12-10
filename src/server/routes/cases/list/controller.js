@@ -22,6 +22,7 @@ import {
   VALID_ORGANISATION_TYPES
 } from '#server/routes/certificatesOfCompliance/common/constants.js'
 import { formatDate } from '#server/routes/certificatesOfCompliance/common/dates.js'
+import { CM_SUBMISSION_STATUS_BY_STATE } from '../common/constants.js'
 import {
   assignCsocCasesToMe,
   fetchCasesListData
@@ -34,14 +35,6 @@ const CASES_ASSIGN_ERROR_SESSION_KEY = 'cases-assign-error'
 const MAX_CASE_PAGE = 1000
 const MAX_CASE_ID_LENGTH = 128
 const MAX_BULK_ASSIGN_COUNT = 100
-
-// Case Management CSoC states, shown with the certificate statuses the
-// submission-status tag already renders.
-const SUBMISSION_STATUS_BY_STATE = {
-  SUBMITTED: 'Pending',
-  ACCEPTED: 'Accepted',
-  CANCELLED: 'Cancelled'
-}
 
 const parsePageNumber = (raw) => {
   const page = Number.parseInt(raw, 10)
@@ -232,7 +225,7 @@ async function renderCasesListView(
         ...item,
         dateSubmitted: formatDate(item.dateSubmitted, locale),
         submissionStatus:
-          SUBMISSION_STATUS_BY_STATE[item.submissionStatus] ??
+          CM_SUBMISSION_STATUS_BY_STATE[item.submissionStatus] ??
           item.submissionStatus
       }))
     })
