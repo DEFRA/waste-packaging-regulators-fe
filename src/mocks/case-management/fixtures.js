@@ -1,5 +1,26 @@
 import { MOCK_DECL_HOWCO_ID, orgs } from '#mocks/identities.js'
 import {
+  ASHFIELD_ORGANISATION_REFERENCE,
+  ASSIGNED_SUBMITTED_HOURS_AGO,
+  BEACON_ORGANISATION_REFERENCE,
+  CM_CASE_STATE_ACCEPTED,
+  CM_CASE_STATE_CANCELLED,
+  DECLARATION_ID_DP_CANCELLED,
+  DECLARATION_ID_ECOPACK_ACCEPTED,
+  MOCK_CASE_WORKER_ONE_ID,
+  MOCK_CASE_WORKER_ONE_NAME,
+  MOCK_CASE_WORKER_TWO_ID,
+  MOCK_JASON_SMITH_NAME,
+  MY_ASSIGNED_SUBMITTED_HOURS_AGO,
+  NATION_FIXTURE_HOURS_AGO,
+  PRODUCER_TYPE_COMPLIANCE_SCHEME,
+  PRODUCER_TYPE_DIRECT,
+  UNASSIGNED_COMPLIANCE_SCHEME_BULK_COUNT,
+  UNASSIGNED_COMPLIANCE_SCHEME_BULK_START,
+  UNASSIGNED_DIRECT_PRODUCER_BULK_COUNT,
+  UNASSIGNED_DIRECT_PRODUCER_BULK_START
+} from './fixture-constants.js'
+import {
   DEFAULT_ASSIGNED_AT,
   assignedTimelineEntry,
   buildCsocCase,
@@ -24,8 +45,8 @@ const unassignedDirectProducerOrgs = [
   { org: orgs.pinnacle, sourceSystemId: 'decl-pinnacle-unassigned' },
   {
     org: orgs.ashfield,
-    orgReference: '440921',
-    sourceSystemId: 'decl-dp-cancelled'
+    orgReference: ASHFIELD_ORGANISATION_REFERENCE,
+    sourceSystemId: DECLARATION_ID_DP_CANCELLED
   }
 ]
 
@@ -44,7 +65,7 @@ const unassignedComplianceSchemeOrgs = [
   { org: orgs.southgate, sourceSystemId: 'decl-southgate-unassigned' },
   {
     org: orgs.beacon,
-    orgReference: '221105',
+    orgReference: BEACON_ORGANISATION_REFERENCE,
     sourceSystemId: 'decl-cs-cancelled'
   }
 ]
@@ -52,50 +73,50 @@ const unassignedComplianceSchemeOrgs = [
 const myAssignedCaseSpecs = [
   {
     id: '01JBR0MYDP01',
-    producerType: 'DIRECT_PRODUCER',
+    producerType: PRODUCER_TYPE_DIRECT,
     org: orgs.greenfield,
     sourceSystemId: 'decl-204872',
-    submittedAt: isoHoursBefore(2),
+    submittedAt: isoHoursBefore(MY_ASSIGNED_SUBMITTED_HOURS_AGO.dp01),
     assignedAt: '2026-11-11T09:00:00.000Z'
   },
   {
     id: '01JBR0MYDP02',
-    producerType: 'DIRECT_PRODUCER',
+    producerType: PRODUCER_TYPE_DIRECT,
     org: orgs.acme,
     sourceSystemId: 'decl-309145',
-    submittedAt: isoHoursBefore(4),
+    submittedAt: isoHoursBefore(MY_ASSIGNED_SUBMITTED_HOURS_AGO.dp02),
     assignedAt: '2026-11-11T11:30:00.000Z'
   },
   {
     id: '01JBR0MYDP03',
-    producerType: 'DIRECT_PRODUCER',
+    producerType: PRODUCER_TYPE_DIRECT,
     org: orgs.bluesky,
     sourceSystemId: 'decl-412067',
-    submittedAt: isoHoursBefore(6),
+    submittedAt: isoHoursBefore(MY_ASSIGNED_SUBMITTED_HOURS_AGO.dp03),
     assignedAt: '2026-11-12T08:45:00.000Z'
   },
   {
     id: '01JBR0MYSCHEME01',
-    producerType: 'COMPLIANCE_SCHEME',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
     org: orgs.ecopack,
     sourceSystemId: 'decl-cs-001',
-    submittedAt: isoHoursBefore(3),
+    submittedAt: isoHoursBefore(MY_ASSIGNED_SUBMITTED_HOURS_AGO.scheme01),
     assignedAt: '2026-11-11T10:15:00.000Z'
   },
   {
     id: '01JBR0MYSCHEME02',
-    producerType: 'COMPLIANCE_SCHEME',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
     org: orgs.kestrel,
     sourceSystemId: 'decl-cs-003',
-    submittedAt: isoHoursBefore(5),
+    submittedAt: isoHoursBefore(MY_ASSIGNED_SUBMITTED_HOURS_AGO.scheme02),
     assignedAt: '2026-11-11T14:20:00.000Z'
   },
   {
     id: '01JBR0MYSCHEME03',
-    producerType: 'COMPLIANCE_SCHEME',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
     org: orgs.larchwood,
     sourceSystemId: 'decl-cs-004',
-    submittedAt: isoHoursBefore(7),
+    submittedAt: isoHoursBefore(MY_ASSIGNED_SUBMITTED_HOURS_AGO.scheme03),
     assignedAt: '2026-11-12T09:30:00.000Z'
   }
 ]
@@ -104,59 +125,59 @@ const nationCaseSpecs = [
   {
     id: '01JBR0WALESSCHEME01',
     nation: 'WALES',
-    producerType: 'COMPLIANCE_SCHEME',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
     orgId: orgs.cymruScheme.id,
     orgName: orgs.cymruScheme.name,
     orgReference: orgs.cymruScheme.reference,
     sourceSystemId: 'decl-cymru-scheme-01',
-    submittedAt: isoHoursBefore(3)
+    submittedAt: isoHoursBefore(NATION_FIXTURE_HOURS_AGO.walesScheme)
   },
   {
     id: '01JBR0SCOTLANDDP01',
     nation: 'SCOTLAND',
-    producerType: 'DIRECT_PRODUCER',
+    producerType: PRODUCER_TYPE_DIRECT,
     orgId: orgs.highlandPack.id,
     orgName: orgs.highlandPack.name,
     orgReference: orgs.highlandPack.reference,
     sourceSystemId: 'decl-502691',
-    submittedAt: isoHoursBefore(2)
+    submittedAt: isoHoursBefore(NATION_FIXTURE_HOURS_AGO.scotlandDp)
   },
   {
     id: '01JBR0SCOTLANDSCHEME01',
     nation: 'SCOTLAND',
-    producerType: 'COMPLIANCE_SCHEME',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
     orgId: orgs.caledoniaScheme.id,
     orgName: orgs.caledoniaScheme.name,
     orgReference: orgs.caledoniaScheme.reference,
     sourceSystemId: 'decl-caledonia-scheme-01',
-    submittedAt: isoHoursBefore(4)
+    submittedAt: isoHoursBefore(NATION_FIXTURE_HOURS_AGO.scotlandScheme)
   },
   {
     id: '01JBR0NIRELANDDP01',
     nation: 'N_IRELAND',
-    producerType: 'DIRECT_PRODUCER',
+    producerType: PRODUCER_TYPE_DIRECT,
     orgId: orgs.belfastPack.id,
     orgName: orgs.belfastPack.name,
     orgReference: orgs.belfastPack.reference,
     sourceSystemId: 'decl-603714',
-    submittedAt: isoHoursBefore(2)
+    submittedAt: isoHoursBefore(NATION_FIXTURE_HOURS_AGO.ulsterDp)
   },
   {
     id: '01JBR0NIRELANDSCHEME01',
     nation: 'N_IRELAND',
-    producerType: 'COMPLIANCE_SCHEME',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
     orgId: orgs.ulsterScheme.id,
     orgName: orgs.ulsterScheme.name,
     orgReference: orgs.ulsterScheme.reference,
     sourceSystemId: 'decl-ulster-scheme-01',
-    submittedAt: isoHoursBefore(4)
+    submittedAt: isoHoursBefore(NATION_FIXTURE_HOURS_AGO.ulsterScheme)
   }
 ]
 
 export const caseManagementRecords = [
   buildCsocCase({
     id: '01JBR0UNASSIGNEDDP01',
-    producerType: 'DIRECT_PRODUCER',
+    producerType: PRODUCER_TYPE_DIRECT,
     orgId: orgs.howco.id,
     orgName: orgs.howco.name,
     orgReference: orgs.howco.reference,
@@ -165,7 +186,7 @@ export const caseManagementRecords = [
   }),
   buildCsocCase({
     id: '01JBR0UNASSIGNEDDP02',
-    producerType: 'DIRECT_PRODUCER',
+    producerType: PRODUCER_TYPE_DIRECT,
     orgId: orgs.sterling.id,
     orgName: orgs.sterling.name,
     orgReference: orgs.sterling.reference,
@@ -174,17 +195,17 @@ export const caseManagementRecords = [
   }),
   buildCsocCase({
     id: '01JBR0UNASSIGNEDSCHEME01',
-    producerType: 'COMPLIANCE_SCHEME',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
     orgId: orgs.greencircle.id,
     orgName: orgs.greencircle.name,
     orgReference: orgs.greencircle.reference,
-    sourceSystemId: 'decl-greencircle-unassigned',
+    sourceSystemId: 'decl-cs-002',
     timeline: howcoTimeline
   }),
   buildCsocCase({
     id: '01JBR0WALESDP01',
     nation: 'WALES',
-    producerType: 'DIRECT_PRODUCER',
+    producerType: PRODUCER_TYPE_DIRECT,
     orgId: orgs.cwmniPacio.id,
     orgName: orgs.cwmniPacio.name,
     orgReference: orgs.cwmniPacio.reference,
@@ -193,19 +214,19 @@ export const caseManagementRecords = [
   }),
   buildCsocCase({
     id: '01JBR0ASSIGNEDDP01',
-    producerType: 'DIRECT_PRODUCER',
+    producerType: PRODUCER_TYPE_DIRECT,
     orgId: orgs.pinnacle.id,
     orgName: orgs.pinnacle.name,
     orgReference: orgs.pinnacle.reference,
     sourceSystemId: 'decl-pinnacle-assigned',
-    assignedToId: 'caseworker-1',
-    assignedToName: 'Case Worker One',
-    assignedBy: 'caseworker-1',
+    assignedToId: MOCK_CASE_WORKER_ONE_ID,
+    assignedToName: MOCK_CASE_WORKER_ONE_NAME,
+    assignedBy: MOCK_CASE_WORKER_ONE_ID,
     timeline: [
       assignedTimelineEntry({
         id: '01JBR0ASSIGNEDDP01-TL02',
-        assigneeId: 'caseworker-1',
-        assigneeName: 'Case Worker One'
+        assigneeId: MOCK_CASE_WORKER_ONE_ID,
+        assigneeName: MOCK_CASE_WORKER_ONE_NAME
       }),
       ...howcoTimeline
     ]
@@ -213,16 +234,16 @@ export const caseManagementRecords = [
   {
     id: '01JBR0CANCELLEDDP01',
     caseType: 'CSoC',
-    stateId: 'CANCELLED',
+    stateId: CM_CASE_STATE_CANCELLED,
     isTerminal: true,
     submittedAt: '2026-11-10T10:30:00.000Z',
     lastModifiedAt: '2026-12-01T14:00:00.000Z',
     nation: 'ENGLAND',
-    orgId: orgs.howco.id,
-    sourceSystemId: MOCK_DECL_HOWCO_ID,
-    producerType: 'DIRECT_PRODUCER',
-    assignedToId: 'caseworker-1',
-    assignedToName: 'Case Worker One',
+    orgId: orgs.ashfield.id,
+    sourceSystemId: DECLARATION_ID_DP_CANCELLED,
+    producerType: PRODUCER_TYPE_DIRECT,
+    assignedToId: MOCK_CASE_WORKER_ONE_ID,
+    assignedToName: MOCK_CASE_WORKER_ONE_NAME,
     decision: { reason: 'Submitted against the wrong obligation year.' },
     timeline: [
       {
@@ -232,97 +253,96 @@ export const caseManagementRecords = [
         details: {
           actionId: 'cancel',
           fromStateId: 'SUBMITTED',
-          toStateId: 'CANCELLED',
+          toStateId: CM_CASE_STATE_CANCELLED,
           reason: 'Submitted against the wrong obligation year.'
         },
         performedAt: '2026-12-01T14:00:00.000Z',
         performedById: 'user-regulator-1',
         performedByName: 'Alex Regulator',
-        stateId: 'CANCELLED'
+        stateId: CM_CASE_STATE_CANCELLED
       },
       ...howcoTimeline
     ],
     displayData: {
-      organisationName: { value: orgs.howco.name, type: 'string' },
-      organisationId: { value: orgs.howco.reference, type: 'string' }
+      organisationName: { value: orgs.ashfield.name, type: 'string' },
+      organisationId: {
+        value: ASHFIELD_ORGANISATION_REFERENCE,
+        type: 'string'
+      }
     }
   },
 
-  // Additional unassigned DIRECT_PRODUCER & COMPLIANCE_SCHEME cases (25 each in ENGLAND)
   ...buildUnassignedOrgCases({
     entries: unassignedDirectProducerOrgs,
-    count: 23,
-    producerType: 'DIRECT_PRODUCER',
+    count: UNASSIGNED_DIRECT_PRODUCER_BULK_COUNT,
+    producerType: PRODUCER_TYPE_DIRECT,
     idPrefix: '01JBR0UNASSIGNEDDP',
-    startNumber: 3
+    startNumber: UNASSIGNED_DIRECT_PRODUCER_BULK_START
   }),
   ...buildUnassignedOrgCases({
     entries: unassignedComplianceSchemeOrgs,
-    count: 24,
-    producerType: 'COMPLIANCE_SCHEME',
+    count: UNASSIGNED_COMPLIANCE_SCHEME_BULK_COUNT,
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
     idPrefix: '01JBR0UNASSIGNEDSCHEME',
-    startNumber: 2
+    startNumber: UNASSIGNED_COMPLIANCE_SCHEME_BULK_START
   }),
 
-  // Assigned to signed-in English mock regulator (James Walker)
   ...myAssignedCaseSpecs.map(buildMyAssignedCase),
 
-  // Assigned to another caseworker in ENGLAND
   buildCsocCase({
     id: '01JBR0ASSIGNEDDP02',
-    producerType: 'DIRECT_PRODUCER',
+    producerType: PRODUCER_TYPE_DIRECT,
     orgId: orgs.ashfield.id,
     orgName: orgs.ashfield.name,
-    orgReference: orgs.ashfield.reference ?? '440921',
-    sourceSystemId: 'decl-dp-cancelled',
-    submittedAt: isoHoursBefore(8),
-    assignedToId: 'caseworker-2',
-    assignedToName: 'Jason Smith',
+    orgReference: orgs.ashfield.reference ?? ASHFIELD_ORGANISATION_REFERENCE,
+    sourceSystemId: DECLARATION_ID_DP_CANCELLED,
+    submittedAt: isoHoursBefore(ASSIGNED_SUBMITTED_HOURS_AGO.dp02),
+    assignedToId: MOCK_CASE_WORKER_TWO_ID,
+    assignedToName: MOCK_JASON_SMITH_NAME,
     assignedAt: DEFAULT_ASSIGNED_AT,
-    assignedBy: 'caseworker-2'
+    assignedBy: MOCK_CASE_WORKER_TWO_ID
   }),
   buildCsocCase({
     id: '01JBR0ASSIGNEDSCHEME01',
-    producerType: 'COMPLIANCE_SCHEME',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
     orgId: orgs.nationwide.id,
     orgName: orgs.nationwide.name,
     orgReference: orgs.nationwide.reference,
     sourceSystemId: 'decl-cs-101',
-    submittedAt: isoHoursBefore(5),
-    assignedToId: 'caseworker-1',
-    assignedToName: 'Case Worker One',
+    submittedAt: isoHoursBefore(ASSIGNED_SUBMITTED_HOURS_AGO.scheme01),
+    assignedToId: MOCK_CASE_WORKER_ONE_ID,
+    assignedToName: MOCK_CASE_WORKER_ONE_NAME,
     assignedAt: DEFAULT_ASSIGNED_AT,
-    assignedBy: 'caseworker-1'
+    assignedBy: MOCK_CASE_WORKER_ONE_ID
   }),
   buildCsocCase({
     id: '01JBR0ASSIGNEDSCHEME02',
-    producerType: 'COMPLIANCE_SCHEME',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
     orgId: orgs.riverside.id,
     orgName: orgs.riverside.name,
     orgReference: orgs.riverside.reference,
     sourceSystemId: 'decl-cs-102',
-    submittedAt: isoHoursBefore(9),
-    assignedToId: 'caseworker-2',
-    assignedToName: 'Jason Smith',
+    submittedAt: isoHoursBefore(ASSIGNED_SUBMITTED_HOURS_AGO.scheme02),
+    assignedToId: MOCK_CASE_WORKER_TWO_ID,
+    assignedToName: MOCK_JASON_SMITH_NAME,
     assignedAt: DEFAULT_ASSIGNED_AT,
-    assignedBy: 'caseworker-2'
+    assignedBy: MOCK_CASE_WORKER_TWO_ID
   }),
 
-  // Concluded COMPLIANCE_SCHEME case in ENGLAND
   buildCsocCase({
     id: '01JBR0ACCEPTEDSCHEME01',
-    producerType: 'COMPLIANCE_SCHEME',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
     orgId: orgs.ecopack.id,
     orgName: orgs.ecopack.name,
     orgReference: orgs.ecopack.reference,
-    sourceSystemId: 'decl-ecopack-accepted',
-    stateId: 'ACCEPTED',
+    sourceSystemId: DECLARATION_ID_ECOPACK_ACCEPTED,
+    stateId: CM_CASE_STATE_ACCEPTED,
     isTerminal: true,
     submittedAt: '2026-11-08T09:00:00.000Z',
-    assignedToId: 'caseworker-1',
-    assignedToName: 'Case Worker One',
+    assignedToId: MOCK_CASE_WORKER_ONE_ID,
+    assignedToName: MOCK_CASE_WORKER_ONE_NAME,
     assignedAt: '2026-11-12T15:00:00.000Z',
-    assignedBy: 'caseworker-1',
+    assignedBy: MOCK_CASE_WORKER_ONE_ID,
     timeline: [
       {
         id: '01JBR0ACCEPTEDSCHEME01-TL02',
@@ -331,17 +351,16 @@ export const caseManagementRecords = [
         details: {
           actionId: 'accept',
           fromStateId: 'SUBMITTED',
-          toStateId: 'ACCEPTED'
+          toStateId: CM_CASE_STATE_ACCEPTED
         },
         performedAt: '2026-11-12T15:00:00.000Z',
-        performedById: 'caseworker-1',
-        performedByName: 'Case Worker One',
-        stateId: 'ACCEPTED'
+        performedById: MOCK_CASE_WORKER_ONE_ID,
+        performedByName: MOCK_CASE_WORKER_ONE_NAME,
+        stateId: CM_CASE_STATE_ACCEPTED
       },
       createdTimelineEntry('2026-11-08T09:00:00.000Z')
     ]
   }),
 
-  // Additional nation fixtures (WALES, SCOTLAND, N_IRELAND)
   ...nationCaseSpecs.map(buildCsocCase)
 ]
