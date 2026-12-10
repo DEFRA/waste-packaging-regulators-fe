@@ -319,4 +319,130 @@ describe('caseManagementHandlers', () => {
 
     expect(response.status).toBe(503)
   })
+
+  it('unassigns cases via POST /cases/unassign, reports partial failures and keeps the store stateless', async () => {
+    const unassignRes = await fetch(`${BASE_URL}/cases/unassign`, {
+      method: 'POST',
+      headers: HEADERS,
+      body: JSON.stringify({
+        caseIds: [
+          'case-my-cs-01',
+          'case-assigned-dp-01',
+          'case-unassigned-dp-01',
+          'case-wales-dp-01',
+          'case-cancelled-dp-01',
+          'missing-case-id'
+        ],
+        actorName: mockEnglishRegulatorAuditUser.name
+      })
+    })
+
+    expect(unassignRes.status).toBe(200)
+    const body = await unassignRes.json()
+    expect(body.unassigned.map((c) => c.id)).toEqual([
+      'case-my-cs-01',
+      'case-assigned-dp-01',
+      'case-unassigned-dp-01'
+    ])
+    expect(body.unassigned[0]).toMatchObject({
+      assignedToId: null,
+      assignedToName: null,
+      assignedAt: null,
+      assignedBy: null
+    })
+    expect(body.failed).toEqual([
+      {
+        caseId: 'case-wales-dp-01',
+        reason: 'not_found',
+        message: "No case exists with id 'case-wales-dp-01'."
+      },
+      {
+        caseId: 'case-cancelled-dp-01',
+        reason: 'terminal_state',
+        message: 'This case has concluded and can no longer be unassigned.'
+      },
+      {
+        caseId: 'missing-case-id',
+        reason: 'not_found',
+        message: "No case exists with id 'missing-case-id'."
+      }
+    ])
+
+    const persistedDetail = await fetch(`${BASE_URL}/cases/case-my-cs-01`, {
+      headers: HEADERS
+    })
+    const persistedCase = await persistedDetail.json()
+    expect(persistedCase.assignedToId).toBe(MOCK_AUTH_USER_OIDS.en)
+  })
+
+  it('returns ProblemDetails errors for POST /cases/unassign auth, validation and JSON errors', async () => {
+    const noClientId = await fetch(`${BASE_URL}/cases/unassign`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-cdp-user-id': MOCK_AUTH_USER_OIDS.en,
+        'x-cdp-user-nation': 'ENGLAND'
+      },
+      body: JSON.stringify({ caseIds: ['case-my-cs-01'] })
+    })
+    expect(noClientId.status).toBe(401)
+
+    const noUserId = await fetch(`${BASE_URL}/cases/unassign`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-cdp-client-id': 'frontend',
+        'x-cdp-user-nation': 'ENGLAND'
+      },
+      body: JSON.stringify({ caseIds: ['case-my-cs-01'] })
+    })
+    expect(noUserId.status).toBe(401)
+
+    const noNation = await fetch(`${BASE_URL}/cases/unassign`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-cdp-client-id': 'frontend',
+        'x-cdp-user-id': MOCK_AUTH_USER_OIDS.en
+      },
+      body: JSON.stringify({ caseIds: ['case-my-cs-01'] })
+    })
+    expect(noNation.status).toBe(403)
+
+    const invalidBody = await fetch(`${BASE_URL}/cases/unassign`, {
+      method: 'POST',
+      headers: HEADERS,
+      body: JSON.stringify({ caseIds: [] })
+    })
+    expect(invalidBody.status).toBe(400)
+    expect((await invalidBody.json()).title).toBe('Invalid action')
+
+    const malformedJson = await fetch(`${BASE_URL}/cases/unassign`, {
+      method: 'POST',
+      headers: HEADERS,
+      body: '{ "caseIds": ['
+    })
+    expect(malformedJson.status).toBe(400)
+
+    const arrayBody = await fetch(`${BASE_URL}/cases/unassign`, {
+      method: 'POST',
+      headers: HEADERS,
+      body: '[1, 2, 3]'
+    })
+    expect(arrayBody.status).toBe(400)
+  })
+
+  it('honours MOCK_ERROR_STATUS on POST /cases/unassign via dataHandler', async () => {
+    config.set('mockErrorStatus', 503)
+
+    const response = await fetch(`${BASE_URL}/cases/unassign`, {
+      method: 'POST',
+      headers: HEADERS,
+      body: JSON.stringify({
+        caseIds: ['case-my-cs-01']
+      })
+    })
+
+    expect(response.status).toBe(503)
+  })
 })

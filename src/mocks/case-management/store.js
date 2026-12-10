@@ -3,6 +3,7 @@ const MAX_LIST_PAGE_SIZE = 100
 
 export const MAX_LIST_PAGE = 1000
 export const MAX_BULK_ASSIGN_COUNT = 100
+export const MAX_BULK_UNASSIGN_COUNT = 100
 export const MAX_CASE_ID_LENGTH = 128
 export const MAX_ASSIGNEE_ID_LENGTH = 128
 export const MAX_ACTOR_NAME_LENGTH = 256
@@ -154,7 +155,7 @@ function normaliseOptionalName(value, label) {
   return { ok: true, value: trimmed }
 }
 
-function validateCaseIds(rawCaseIds) {
+function validateCaseIds(rawCaseIds, maxCount = MAX_BULK_ASSIGN_COUNT) {
   if (!Array.isArray(rawCaseIds) || rawCaseIds.length === 0) {
     return {
       ok: false,
@@ -163,12 +164,12 @@ function validateCaseIds(rawCaseIds) {
       detail: "'caseIds' must contain at least one case id."
     }
   }
-  if (rawCaseIds.length > MAX_BULK_ASSIGN_COUNT) {
+  if (rawCaseIds.length > maxCount) {
     return {
       ok: false,
       status: 400,
       title: 'Invalid action',
-      detail: `'caseIds' must contain at most ${MAX_BULK_ASSIGN_COUNT} case ids.`
+      detail: `'caseIds' must contain at most ${maxCount} case ids.`
     }
   }
 
@@ -201,7 +202,7 @@ function validateCaseIds(rawCaseIds) {
   return { ok: true, value: deduplicated }
 }
 
-function validateBulkAssignInput(command, actor) {
+function validateMutatingActor(actor, actorName) {
   const actorUserId =
     typeof actor?.userId === 'string' ? actor.userId.trim() : ''
   if (!actorUserId) {
@@ -226,12 +227,23 @@ function validateBulkAssignInput(command, actor) {
     }
   }
 
-  const actorNameResult = normaliseOptionalName(
-    command?.actorName,
-    'Actor name'
-  )
+  const actorNameResult = normaliseOptionalName(actorName, 'Actor name')
   if (!actorNameResult.ok) {
     return actorNameResult
+  }
+
+  return {
+    ok: true,
+    actorUserId,
+    actorNation,
+    actorName: actorNameResult.value
+  }
+}
+
+function validateBulkAssignInput(command, actor) {
+  const actorValidation = validateMutatingActor(actor, command?.actorName)
+  if (!actorValidation.ok) {
+    return actorValidation
   }
 
   const assigneeNameResult = normaliseOptionalName(
@@ -261,19 +273,49 @@ function validateBulkAssignInput(command, actor) {
     }
   }
 
-  const caseIdsResult = validateCaseIds(command?.caseIds)
+  const caseIdsResult = validateCaseIds(command?.caseIds, MAX_BULK_ASSIGN_COUNT)
   if (!caseIdsResult.ok) {
     return caseIdsResult
   }
 
   return {
     ok: true,
-    actorUserId,
-    actorNation,
+    actorUserId: actorValidation.actorUserId,
+    actorNation: actorValidation.actorNation,
     assigneeId,
     assigneeName: assigneeNameResult.value,
     caseIds: caseIdsResult.value,
     onlyIfUnassigned: Boolean(command?.onlyIfUnassigned)
+  }
+}
+
+function validateBulkUnassignInput(command, actor) {
+  const actorValidation = validateMutatingActor(actor, command?.actorName)
+  if (!actorValidation.ok) {
+    return actorValidation
+  }
+
+  const caseIdsResult = validateCaseIds(
+    command?.caseIds,
+    MAX_BULK_UNASSIGN_COUNT
+  )
+  if (!caseIdsResult.ok) {
+    return caseIdsResult
+  }
+
+  return {
+    ok: true,
+    actorUserId: actorValidation.actorUserId,
+    actorNation: actorValidation.actorNation,
+    caseIds: caseIdsResult.value
+  }
+}
+
+function notFoundFailure(caseId) {
+  return {
+    caseId,
+    reason: 'not_found',
+    message: `No case exists with id '${caseId}'.`
   }
 }
 
@@ -319,11 +361,7 @@ export function createCaseManagementStore(records = []) {
     for (const caseId of caseIds) {
       const found = cases.find((item) => item.id === caseId)
       if (!found || found.nation !== actorNation) {
-        failed.push({
-          caseId,
-          reason: 'not_found',
-          message: `No case exists with id '${caseId}'.`
-        })
+        failed.push(notFoundFailure(caseId))
         continue
       }
 
@@ -371,5 +409,52 @@ export function createCaseManagementStore(records = []) {
     return { ok: true, assigned, failed }
   }
 
-  return { listCases, getCaseById, assignCases }
+  function unassignCases(command, actor = {}) {
+    const validation = validateBulkUnassignInput(command, actor)
+    if (!validation.ok) {
+      return validation
+    }
+
+    const { actorNation, caseIds } = validation
+    const unassigned = []
+    const failed = []
+
+    for (const caseId of caseIds) {
+      const found = cases.find((item) => item.id === caseId)
+      if (!found || found.nation !== actorNation) {
+        failed.push(notFoundFailure(caseId))
+        continue
+      }
+
+      if (found.isTerminal) {
+        failed.push({
+          caseId,
+          reason: 'terminal_state',
+          message: 'This case has concluded and can no longer be unassigned.'
+        })
+        continue
+      }
+
+      if (found.assignedToId == null) {
+        unassigned.push(toListItem(found))
+        continue
+      }
+
+      const nowIso = new Date().toISOString()
+      unassigned.push(
+        toListItem({
+          ...found,
+          assignedToId: null,
+          assignedToName: null,
+          assignedAt: null,
+          assignedBy: null,
+          lastModifiedAt: nowIso
+        })
+      )
+    }
+
+    return { ok: true, unassigned, failed }
+  }
+
+  return { listCases, getCaseById, assignCases, unassignCases }
 }

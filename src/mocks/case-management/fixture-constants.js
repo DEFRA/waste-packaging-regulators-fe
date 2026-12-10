@@ -18,8 +18,13 @@ export const PRODUCER_TYPE_COMPLIANCE_SCHEME = 'COMPLIANCE_SCHEME'
 
 export const UNASSIGNED_DIRECT_PRODUCER_BULK_COUNT = 23
 export const UNASSIGNED_DIRECT_PRODUCER_BULK_START = 3
-export const UNASSIGNED_COMPLIANCE_SCHEME_BULK_COUNT = 24
-export const UNASSIGNED_COMPLIANCE_SCHEME_BULK_START = 2
+export const UNASSIGNED_COMPLIANCE_SCHEME_BULK_COUNT = 23
+export const UNASSIGNED_COMPLIANCE_SCHEME_BULK_START = 3
+
+export const MY_ASSIGNED_DIRECT_PRODUCER_BULK_COUNT = 22
+export const MY_ASSIGNED_DIRECT_PRODUCER_BULK_START = 4
+export const MY_ASSIGNED_COMPLIANCE_SCHEME_BULK_COUNT = 22
+export const MY_ASSIGNED_COMPLIANCE_SCHEME_BULK_START = 4
 
 export const MY_ASSIGNED_SUBMITTED_HOURS_AGO = {
   dp01: 2,
@@ -42,4 +47,13 @@ export const NATION_FIXTURE_HOURS_AGO = {
   scotlandScheme: 4,
   ulsterDp: 2,
   ulsterScheme: 4
+}
+
+export const MY_NATION_FIXTURE_HOURS_AGO = {
+  walesDp: 5,
+  walesScheme: 6,
+  scotlandDp: 5,
+  scotlandScheme: 6,
+  ulsterDp: 5,
+  ulsterScheme: 6
 }

@@ -5,6 +5,7 @@ import {
 
 const BASE_SUBMITTED_AT = Date.parse('2026-11-10T10:30:00.000Z')
 export const DEFAULT_ASSIGNED_AT = '2026-11-12T09:15:00.000Z'
+export const DEFAULT_UNASSIGNED_AT = '2026-11-12T11:30:00.000Z'
 
 export function isoHoursBefore(hoursAgo) {
   return new Date(BASE_SUBMITTED_AT - hoursAgo * 3_600_000).toISOString()
@@ -40,6 +41,29 @@ export function assignedTimelineEntry({
       assigneeName,
       previousAssigneeId: null,
       previousAssigneeName: null
+    },
+    performedAt,
+    performedById: actorId,
+    performedByName: actorName,
+    stateId: 'SUBMITTED'
+  }
+}
+
+export function unassignedTimelineEntry({
+  id,
+  previousAssigneeId,
+  previousAssigneeName,
+  actorId = previousAssigneeId,
+  actorName = previousAssigneeName,
+  performedAt = DEFAULT_UNASSIGNED_AT
+}) {
+  return {
+    id,
+    action: 'unassigned',
+    actionDisplayName: 'Unassigned',
+    details: {
+      previousAssigneeId,
+      previousAssigneeName
     },
     performedAt,
     performedById: actorId,
@@ -148,14 +172,43 @@ export function buildUnassignedOrgCases({
   })
 }
 
-export function buildMyAssignedCase({ org, orgReference, ...spec }) {
+export function buildMyAssignedCase({
+  org,
+  orgReference,
+  assignedToId = MOCK_AUTH_USER_OIDS.en,
+  assignedToName = mockEnglishRegulatorAuditUser.name,
+  assignedBy = assignedToId,
+  ...spec
+}) {
   return buildCsocCase({
     ...spec,
     orgId: org.id,
     orgName: org.name,
     orgReference: org.reference ?? orgReference ?? org.id,
-    assignedToId: MOCK_AUTH_USER_OIDS.en,
-    assignedToName: mockEnglishRegulatorAuditUser.name,
-    assignedBy: MOCK_AUTH_USER_OIDS.en
+    assignedToId,
+    assignedToName,
+    assignedBy
+  })
+}
+
+export function buildMyAssignedOrgCases({
+  entries,
+  count = entries.length,
+  producerType,
+  idPrefix,
+  startNumber
+}) {
+  return Array.from({ length: count }, (_, index) => {
+    const { org, orgReference, sourceSystemId } =
+      entries[index % entries.length]
+    return buildMyAssignedCase({
+      id: `${idPrefix}${String(index + startNumber).padStart(2, '0')}`,
+      producerType,
+      org,
+      orgReference,
+      sourceSystemId,
+      submittedAt: isoHoursBefore(index + startNumber + 4),
+      assignedAt: DEFAULT_ASSIGNED_AT
+    })
   })
 }

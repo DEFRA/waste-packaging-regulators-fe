@@ -1,5 +1,12 @@
 import { MOCK_DECL_HOWCO_ID, orgs } from '#mocks/identities.js'
 import {
+  MOCK_AUTH_USER_OIDS,
+  mockEnglishRegulatorAuditUser,
+  mockNorthernIrelandRegulatorAuditUser,
+  mockScottishRegulatorAuditUser,
+  mockWelshRegulatorAuditUser
+} from '#mocks/mock-auth-users.js'
+import {
   ASHFIELD_ORGANISATION_REFERENCE,
   ASSIGNED_SUBMITTED_HOURS_AGO,
   BEACON_ORGANISATION_REFERENCE,
@@ -11,7 +18,12 @@ import {
   MOCK_CASE_WORKER_ONE_NAME,
   MOCK_CASE_WORKER_TWO_ID,
   MOCK_JASON_SMITH_NAME,
+  MY_ASSIGNED_COMPLIANCE_SCHEME_BULK_COUNT,
+  MY_ASSIGNED_COMPLIANCE_SCHEME_BULK_START,
+  MY_ASSIGNED_DIRECT_PRODUCER_BULK_COUNT,
+  MY_ASSIGNED_DIRECT_PRODUCER_BULK_START,
   MY_ASSIGNED_SUBMITTED_HOURS_AGO,
+  MY_NATION_FIXTURE_HOURS_AGO,
   NATION_FIXTURE_HOURS_AGO,
   PRODUCER_TYPE_COMPLIANCE_SCHEME,
   PRODUCER_TYPE_DIRECT,
@@ -25,10 +37,12 @@ import {
   assignedTimelineEntry,
   buildCsocCase,
   buildMyAssignedCase,
+  buildMyAssignedOrgCases,
   buildUnassignedOrgCases,
   createdTimelineEntry,
   howcoTimeline,
-  isoHoursBefore
+  isoHoursBefore,
+  unassignedTimelineEntry
 } from './fixture-builders.js'
 
 const unassignedDirectProducerOrgs = [
@@ -174,6 +188,81 @@ const nationCaseSpecs = [
   }
 ]
 
+const myNationCaseSpecs = [
+  {
+    id: '01JBR0MYWALESDP01',
+    nation: 'WALES',
+    producerType: PRODUCER_TYPE_DIRECT,
+    org: orgs.cwmniPacio,
+    sourceSystemId: 'decl-cwmni-wales',
+    submittedAt: isoHoursBefore(MY_NATION_FIXTURE_HOURS_AGO.walesDp),
+    assignedAt: DEFAULT_ASSIGNED_AT,
+    assignedToId: MOCK_AUTH_USER_OIDS.cy,
+    assignedToName: mockWelshRegulatorAuditUser.name,
+    assignedBy: MOCK_AUTH_USER_OIDS.cy
+  },
+  {
+    id: '01JBR0MYWALESSCHEME01',
+    nation: 'WALES',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
+    org: orgs.cymruScheme,
+    sourceSystemId: 'decl-cymru-scheme-01',
+    submittedAt: isoHoursBefore(MY_NATION_FIXTURE_HOURS_AGO.walesScheme),
+    assignedAt: DEFAULT_ASSIGNED_AT,
+    assignedToId: MOCK_AUTH_USER_OIDS.cy,
+    assignedToName: mockWelshRegulatorAuditUser.name,
+    assignedBy: MOCK_AUTH_USER_OIDS.cy
+  },
+  {
+    id: '01JBR0MYSCOTLANDDP01',
+    nation: 'SCOTLAND',
+    producerType: PRODUCER_TYPE_DIRECT,
+    org: orgs.highlandPack,
+    sourceSystemId: 'decl-502691',
+    submittedAt: isoHoursBefore(MY_NATION_FIXTURE_HOURS_AGO.scotlandDp),
+    assignedAt: DEFAULT_ASSIGNED_AT,
+    assignedToId: MOCK_AUTH_USER_OIDS.sct,
+    assignedToName: mockScottishRegulatorAuditUser.name,
+    assignedBy: MOCK_AUTH_USER_OIDS.sct
+  },
+  {
+    id: '01JBR0MYSCOTLANDSCHEME01',
+    nation: 'SCOTLAND',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
+    org: orgs.caledoniaScheme,
+    sourceSystemId: 'decl-caledonia-scheme-01',
+    submittedAt: isoHoursBefore(MY_NATION_FIXTURE_HOURS_AGO.scotlandScheme),
+    assignedAt: DEFAULT_ASSIGNED_AT,
+    assignedToId: MOCK_AUTH_USER_OIDS.sct,
+    assignedToName: mockScottishRegulatorAuditUser.name,
+    assignedBy: MOCK_AUTH_USER_OIDS.sct
+  },
+  {
+    id: '01JBR0MYNIRELANDDP01',
+    nation: 'N_IRELAND',
+    producerType: PRODUCER_TYPE_DIRECT,
+    org: orgs.belfastPack,
+    sourceSystemId: 'decl-603714',
+    submittedAt: isoHoursBefore(MY_NATION_FIXTURE_HOURS_AGO.ulsterDp),
+    assignedAt: DEFAULT_ASSIGNED_AT,
+    assignedToId: MOCK_AUTH_USER_OIDS.nir,
+    assignedToName: mockNorthernIrelandRegulatorAuditUser.name,
+    assignedBy: MOCK_AUTH_USER_OIDS.nir
+  },
+  {
+    id: '01JBR0MYNIRELANDSCHEME01',
+    nation: 'N_IRELAND',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
+    org: orgs.ulsterScheme,
+    sourceSystemId: 'decl-ulster-scheme-01',
+    submittedAt: isoHoursBefore(MY_NATION_FIXTURE_HOURS_AGO.ulsterScheme),
+    assignedAt: DEFAULT_ASSIGNED_AT,
+    assignedToId: MOCK_AUTH_USER_OIDS.nir,
+    assignedToName: mockNorthernIrelandRegulatorAuditUser.name,
+    assignedBy: MOCK_AUTH_USER_OIDS.nir
+  }
+]
+
 export const caseManagementRecords = [
   buildCsocCase({
     id: '01JBR0UNASSIGNEDDP01',
@@ -191,7 +280,19 @@ export const caseManagementRecords = [
     orgName: orgs.sterling.name,
     orgReference: orgs.sterling.reference,
     sourceSystemId: 'decl-sterling-unassigned',
-    timeline: howcoTimeline
+    timeline: [
+      unassignedTimelineEntry({
+        id: '01JBR0UNASSIGNEDDP02-TL03',
+        previousAssigneeId: MOCK_AUTH_USER_OIDS.en,
+        previousAssigneeName: mockEnglishRegulatorAuditUser.name
+      }),
+      assignedTimelineEntry({
+        id: '01JBR0UNASSIGNEDDP02-TL02',
+        assigneeId: MOCK_AUTH_USER_OIDS.en,
+        assigneeName: mockEnglishRegulatorAuditUser.name
+      }),
+      ...howcoTimeline
+    ]
   }),
   buildCsocCase({
     id: '01JBR0UNASSIGNEDSCHEME01',
@@ -201,6 +302,27 @@ export const caseManagementRecords = [
     orgReference: orgs.greencircle.reference,
     sourceSystemId: 'decl-cs-002',
     timeline: howcoTimeline
+  }),
+  buildCsocCase({
+    id: '01JBR0UNASSIGNEDSCHEME02',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
+    orgId: orgs.futurepack.id,
+    orgName: orgs.futurepack.name,
+    orgReference: orgs.futurepack.reference,
+    sourceSystemId: 'decl-futurepack-unassigned',
+    timeline: [
+      unassignedTimelineEntry({
+        id: '01JBR0UNASSIGNEDSCHEME02-TL03',
+        previousAssigneeId: MOCK_AUTH_USER_OIDS.en,
+        previousAssigneeName: mockEnglishRegulatorAuditUser.name
+      }),
+      assignedTimelineEntry({
+        id: '01JBR0UNASSIGNEDSCHEME02-TL02',
+        assigneeId: MOCK_AUTH_USER_OIDS.en,
+        assigneeName: mockEnglishRegulatorAuditUser.name
+      }),
+      ...howcoTimeline
+    ]
   }),
   buildCsocCase({
     id: '01JBR0WALESDP01',
@@ -288,6 +410,24 @@ export const caseManagementRecords = [
   }),
 
   ...myAssignedCaseSpecs.map(buildMyAssignedCase),
+  ...buildMyAssignedOrgCases({
+    entries: unassignedDirectProducerOrgs.filter(
+      ({ org }) => org !== orgs.ashfield
+    ),
+    count: MY_ASSIGNED_DIRECT_PRODUCER_BULK_COUNT,
+    producerType: PRODUCER_TYPE_DIRECT,
+    idPrefix: '01JBR0MYDP',
+    startNumber: MY_ASSIGNED_DIRECT_PRODUCER_BULK_START
+  }),
+  ...buildMyAssignedOrgCases({
+    entries: unassignedComplianceSchemeOrgs.filter(
+      ({ org }) => org !== orgs.beacon
+    ),
+    count: MY_ASSIGNED_COMPLIANCE_SCHEME_BULK_COUNT,
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
+    idPrefix: '01JBR0MYSCHEME',
+    startNumber: MY_ASSIGNED_COMPLIANCE_SCHEME_BULK_START
+  }),
 
   buildCsocCase({
     id: '01JBR0ASSIGNEDDP02',
@@ -362,5 +502,6 @@ export const caseManagementRecords = [
     ]
   }),
 
-  ...nationCaseSpecs.map(buildCsocCase)
+  ...nationCaseSpecs.map(buildCsocCase),
+  ...myNationCaseSpecs.map(buildMyAssignedCase)
 ]
