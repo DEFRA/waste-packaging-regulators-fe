@@ -138,7 +138,7 @@ describe('POST /cases/assign-to-me validation and error handling', () => {
     expect(matchingRes.payload).toContain('There is a problem')
   })
 
-  it('preserves lang=cy and falls back to English copy for untranslated assignment strings', async () => {
+  it('preserves lang=cy and renders Welsh copy for assignment strings', async () => {
     const target = makeCaseRecord(1)
     givenCases([target])
     const cookie = await app.signIn()
@@ -159,8 +159,9 @@ describe('POST /cases/assign-to-me validation and error handling', () => {
     )
     expect(errorRes.payload).toContain('Mae problem')
     expect(errorRes.payload).toContain('Gwall: Gweld tystysgrifau')
-    expect(errorRes.payload).toContain('Gwall: </span>Select a submission')
-    expect(errorRes.payload).toContain('Select a submission to assign')
+    expect(errorRes.payload).toContain(
+      'Gwall: </span>Dewiswch gyflwyniad i&#39;w neilltuo'
+    )
 
     const assignPost = await app.post(
       '/cases/assign-to-me?lang=cy',
@@ -176,8 +177,8 @@ describe('POST /cases/assign-to-me validation and error handling', () => {
     expect(assignPost.headers.location).toBe(
       '/cases?type=direct-producers&tab=unassigned&lang=cy'
     )
-    expect(listRes.payload).toContain('Success')
-    expect(listRes.payload).toContain('1 submission assigned to you')
+    expect(listRes.payload).toContain('Llwyddiant')
+    expect(listRes.payload).toContain('1 cyflwyniad wedi&#39;i neilltuo i chi')
   })
 
   it('rejects invalid inputs, missing auth/CSRF, feature flag off, and >100 caseIds before calling the API', async () => {
