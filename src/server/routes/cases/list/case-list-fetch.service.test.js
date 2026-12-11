@@ -9,7 +9,8 @@ import {
   assignCsocCasesToMe,
   fetchCasesListData,
   fetchCsocCases,
-  mapCaseListItemToRow
+  mapCaseListItemToRow,
+  unassignCsocCases
 } from './case-list-fetch.service.js'
 
 describe('mapCaseListItemToRow', () => {
@@ -369,5 +370,44 @@ describe('assignCsocCasesToMe', () => {
     )
 
     expect(result).toEqual({ assigned: [], failed: [] })
+  })
+})
+
+describe('unassignCsocCases', () => {
+  test('calls unassignCases with current regulator name and tracing header', async () => {
+    const unassignCases = vi.fn().mockResolvedValue({
+      unassigned: [{ id: 'case-1' }],
+      failed: []
+    })
+    createCaseManagementApiService.mockReturnValue({ unassignCases })
+
+    const result = await unassignCsocCases(
+      { id: 'user-1', name: 'James Walker', nationId: 1 },
+      'trace-unassign-1',
+      ['case-1']
+    )
+
+    expect(unassignCases).toHaveBeenCalledWith(
+      {
+        caseIds: ['case-1'],
+        actorName: 'James Walker'
+      },
+      'trace-unassign-1'
+    )
+    expect(result).toEqual({ unassigned: [{ id: 'case-1' }], failed: [] })
+  })
+
+  test('defaults missing unassigned and failed arrays to empty', async () => {
+    createCaseManagementApiService.mockReturnValue({
+      unassignCases: vi.fn().mockResolvedValue(null)
+    })
+
+    const result = await unassignCsocCases(
+      { id: 'user-1', name: 'James Walker', nationId: 1 },
+      'trace-unassign-2',
+      ['case-1']
+    )
+
+    expect(result).toEqual({ unassigned: [], failed: [] })
   })
 })

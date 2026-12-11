@@ -1,7 +1,9 @@
 import {
   casesAssignToMeController,
   casesAssignToMeGetController,
-  casesListController
+  casesListController,
+  casesUnassignController,
+  casesUnassignGetController
 } from './controller.js'
 import { SESSION_USER_STRATEGY } from '#server/auth/session-user.js'
 
@@ -32,6 +34,22 @@ export const casesList = {
           options: {
             auth: SESSION_USER_STRATEGY,
             ...casesAssignToMeController
+          }
+        },
+        {
+          method: 'GET',
+          path: '/cases/unassign',
+          options: {
+            auth: SESSION_USER_STRATEGY,
+            ...casesUnassignGetController
+          }
+        },
+        {
+          method: 'POST',
+          path: '/cases/unassign',
+          options: {
+            auth: SESSION_USER_STRATEGY,
+            ...casesUnassignController
           }
         }
       ])

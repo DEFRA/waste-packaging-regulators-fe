@@ -222,6 +222,67 @@ describe('CaseManagementApiService', () => {
       })
     )
   })
+
+  test('unassignCases posts to POST /cases/unassign with payload and tracing header', async () => {
+    const responseBody = { unassigned: [{ id: 'case-1' }], failed: [] }
+    const fetchImpl = vi.fn().mockResolvedValue(mockOkResponse(responseBody))
+    const service = new CaseManagementApiService({
+      baseUrl: 'http://localhost:8085',
+      authMode: 'none',
+      headers: { 'x-cdp-client-id': 'frontend' },
+      fetchImpl
+    })
+
+    const result = await service.unassignCases(
+      {
+        caseIds: ['case-1', 'case-2'],
+        actorName: 'Alex Regulator'
+      },
+      'trace-unassign-1'
+    )
+
+    expect(result).toEqual(responseBody)
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8085/cases/unassign',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          'Content-Type': 'application/json',
+          'x-cdp-client-id': 'frontend',
+          'x-cdp-request-id': 'trace-unassign-1'
+        }),
+        body: JSON.stringify({
+          caseIds: ['case-1', 'case-2'],
+          actorName: 'Alex Regulator'
+        })
+      })
+    )
+  })
+
+  test('unassignCases omits optional actorName when undefined', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(mockOkResponse({ unassigned: [], failed: [] }))
+    const service = new CaseManagementApiService({
+      baseUrl: 'http://localhost:8085',
+      authMode: 'none',
+      fetchImpl
+    })
+
+    await service.unassignCases({
+      caseIds: ['case-1']
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8085/cases/unassign',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          caseIds: ['case-1']
+        })
+      })
+    )
+  })
 })
 
 describe('createCaseManagementApiService', () => {

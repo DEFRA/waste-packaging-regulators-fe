@@ -239,3 +239,19 @@ export async function assignCsocCasesToMe(sessionUser, traceId, caseIds) {
     failed: response?.failed ?? []
   }
 }
+
+export async function unassignCsocCases(sessionUser, traceId, caseIds) {
+  const api = createCaseManagementApiService({ sessionUser })
+  const response = await api.unassignCases(
+    {
+      caseIds,
+      actorName: sessionUser.name
+    },
+    traceId
+  )
+
+  return {
+    unassigned: response?.unassigned ?? [],
+    failed: response?.failed ?? []
+  }
+}
