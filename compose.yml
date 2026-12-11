@@ -38,7 +38,7 @@ services:
 
   ################################################################################
 
-  your-frontend:
+  waste-packaging-regulators-fe:
     build: ./
     ports:
       - '3000:3000'
@@ -55,8 +55,9 @@ services:
     environment:
       PORT: 3000
       NODE_ENV: production
-      MOCK_API: ${MOCK_API:-false}
-      MOCK_AUTH: ${MOCK_AUTH:-false}
+      MOCK_API: ${MOCK_API:-true}
+      MOCK_AUTH: ${MOCK_AUTH:-true}
+      CASE_MANAGEMENT_ENABLED: ${CASE_MANAGEMENT_ENABLED:-false}
       REDIS_HOST: redis
       LOG_FORMAT: pino-pretty
       SESSION_COOKIE_SECURE: false

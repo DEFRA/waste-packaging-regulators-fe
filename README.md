@@ -505,6 +505,12 @@ A local environment with:
 docker compose up --build -d
 ```
 
+The service runs with the [mock API](#mock-api) and mock auth by default, so it needs no backends or Azure AD B2C credentials. To call real backends and sign in through B2C, set `MOCK_API=false` and `MOCK_AUTH=false`, along with the backend base URLs and the B2C settings the app then requires:
+
+```bash
+MOCK_API=false MOCK_AUTH=false docker compose up --build -d
+```
+
 ### Dependabot
 
 We have added an example dependabot configuration file to the repository. You can enable it by renaming
