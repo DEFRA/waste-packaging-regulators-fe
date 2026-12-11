@@ -367,7 +367,10 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to me (0)')
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('aria-current="page">Completed (0)')
-    expect(response.payload).toContain('There are no completed cases.')
+    expect(response.payload).toContain('No completed submissions')
+    expect(response.payload).toContain('Assign to me\n</a>')
+    expect(response.payload).toContain('href="#todo" role="button"')
+    expect(response.payload).not.toContain('action="/cases/assign-to-me"')
   })
 
   it('lists open unassigned compliance scheme cases in the regulator nation only', async () => {
@@ -474,6 +477,106 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to me (0)')
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('aria-current="page">Completed (0)')
-    expect(response.payload).toContain('There are no completed cases.')
+    expect(response.payload).toContain('No completed submissions')
+    expect(response.payload).toContain('Assign to me\n</a>')
+    expect(response.payload).toContain('href="#todo" role="button"')
+    expect(response.payload).not.toContain('action="/cases/assign-to-me"')
+  })
+
+  it('lists completed direct producer cases with decision tags and actioned by', async () => {
+    const completedCaseId = randomUUID()
+    givenCases([
+      makeCaseRecord(1, {
+        id: completedCaseId,
+        stateId: 'CANCELLED',
+        isTerminal: true,
+        submittedAt: '2026-11-10T10:30:00.000Z',
+        assignedToId: 'user-regulator-1',
+        assignedToName: 'Alex Regulator',
+        displayData: {
+          organisationName: {
+            value: 'Cancelled Producer Ltd',
+            type: 'string'
+          }
+        }
+      }),
+      makeCaseRecord(2, {
+        stateId: 'ACCEPTED',
+        isTerminal: true,
+        assignedToName: 'Other Nation Regulator',
+        nation: 'SCOTLAND',
+        displayData: {
+          organisationName: { value: 'Scottish Completed Ltd', type: 'string' }
+        }
+      }),
+      makeCaseRecord(3, {
+        displayData: {
+          organisationName: { value: 'Open Producer Ltd', type: 'string' }
+        }
+      })
+    ])
+
+    const response = await app.get('/cases?type=direct-producers&tab=completed')
+
+    expect(response.payload).toContain('aria-current="page">Completed (1)')
+    expect(response.payload).toContain(
+      'These are completed submissions for the 2026 relevant year.'
+    )
+    expect(response.payload).toContain(
+      '<strong>1</strong>\n        completed submission\n'
+    )
+    expect(response.payload).toContain('Actioned by')
+    expect(response.payload).toContain('Cancelled Producer Ltd')
+    expect(response.payload).toContain('Alex Regulator')
+    expect(response.payload).toContain('govuk-tag--yellow">Cancelled')
+    expect(response.payload).toContain(
+      `href="/cases/CSoC/${completedCaseId}?type=direct-producers&amp;tab=completed"`
+    )
+    expect(response.payload).not.toContain('Scottish Completed Ltd')
+    expect(response.payload).not.toContain('Open Producer Ltd')
+    expect(response.payload).toContain('Assign to me\n</a>')
+    expect(response.payload).not.toContain('action="/cases/assign-to-me"')
+  })
+
+  it('lists completed compliance scheme cases with accepted and cancelled tags', async () => {
+    const acceptedId = randomUUID()
+    const cancelledId = randomUUID()
+    givenCases([
+      makeCaseRecord(1, {
+        id: acceptedId,
+        producerType: 'COMPLIANCE_SCHEME',
+        stateId: 'ACCEPTED',
+        isTerminal: true,
+        assignedToName: 'Jamie Walker',
+        displayData: {
+          organisationName: { value: 'Accepted Scheme Ltd', type: 'string' }
+        }
+      }),
+      makeCaseRecord(2, {
+        id: cancelledId,
+        producerType: 'COMPLIANCE_SCHEME',
+        stateId: 'CANCELLED',
+        isTerminal: true,
+        assignedToName: 'Pat Taylor',
+        displayData: {
+          organisationName: { value: 'Cancelled Scheme Ltd', type: 'string' }
+        }
+      })
+    ])
+
+    const response = await app.get(
+      '/cases?type=compliance-schemes&tab=completed'
+    )
+
+    expect(response.payload).toContain('aria-current="page">Completed (2)')
+    expect(response.payload).toContain(
+      '<strong>2</strong>\n        completed submissions\n'
+    )
+    expect(response.payload).toContain('Accepted Scheme Ltd')
+    expect(response.payload).toContain('Cancelled Scheme Ltd')
+    expect(response.payload).toContain('govuk-tag--green">Accepted')
+    expect(response.payload).toContain('govuk-tag--yellow">Cancelled')
+    expect(response.payload).toContain('Jamie Walker')
+    expect(response.payload).toContain('Pat Taylor')
   })
 })
