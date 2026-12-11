@@ -1,14 +1,14 @@
 # waste-packaging-regulators-fe
 
-[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=DEFRA_waste-packaging-regulators-fe&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=DEFRA_waste-packaging-regulators-fe)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=DEFRA_waste-packaging-regulators-fe&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=DEFRA_waste-packaging-regulators-fe)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=DEFRA_waste-packaging-regulators-fe&metric=coverage)](https://sonarcloud.io/summary/new_code?id=DEFRA_waste-packaging-regulators-fe)
+[CDP portal: waste-packaging-regulators-fe (private)](https://portal.cdp-int.defra.cloud/services/waste-packaging-regulators-fe)
+
+---
 
 The regulator-facing frontend for DEFRA's Extended Producer Responsibility (EPR) for packaging.
 
 Regulators — the Environment Agency, Natural Resources Wales, the Scottish Environment Protection Agency and the Northern Ireland Environment Agency — use it to review, accept and cancel producers' and compliance schemes' certificates of compliance, and to work their case-management caseload.
 
-It is a server-rendered [hapi](https://hapi.dev/) app using GOV.UK Frontend and MOJ Frontend via Nunjucks, hosted on DEFRA's Core Delivery Platform (CDP) — deployments, environments and logs are managed from its [CDP portal page](https://portal.cdp-int.defra.cloud/services/waste-packaging-regulators-fe).
+It is a server-rendered [hapi](https://hapi.dev/) app using GOV.UK Frontend and MOJ Frontend via Nunjucks, hosted on DEFRA's Core Delivery Platform (CDP).
 
 Users do not reach this app directly: it sits behind the [regulators-waste-proxy](https://github.com/DEFRA/regulators-waste-proxy) reverse proxy, which serves it under `/certificates-of-compliance`, strips that prefix and passes it on in `X-Forwarded-Prefix` so the app can build its own URLs (see [`forwarded-prefix.js`](./src/server/common/helpers/proxy/forwarded-prefix.js)).
 
