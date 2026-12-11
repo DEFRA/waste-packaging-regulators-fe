@@ -32,7 +32,8 @@ describe('mapCaseListItemToRow', () => {
       organisationId: '100010',
       dateSubmitted: '2026-11-10T10:30:00.000Z',
       submissionStatus: 'SUBMITTED',
-      producerType: 'DIRECT_PRODUCER'
+      producerType: 'DIRECT_PRODUCER',
+      actionedBy: null
     })
   })
 
@@ -62,7 +63,8 @@ describe('mapCaseListItemToRow', () => {
       organisationId: '100020',
       dateSubmitted: null,
       submissionStatus: null,
-      producerType: null
+      producerType: null,
+      actionedBy: null
     })
   })
 
@@ -163,8 +165,23 @@ describe('fetchCsocCases', () => {
     expect(result.totalCount).toBe(1)
   })
 
-  test('returns an empty page without calling the API for unsupported tabs', async () => {
-    const listCases = vi.fn()
+  test('asks for completed terminal cases without assignee filters', async () => {
+    const listCases = vi.fn().mockResolvedValue({
+      items: [
+        {
+          id: 'done-1',
+          orgId: '100010',
+          stateId: 'CANCELLED',
+          assignedToName: 'Alex Regulator',
+          submittedAt: '2026-01-01T00:00:00.000Z',
+          producerType: 'DIRECT_PRODUCER',
+          displayData: {}
+        }
+      ],
+      totalCount: 3,
+      page: 1,
+      pageSize: 20
+    })
     createCaseManagementApiService.mockReturnValue({ listCases })
 
     const result = await fetchCsocCases(
@@ -173,6 +190,38 @@ describe('fetchCsocCases', () => {
       {
         producerType: 'DIRECT_PRODUCER',
         tab: 'completed',
+        page: 1,
+        pageSize: 20
+      }
+    )
+
+    expect(listCases).toHaveBeenCalledWith(
+      {
+        caseType: 'CSoC',
+        producerType: 'DIRECT_PRODUCER',
+        isTerminal: true,
+        page: 1,
+        pageSize: 20
+      },
+      'trace-3'
+    )
+    expect(result.items[0]).toMatchObject({
+      caseId: 'done-1',
+      actionedBy: 'Alex Regulator'
+    })
+    expect(result.totalCount).toBe(3)
+  })
+
+  test('returns an empty page without calling the API for unsupported tabs', async () => {
+    const listCases = vi.fn()
+    createCaseManagementApiService.mockReturnValue({ listCases })
+
+    const result = await fetchCsocCases(
+      { id: 'user-1', nationId: 1 },
+      'trace-3b',
+      {
+        producerType: 'DIRECT_PRODUCER',
+        tab: 'assigned-to-team',
         page: 1,
         pageSize: 20
       }
@@ -219,6 +268,14 @@ describe('fetchCsocCases', () => {
 describe('fetchCasesListData', () => {
   test('fetches active tab rows and parallel count probe for compliance schemes', async () => {
     const listCases = vi.fn().mockImplementation((params) => {
+      if (params.isTerminal) {
+        return Promise.resolve({
+          items: [
+            { id: 'case-c-1', assignedToName: 'Jamie Lee', displayData: {} }
+          ],
+          totalCount: 2
+        })
+      }
       if (params.unassigned) {
         return Promise.resolve({
           items: [{ id: 'case-u-1', displayData: {} }],
@@ -264,11 +321,20 @@ describe('fetchCasesListData', () => {
       }),
       'trace-list-1'
     )
+    expect(listCases).toHaveBeenCalledWith(
+      expect.objectContaining({
+        producerType: 'COMPLIANCE_SCHEME',
+        isTerminal: true,
+        page: 1,
+        pageSize: 1
+      }),
+      'trace-list-1'
+    )
     expect(result.counts).toEqual({
       unassigned: 25,
       'assigned-to-me': 4,
       'assigned-to-team': 0,
-      completed: 0
+      completed: 2
     })
     expect(result.currentPage).toBe(1)
     expect(result.totalPages).toBe(2)

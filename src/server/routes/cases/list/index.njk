@@ -22,6 +22,7 @@
   {% set organisationType = params.organisationType %}
   {% set activeTab = params.activeTab %}
   {% set hasSelectionError = params.hasSelectionError %}
+  {% set showActionedBy = params.showActionedBy %}
   {% if items.length > 0 %}
     <div class="moj-scrollable-pane" role="region" aria-label="{{ tabSummaryText | capitalize }}" tabindex="0">
       <table class="govuk-table v3-compact-table app-cases-table">
@@ -42,6 +43,9 @@
             <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationId') }}</th>
             <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.dateSubmitted') }}</th>
             <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.submissionStatus') }}</th>
+            {% if showActionedBy %}
+              <th scope="col" class="govuk-table__header">{{ i18n.t('columns.actionedBy') }}</th>
+            {% endif %}
           </tr>
         </thead>
         <tbody class="govuk-table__body">
@@ -63,6 +67,9 @@
               <td class="govuk-table__cell">{{ item.organisationId }}</td>
               <td class="govuk-table__cell">{{ item.dateSubmitted }}</td>
               <td class="govuk-table__cell">{{ wrcSubmissionStatusTag({ status: item.submissionStatus, locale: locale }) }}</td>
+              {% if showActionedBy %}
+                <td class="govuk-table__cell">{{ item.actionedBy }}</td>
+              {% endif %}
             </tr>
           {% endfor %}
         </tbody>
@@ -192,6 +199,24 @@
             }) }}
           </div>
         </form>
+      {% elif activeTab == 'completed' %}
+        <p class="govuk-body">{{ i18n.t('completedIntro', { complianceYear: complianceYear }) }}</p>
+        <div class="govuk-button-group govuk-!-margin-bottom-4">
+          {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
+          {{ govukButton({ text: i18n.t('assignToMe'), href: '#todo', classes: 'govuk-button--secondary' }) }}
+        </div>
+        {{ casesTable({
+          items: items,
+          tabSummaryText: tabSummaryText,
+          emptyTabMessage: emptyTabMessage,
+          locale: locale,
+          routePrefix: routePrefix,
+          i18n: i18n,
+          pagination: pagination,
+          organisationType: organisationType,
+          activeTab: activeTab,
+          showActionedBy: true
+        }) }}
       {% else %}
         <p class="govuk-body">{{ emptyTabMessage }}</p>
       {% endif %}

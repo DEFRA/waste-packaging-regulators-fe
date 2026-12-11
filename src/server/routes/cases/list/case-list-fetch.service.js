@@ -7,6 +7,7 @@ import { createCaseManagementApiService } from '#services/case-management-api.se
 
 const TAB_UNASSIGNED = 'unassigned'
 const TAB_ASSIGNED_TO_ME = 'assigned-to-me'
+const TAB_COMPLETED = 'completed'
 const FIRST_PAGE = 1
 const COUNT_PROBE_PAGE_SIZE = 1
 const MIN_TOTAL_PAGES = 1
@@ -24,15 +25,22 @@ export const CASE_PRODUCER_TYPE_BY_ORGANISATION_TYPE = {
 }
 
 function isSupportedTab(tab) {
-  return tab === TAB_UNASSIGNED || tab === TAB_ASSIGNED_TO_ME
+  return (
+    tab === TAB_UNASSIGNED ||
+    tab === TAB_ASSIGNED_TO_ME ||
+    tab === TAB_COMPLETED
+  )
 }
 
 function buildTabFilter(tab, sessionUser) {
   if (tab === TAB_UNASSIGNED) {
-    return { unassigned: true }
+    return { unassigned: true, isTerminal: false }
   }
   if (tab === TAB_ASSIGNED_TO_ME) {
-    return { assigneeId: sessionUser.id }
+    return { assigneeId: sessionUser.id, isTerminal: false }
+  }
+  if (tab === TAB_COMPLETED) {
+    return { isTerminal: true }
   }
   return null
 }
@@ -57,7 +65,8 @@ export function mapCaseListItemToRow(item) {
       displayFieldValue(displayData, 'organisationId') ?? item.orgId ?? null,
     dateSubmitted: item.submittedAt ?? null,
     submissionStatus: item.stateId ?? null,
-    producerType: item.producerType ?? null
+    producerType: item.producerType ?? null,
+    actionedBy: item.assignedToName ?? null
   }
 }
 
@@ -83,7 +92,6 @@ export async function fetchCsocCases(
       caseType: 'CSoC',
       producerType,
       ...tabFilter,
-      isTerminal: false,
       page,
       pageSize
     },
@@ -142,6 +150,71 @@ async function clampToLastPageIfOutOfRange(
   return { activeResult: clampedResult, currentPage: lastPage }
 }
 
+function emptyCasesListData(page) {
+  return {
+    items: [],
+    counts: { ...EMPTY_COUNTS },
+    currentPage: page,
+    totalPages: MIN_TOTAL_PAGES
+  }
+}
+
+function fetchTabListContext(sessionUser, traceId, context) {
+  const { producerType, tab, page, pageSize, api } = context
+  const shared = { producerType, activeTab: tab, page, pageSize, api }
+  return Promise.all([
+    fetchTabForList(sessionUser, traceId, {
+      ...shared,
+      targetTab: TAB_UNASSIGNED
+    }),
+    fetchTabForList(sessionUser, traceId, {
+      ...shared,
+      targetTab: TAB_ASSIGNED_TO_ME
+    }),
+    fetchTabForList(sessionUser, traceId, {
+      ...shared,
+      targetTab: TAB_COMPLETED
+    })
+  ])
+}
+
+function buildTabCountsAndResults(
+  unassignedResult,
+  assignedToMeResult,
+  completedResult
+) {
+  return {
+    counts: {
+      ...EMPTY_COUNTS,
+      [TAB_UNASSIGNED]: unassignedResult.totalCount,
+      [TAB_ASSIGNED_TO_ME]: assignedToMeResult.totalCount,
+      [TAB_COMPLETED]: completedResult.totalCount
+    },
+    resultsByTab: {
+      [TAB_UNASSIGNED]: unassignedResult,
+      [TAB_ASSIGNED_TO_ME]: assignedToMeResult,
+      [TAB_COMPLETED]: completedResult
+    }
+  }
+}
+
+async function resolveActiveTabPage(
+  sessionUser,
+  traceId,
+  { producerType, tab, page, pageSize, api, initialResult }
+) {
+  const { activeResult, currentPage } = await clampToLastPageIfOutOfRange(
+    sessionUser,
+    traceId,
+    { producerType, tab, page, pageSize, api, activeResult: initialResult }
+  )
+  const isActiveSupported = isSupportedTab(tab)
+  const totalPages = isActiveSupported
+    ? Math.ceil(activeResult.totalCount / pageSize) || MIN_TOTAL_PAGES
+    : MIN_TOTAL_PAGES
+  return { activeResult, currentPage, totalPages, isActiveSupported }
+}
+
 export async function fetchCasesListData(
   sessionUser,
   traceId,
@@ -154,64 +227,36 @@ export async function fetchCasesListData(
 ) {
   const producerType = CASE_PRODUCER_TYPE_BY_ORGANISATION_TYPE[organisationType]
   if (!producerType) {
-    return {
-      items: [],
-      counts: { ...EMPTY_COUNTS },
-      currentPage: page,
-      totalPages: MIN_TOTAL_PAGES
-    }
+    return emptyCasesListData(page)
   }
 
   const api = createCaseManagementApiService({ sessionUser })
-  const [unassignedResult, assignedToMeResult] = await Promise.all([
-    fetchTabForList(sessionUser, traceId, {
-      producerType,
-      targetTab: TAB_UNASSIGNED,
-      activeTab: tab,
-      page,
-      pageSize,
-      api
-    }),
-    fetchTabForList(sessionUser, traceId, {
-      producerType,
-      targetTab: TAB_ASSIGNED_TO_ME,
-      activeTab: tab,
-      page,
-      pageSize,
-      api
-    })
-  ])
-
-  const counts = {
-    ...EMPTY_COUNTS,
-    [TAB_UNASSIGNED]: unassignedResult.totalCount,
-    [TAB_ASSIGNED_TO_ME]: assignedToMeResult.totalCount
-  }
-
-  const resultsByTab = {
-    [TAB_UNASSIGNED]: unassignedResult,
-    [TAB_ASSIGNED_TO_ME]: assignedToMeResult
-  }
+  const tabResults = await fetchTabListContext(sessionUser, traceId, {
+    producerType,
+    tab,
+    page,
+    pageSize,
+    api
+  })
+  const { counts, resultsByTab } = buildTabCountsAndResults(...tabResults)
   const initialResult = resultsByTab[tab] ?? {
     items: [],
     totalCount: 0,
     page,
     pageSize
   }
-
-  const { activeResult, currentPage } = await clampToLastPageIfOutOfRange(
-    sessionUser,
-    traceId,
-    { producerType, tab, page, pageSize, api, activeResult: initialResult }
-  )
-  const isActiveSupported = isSupportedTab(tab)
+  const { activeResult, currentPage, totalPages, isActiveSupported } =
+    await resolveActiveTabPage(sessionUser, traceId, {
+      producerType,
+      tab,
+      page,
+      pageSize,
+      api,
+      initialResult
+    })
   if (isActiveSupported) {
     counts[tab] = activeResult.totalCount
   }
-
-  const totalPages = isActiveSupported
-    ? Math.ceil(activeResult.totalCount / pageSize) || MIN_TOTAL_PAGES
-    : MIN_TOTAL_PAGES
 
   return {
     items: activeResult.items,
