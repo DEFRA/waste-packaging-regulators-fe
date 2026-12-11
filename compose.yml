@@ -57,6 +57,7 @@ services:
       NODE_ENV: production
       MOCK_API: ${MOCK_API:-true}
       MOCK_AUTH: ${MOCK_AUTH:-true}
+      CASE_MANAGEMENT_ENABLED: ${CASE_MANAGEMENT_ENABLED:-false}
       REDIS_HOST: redis
       LOG_FORMAT: pino-pretty
       SESSION_COOKIE_SECURE: false
