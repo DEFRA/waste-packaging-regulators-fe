@@ -147,7 +147,7 @@ describe('POST /cases/unassign validation and error handling', () => {
     expect(matchingRes.payload).toContain('There is a problem')
   })
 
-  it('preserves lang=cy and falls back to English copy for untranslated unassignment strings', async () => {
+  it('preserves lang=cy and renders Welsh copy for unassignment strings', async () => {
     const target = makeAssignedCase(1)
     givenCases([target])
     const cookie = await app.signIn()
@@ -169,7 +169,7 @@ describe('POST /cases/unassign validation and error handling', () => {
     expect(errorRes.payload).toContain('Mae problem')
     expect(errorRes.payload).toContain('Gwall: Gweld tystysgrifau')
     expect(errorRes.payload).toContain(
-      'Gwall: </span>Select a submission to unassign'
+      'Gwall: </span>Dewiswch gyflwyniad i&#39;w heb ei neilltuo'
     )
 
     const unassignPost = await app.post(
@@ -186,8 +186,8 @@ describe('POST /cases/unassign validation and error handling', () => {
     expect(unassignPost.headers.location).toBe(
       '/cases?type=direct-producers&tab=assigned-to-me&lang=cy'
     )
-    expect(listRes.payload).toContain('Success')
-    expect(listRes.payload).toContain('1 submission unassigned')
+    expect(listRes.payload).toContain('Llwyddiant')
+    expect(listRes.payload).toContain('1 cyflwyniad heb ei neilltuo')
   })
 
   it('rejects invalid inputs, missing auth/CSRF, feature flag off, >100 caseIds and upstream errors', async () => {
