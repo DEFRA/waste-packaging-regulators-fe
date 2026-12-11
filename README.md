@@ -4,17 +4,39 @@
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=DEFRA_waste-packaging-regulators-fe&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=DEFRA_waste-packaging-regulators-fe)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=DEFRA_waste-packaging-regulators-fe&metric=coverage)](https://sonarcloud.io/summary/new_code?id=DEFRA_waste-packaging-regulators-fe)
 
-Core delivery platform Node.js Frontend Template.
+The regulator-facing frontend for DEFRA's Extended Producer Responsibility (EPR) for packaging.
+
+Regulators — the Environment Agency, Natural Resources Wales, the Scottish Environment Protection Agency and the Northern Ireland Environment Agency — use it to review, accept and cancel producers' and compliance schemes' certificates of compliance, and to work their case-management caseload.
+
+It is a server-rendered [hapi](https://hapi.dev/) app using GOV.UK Frontend and MOJ Frontend via Nunjucks, hosted on DEFRA's Core Delivery Platform (CDP) — deployments, environments and logs are managed from its [CDP portal page](https://portal.cdp-int.defra.cloud/services/waste-packaging-regulators-fe).
+
+Users do not reach this app directly: it sits behind the [regulators-waste-proxy](https://github.com/DEFRA/regulators-waste-proxy) reverse proxy, which serves it under `/certificates-of-compliance`, strips that prefix and passes it on in `X-Forwarded-Prefix` so the app can build its own URLs (see [`forwarded-prefix.js`](./src/server/common/helpers/proxy/forwarded-prefix.js)).
+
+Users sign in with Azure AD B2C, and the app calls these backends:
+
+- [waste-obligations](https://github.com/DEFRA/waste-obligations)
+- [waste-organisations](https://github.com/DEFRA/waste-organisations)
+- [epr-backend-account-microservice](https://github.com/DEFRA/epr-backend-account-microservice) (the EPR Account API)
+- [waste-regulator-case-management](https://github.com/DEFRA/waste-regulator-case-management)
+
+The app began from the [CDP Node.js frontend template](https://github.com/DEFRA/cdp-node-frontend-template), so some of the platform sections below (caching, Redis, proxy, Docker) come from there.
+
+Agents and new contributors: see [AGENTS.md](./AGENTS.md) for layout and conventions.
 
 - [Requirements](#requirements)
   - [Node.js](#nodejs)
 - [Server-side Caching](#server-side-caching)
 - [Redis](#redis)
+- [Proxy](#proxy)
 - [Local Development](#local-development)
   - [Setup](#setup)
     - [Nix dev shell (optional)](#nix-dev-shell-optional)
+  - [Git hooks](#git-hooks)
+  - [AI code review](#ai-code-review)
   - [Development](#development)
+  - [Welsh / English (i18n)](#welsh--english-i18n)
   - [Mock API](#mock-api)
+  - [Case Management API (local)](#case-management-api-local)
   - [Country-specific mock data](#country-specific-mock-data)
   - [Alternate backend API profiles](#alternate-backend-api-profiles)
   - [HTTPS for local development](#https-for-local-development)

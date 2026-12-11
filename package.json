@@ -1,7 +1,7 @@
 {
   "name": "waste-packaging-regulators-fe",
   "version": "0.0.0",
-  "description": "CDP Frontend Template",
+  "description": "Regulator-facing frontend for EPR for packaging",
   "sideEffects": false,
   "main": "src/index.js",
   "type": "module",
