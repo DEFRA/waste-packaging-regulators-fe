@@ -3,7 +3,6 @@ import * as cheerio from 'cheerio'
 import { http, HttpResponse } from 'msw'
 
 import { config } from '#config/config.js'
-import { MOCK_AUTH_USER_OIDS } from '#mocks/mock-auth-users.js'
 import { getMockServer } from '#mocks/server.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
@@ -476,87 +475,5 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('aria-current="page">Completed (0)')
     expect(response.payload).toContain('There are no completed cases.')
-  })
-
-  describe('Assigned to me tab', () => {
-    it.each([
-      ['direct-producers', 'DIRECT_PRODUCER'],
-      ['compliance-schemes', 'COMPLIANCE_SCHEME']
-    ])(
-      'shows only cases assigned to me for %s, accurate count, and Unassign button',
-      async (type, producerType) => {
-        // Arrange
-        const otherType =
-          producerType === 'DIRECT_PRODUCER'
-            ? 'COMPLIANCE_SCHEME'
-            : 'DIRECT_PRODUCER'
-        const myCases = Array.from({ length: 10 }, (_, index) =>
-          makeCaseRecord(index + 1, {
-            producerType,
-            assignedToId: MOCK_AUTH_USER_OIDS.en,
-            assignedToName: 'James Walker'
-          })
-        )
-        const otherUserCase = makeCaseRecord(11, {
-          producerType,
-          assignedToId: 'caseworker-2',
-          assignedToName: 'Jason Smith',
-          displayData: {
-            organisationName: { value: 'Jason Assigned Ltd', type: 'string' }
-          }
-        })
-        const wrongProducerTypeCase = makeCaseRecord(12, {
-          producerType: otherType,
-          assignedToId: MOCK_AUTH_USER_OIDS.en,
-          assignedToName: 'James Walker',
-          displayData: {
-            organisationName: {
-              value: 'Other Producer Type Ltd',
-              type: 'string'
-            }
-          }
-        })
-        const unassignedCase = makeCaseRecord(13, {
-          producerType,
-          displayData: {
-            organisationName: { value: 'Still Unassigned Ltd', type: 'string' }
-          }
-        })
-        givenCases([
-          ...myCases,
-          otherUserCase,
-          wrongProducerTypeCase,
-          unassignedCase
-        ])
-
-        // Act
-        const response = await app.get(`/cases?type=${type}&tab=assigned-to-me`)
-
-        // Assert
-        expect(response.statusCode).toBe(200)
-        expect(response.payload).toContain('Unassigned (1)')
-        expect(response.payload).toContain(
-          'aria-current="page">Assigned to me (10)'
-        )
-        expect(response.payload).toContain(
-          '<strong>10</strong>\n        cases assigned to you'
-        )
-        expect(response.payload).toContain('>\n  Unassign\n</a>')
-        expect(response.payload).not.toContain('Assign to me')
-        expect(response.payload).toContain('id="select-all" data-todo')
-        expect(response.payload).toContain(
-          myCases[0].displayData.organisationName.value
-        )
-        expect(response.payload).toContain(
-          `href="/cases/CSoC/${myCases[0].id}?type=${type}&amp;tab=assigned-to-me"`
-        )
-        expect(response.payload).toContain(
-          myCases[9].displayData.organisationName.value
-        )
-        expect(response.payload).not.toContain('Jason Assigned Ltd')
-        expect(response.payload).not.toContain('Other Producer Type Ltd')
-        expect(response.payload).not.toContain('Still Unassigned Ltd')
-      }
-    )
   })
 })

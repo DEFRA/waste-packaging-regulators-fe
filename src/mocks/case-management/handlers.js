@@ -31,6 +31,46 @@ function requireReadNation(request) {
   return { nation }
 }
 
+async function parseMutationRequest(request) {
+  const clientId = request.headers.get('x-cdp-client-id')?.trim()
+  if (!clientId) {
+    return {
+      error: problemResponse(
+        401,
+        'Authentication required',
+        "Missing or blank 'x-cdp-client-id' header."
+      )
+    }
+  }
+
+  let body
+  try {
+    body = await request.json()
+  } catch {
+    return {
+      error: problemResponse(400, 'Invalid action', 'Malformed JSON body.')
+    }
+  }
+
+  if (body == null || typeof body !== 'object' || Array.isArray(body)) {
+    return {
+      error: problemResponse(
+        400,
+        'Invalid action',
+        'Request body must be a JSON object.'
+      )
+    }
+  }
+
+  return {
+    body,
+    actor: {
+      userId: request.headers.get('x-cdp-user-id'),
+      nation: request.headers.get('x-cdp-user-nation')
+    }
+  }
+}
+
 export function caseManagementHandlers(store) {
   const base = trimTrailingSlash(config.get('caseManagementApi.baseUrl'))
 
@@ -99,34 +139,12 @@ export function caseManagementHandlers(store) {
     http.post(
       `${base}/cases/assign`,
       dataHandler(async ({ request }) => {
-        const clientId = request.headers.get('x-cdp-client-id')?.trim()
-        if (!clientId) {
-          return problemResponse(
-            401,
-            'Authentication required',
-            "Missing or blank 'x-cdp-client-id' header."
-          )
+        const { body, actor, error } = await parseMutationRequest(request)
+        if (error) {
+          return error
         }
 
-        let body
-        try {
-          body = await request.json()
-        } catch {
-          return problemResponse(400, 'Invalid action', 'Malformed JSON body.')
-        }
-
-        if (body == null || typeof body !== 'object' || Array.isArray(body)) {
-          return problemResponse(
-            400,
-            'Invalid action',
-            'Request body must be a JSON object.'
-          )
-        }
-
-        const result = store.assignCases(body, {
-          userId: request.headers.get('x-cdp-user-id'),
-          nation: request.headers.get('x-cdp-user-nation')
-        })
+        const result = store.assignCases(body, actor)
 
         if (!result.ok) {
           return problemResponse(result.status, result.title, result.detail)
@@ -134,6 +152,26 @@ export function caseManagementHandlers(store) {
 
         return HttpResponse.json({
           assigned: result.assigned,
+          failed: result.failed
+        })
+      })
+    ),
+    http.post(
+      `${base}/cases/unassign`,
+      dataHandler(async ({ request }) => {
+        const { body, actor, error } = await parseMutationRequest(request)
+        if (error) {
+          return error
+        }
+
+        const result = store.unassignCases(body, actor)
+
+        if (!result.ok) {
+          return problemResponse(result.status, result.title, result.detail)
+        }
+
+        return HttpResponse.json({
+          unassigned: result.unassigned,
           failed: result.failed
         })
       })

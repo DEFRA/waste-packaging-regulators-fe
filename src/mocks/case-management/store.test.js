@@ -63,6 +63,24 @@ describe('caseManagementRecords default fixtures', () => {
     expect(producerTypes).toEqual(
       new Set(['DIRECT_PRODUCER', 'COMPLIANCE_SCHEME'])
     )
+    for (const producerType of ['DIRECT_PRODUCER', 'COMPLIANCE_SCHEME']) {
+      expect(
+        caseManagementRecords.some(
+          (r) =>
+            r.producerType === producerType &&
+            !r.isTerminal &&
+            r.assignedToId == null
+        )
+      ).toBe(true)
+      expect(
+        caseManagementRecords.some(
+          (r) =>
+            r.producerType === producerType &&
+            !r.isTerminal &&
+            r.assignedToId === MOCK_AUTH_USER_OIDS.en
+        )
+      ).toBe(true)
+    }
   })
 })
 

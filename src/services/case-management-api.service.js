@@ -104,6 +104,19 @@ export class CaseManagementApiService extends BaseApiService {
 
     return this.postJson('/cases/assign', body, this.getTracingHeader(traceId))
   }
+
+  async unassignCases({ caseIds, actorName }, traceId) {
+    const body = {
+      caseIds,
+      ...(actorName != null ? { actorName } : {})
+    }
+
+    return this.postJson(
+      '/cases/unassign',
+      body,
+      this.getTracingHeader(traceId)
+    )
+  }
 }
 
 export function createCaseManagementApiService({

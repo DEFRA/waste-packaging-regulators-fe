@@ -501,7 +501,8 @@
       "selectAll": "Select all",
       "selectCase": "Select {{organisationName}}",
       "errors": {
-        "selectSubmission": "Select a submission to assign"
+        "selectSubmission": "Select a submission to assign",
+        "selectSubmissionToUnassign": "Select a submission to unassign"
       },
       "banners": {
         "successTitle": "Success",
@@ -517,6 +518,14 @@
         "failedOther": {
           "one": "1 submission could not be assigned",
           "other": "{{count}} submissions could not be assigned"
+        },
+        "unassigned": {
+          "one": "1 submission unassigned",
+          "other": "{{count}} submissions unassigned"
+        },
+        "unassignFailed": {
+          "one": "1 submission could not be unassigned",
+          "other": "{{count}} submissions could not be unassigned"
         }
       },
       "tabs": {
