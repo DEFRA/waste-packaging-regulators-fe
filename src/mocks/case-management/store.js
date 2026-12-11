@@ -235,8 +235,7 @@ function validateMutatingActor(actor, actorName) {
   return {
     ok: true,
     actorUserId,
-    actorNation,
-    actorName: actorNameResult.value
+    actorNation
   }
 }
 
@@ -305,7 +304,6 @@ function validateBulkUnassignInput(command, actor) {
 
   return {
     ok: true,
-    actorUserId: actorValidation.actorUserId,
     actorNation: actorValidation.actorNation,
     caseIds: caseIdsResult.value
   }

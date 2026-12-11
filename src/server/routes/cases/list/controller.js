@@ -42,6 +42,16 @@ const CASES_ASSIGN_RESULT_SESSION_KEY = 'cases-assign-result'
 const CASES_ASSIGN_ERROR_SESSION_KEY = 'cases-assign-error'
 const CASES_UNASSIGN_RESULT_SESSION_KEY = 'cases-unassign-result'
 const CASES_UNASSIGN_ERROR_SESSION_KEY = 'cases-unassign-error'
+const SELECTION_ERROR_BY_TAB = {
+  [TAB_UNASSIGNED]: {
+    sessionKey: CASES_ASSIGN_ERROR_SESSION_KEY,
+    errorKey: 'errors.selectSubmission'
+  },
+  [TAB_ASSIGNED_TO_ME]: {
+    sessionKey: CASES_UNASSIGN_ERROR_SESSION_KEY,
+    errorKey: 'errors.selectSubmissionToUnassign'
+  }
+}
 const MAX_CASE_PAGE = 1000
 const MAX_CASE_ID_LENGTH = 128
 const MAX_BULK_ACTION_COUNT = 100
@@ -94,81 +104,81 @@ function normaliseCaseIds(rawCaseIds) {
   ]
 }
 
+function readAndClearAssignBanners(request, i18n, type) {
+  const assignResult = request.yar.get(CASES_ASSIGN_RESULT_SESSION_KEY)
+  if (assignResult?.type !== type) {
+    return null
+  }
+  request.yar.clear(CASES_ASSIGN_RESULT_SESSION_KEY)
+
+  const {
+    assignedCount = 0,
+    alreadyAssignedCount = 0,
+    otherFailedCount = 0
+  } = assignResult
+
+  const success =
+    assignedCount > 0
+      ? pluralise(i18n, 'banners.assigned', assignedCount)
+      : null
+
+  const failures = []
+  if (alreadyAssignedCount > 0) {
+    failures.push(
+      pluralise(i18n, 'banners.alreadyAssigned', alreadyAssignedCount)
+    )
+  }
+  if (otherFailedCount > 0) {
+    failures.push(pluralise(i18n, 'banners.failedOther', otherFailedCount))
+  }
+
+  return success || failures.length > 0 ? { success, failures } : null
+}
+
+function readAndClearUnassignBanners(request, i18n, type) {
+  const unassignResult = request.yar.get(CASES_UNASSIGN_RESULT_SESSION_KEY)
+  if (unassignResult?.type !== type) {
+    return null
+  }
+  request.yar.clear(CASES_UNASSIGN_RESULT_SESSION_KEY)
+
+  const { unassignedCount = 0, failedCount = 0 } = unassignResult
+  const success =
+    unassignedCount > 0
+      ? pluralise(i18n, 'banners.unassigned', unassignedCount)
+      : null
+  const failures =
+    failedCount > 0
+      ? [pluralise(i18n, 'banners.unassignFailed', failedCount)]
+      : []
+
+  return success || failures.length > 0 ? { success, failures } : null
+}
+
 function readAndClearActionBanners(request, i18n, { type, tab }) {
   if (tab === TAB_UNASSIGNED) {
-    const assignResult = request.yar.get(CASES_ASSIGN_RESULT_SESSION_KEY)
-    if (assignResult?.type !== type) {
-      return null
-    }
-    request.yar.clear(CASES_ASSIGN_RESULT_SESSION_KEY)
-
-    const {
-      assignedCount = 0,
-      alreadyAssignedCount = 0,
-      otherFailedCount = 0
-    } = assignResult
-
-    const success =
-      assignedCount > 0
-        ? pluralise(i18n, 'banners.assigned', assignedCount)
-        : null
-
-    const failures = []
-    if (alreadyAssignedCount > 0) {
-      failures.push(
-        pluralise(i18n, 'banners.alreadyAssigned', alreadyAssignedCount)
-      )
-    }
-    if (otherFailedCount > 0) {
-      failures.push(pluralise(i18n, 'banners.failedOther', otherFailedCount))
-    }
-
-    return success || failures.length > 0 ? { success, failures } : null
+    return readAndClearAssignBanners(request, i18n, type)
   }
 
   if (tab === TAB_ASSIGNED_TO_ME) {
-    const unassignResult = request.yar.get(CASES_UNASSIGN_RESULT_SESSION_KEY)
-    if (unassignResult?.type !== type) {
-      return null
-    }
-    request.yar.clear(CASES_UNASSIGN_RESULT_SESSION_KEY)
-
-    const { unassignedCount = 0, failedCount = 0 } = unassignResult
-    const success =
-      unassignedCount > 0
-        ? pluralise(i18n, 'banners.unassigned', unassignedCount)
-        : null
-    const failures =
-      failedCount > 0
-        ? [pluralise(i18n, 'banners.unassignFailed', failedCount)]
-        : []
-
-    return success || failures.length > 0 ? { success, failures } : null
+    return readAndClearUnassignBanners(request, i18n, type)
   }
 
   return null
 }
 
 function readAndClearSelectionError(request, { type, tab }) {
-  if (tab === TAB_UNASSIGNED) {
-    const assignError = request.yar.get(CASES_ASSIGN_ERROR_SESSION_KEY)
-    if (assignError?.type !== type) {
-      return null
-    }
-    request.yar.clear(CASES_ASSIGN_ERROR_SESSION_KEY)
-    return 'errors.selectSubmission'
+  const configForTab = SELECTION_ERROR_BY_TAB[tab]
+  if (!configForTab) {
+    return null
   }
 
-  if (tab === TAB_ASSIGNED_TO_ME) {
-    const unassignError = request.yar.get(CASES_UNASSIGN_ERROR_SESSION_KEY)
-    if (unassignError?.type !== type) {
-      return null
-    }
-    request.yar.clear(CASES_UNASSIGN_ERROR_SESSION_KEY)
-    return 'errors.selectSubmissionToUnassign'
+  const storedError = request.yar.get(configForTab.sessionKey)
+  if (storedError?.type !== type) {
+    return null
   }
-
-  return null
+  request.yar.clear(configForTab.sessionKey)
+  return configForTab.errorKey
 }
 
 function validateCasesListQuery(query) {
@@ -376,16 +386,15 @@ function createBulkCaseActionController({
         actionVerb
       )
       const locale = getLocale(request)
+      const redirectUrl = buildCasesListRedirectUrl(request, locale, {
+        type,
+        tab,
+        page
+      })
 
       if (caseIds.length === 0) {
         request.yar.set(errorSessionKey, { type })
-        return h.redirect(
-          buildCasesListRedirectUrl(request, locale, {
-            type,
-            tab,
-            page
-          })
-        )
+        return h.redirect(redirectUrl)
       }
 
       const traceId = request.headers[config.get('tracing.header')]
@@ -396,13 +405,7 @@ function createBulkCaseActionController({
         ...buildResultPayload(actionResult)
       })
 
-      return h.redirect(
-        buildCasesListRedirectUrl(request, locale, {
-          type,
-          tab,
-          page
-        })
-      )
+      return h.redirect(redirectUrl)
     }
   }
 }

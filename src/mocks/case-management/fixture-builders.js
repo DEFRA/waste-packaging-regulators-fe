@@ -5,7 +5,7 @@ import {
 
 const BASE_SUBMITTED_AT = Date.parse('2026-11-10T10:30:00.000Z')
 export const DEFAULT_ASSIGNED_AT = '2026-11-12T09:15:00.000Z'
-export const DEFAULT_UNASSIGNED_AT = '2026-11-12T11:30:00.000Z'
+const DEFAULT_UNASSIGNED_AT = '2026-11-12T11:30:00.000Z'
 
 export function isoHoursBefore(hoursAgo) {
   return new Date(BASE_SUBMITTED_AT - hoursAgo * 3_600_000).toISOString()
@@ -125,7 +125,7 @@ export function buildCsocCase({
     stateId,
     isTerminal,
     submittedAt,
-    lastModifiedAt: assignedAt ?? submittedAt,
+    lastModifiedAt: baseTimeline[0]?.performedAt ?? assignedAt ?? submittedAt,
     nation,
     orgId,
     sourceSystemId,
