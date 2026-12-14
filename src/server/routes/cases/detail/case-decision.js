@@ -45,6 +45,17 @@ function insetReason(caseRecord) {
 }
 
 /**
+ * Only the person a pending case is assigned to can accept or cancel it.
+ */
+export function canDecideCase(caseRecord, sessionUser) {
+  return (
+    isPendingCmCase(caseRecord) &&
+    Boolean(sessionUser?.id) &&
+    caseRecord.assignedToId === sessionUser.id
+  )
+}
+
+/**
  * The decision part of the case details page. Only the person a pending case is
  * assigned to can accept or cancel it; everyone else sees why not. A concluded
  * case keeps its last assignee, so the assignee is only read while it is pending.
@@ -57,12 +68,7 @@ export function buildCaseDecision({
   routePrefix,
   listQuery = {}
 }) {
-  const canDecide =
-    isPendingCmCase(caseRecord) &&
-    Boolean(sessionUser?.id) &&
-    caseRecord.assignedToId === sessionUser.id
-
-  if (canDecide) {
+  if (canDecideCase(caseRecord, sessionUser)) {
     const urlOptions = { routePrefix, listQuery, locale }
     return {
       showAccept: true,
