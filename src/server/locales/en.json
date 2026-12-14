@@ -698,6 +698,14 @@
           "viewCertificateForHidden": " for {{year}}",
           "submissionStatusSubmitted": "Submitted"
         }
+      },
+      "decision": {
+        "inset": {
+          "unassigned": "This {{documentNoun}} is unassigned.",
+          "assignedToOther": "[Placeholder text]",
+          "assignedToOtherUnnamed": "[Placeholder text]",
+          "accepted": "[Placeholder text]"
+        }
       }
     }
   }

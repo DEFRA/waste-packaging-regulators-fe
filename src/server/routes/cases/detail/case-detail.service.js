@@ -7,6 +7,7 @@ import { localeUrl } from '#server/common/helpers/i18n/locale-url.js'
 import { pageI18n } from '#server/common/helpers/i18n/translate.js'
 import { isPendingCmCase } from '../common/constants.js'
 import { getCaseTypeSource } from '../sources/index.js'
+import { buildCaseDecision } from './case-decision.js'
 import { mapCaseDetailSummary } from './case-summary-mapping.js'
 
 function caseTypesMatch(routeCaseType, actualCaseType) {
@@ -63,7 +64,13 @@ function buildCaseDetailBase({
   }
 }
 
-function mergeSubmissionViewModel(base, submission, caseRecord, summary) {
+function mergeSubmissionViewModel(
+  base,
+  submission,
+  caseRecord,
+  summary,
+  decisionContext
+) {
   const { submissionI18n, ...submissionFields } = submission
   return {
     ...base,
@@ -76,7 +83,13 @@ function mergeSubmissionViewModel(base, submission, caseRecord, summary) {
     caseSubmissionStatusTag: summary.submissionStatus,
     showAssignee: isPendingCmCase(caseRecord),
     assignee: summary.assignee,
-    assigneeIsUnassigned: !caseRecord.assignedToName && !caseRecord.assignedToId
+    assigneeIsUnassigned:
+      !caseRecord.assignedToName && !caseRecord.assignedToId,
+    decision: buildCaseDecision({
+      caseRecord,
+      registrationType: submissionFields.registrationType,
+      ...decisionContext
+    })
   }
 }
 
@@ -121,6 +134,11 @@ export async function getCaseDetailViewModel({
   })
 
   return submission
-    ? mergeSubmissionViewModel(base, submission, caseRecord, summary)
+    ? mergeSubmissionViewModel(base, submission, caseRecord, summary, {
+        sessionUser,
+        locale,
+        routePrefix,
+        listQuery
+      })
     : base
 }
