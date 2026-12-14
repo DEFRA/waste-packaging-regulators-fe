@@ -157,6 +157,28 @@ export function caseManagementHandlers(store) {
       })
     ),
     http.post(
+      `${base}/cases/:caseId/actions/:actionId`,
+      dataHandler(async ({ params, request }) => {
+        const { body, actor, error } = await parseMutationRequest(request)
+        if (error) {
+          return error
+        }
+
+        const result = store.applyAction(
+          params.caseId,
+          params.actionId,
+          body,
+          actor
+        )
+        if (!result.ok) {
+          return result.status === 404
+            ? new HttpResponse(null, { status: 404 })
+            : problemResponse(result.status, result.title, result.detail)
+        }
+        return HttpResponse.json(result.case)
+      })
+    ),
+    http.post(
       `${base}/cases/unassign`,
       dataHandler(async ({ request }) => {
         const { body, actor, error } = await parseMutationRequest(request)

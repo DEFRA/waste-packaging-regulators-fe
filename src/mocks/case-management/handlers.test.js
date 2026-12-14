@@ -239,6 +239,88 @@ describe('caseManagementHandlers', () => {
     expect(updatedCase.assignedToId).toBeNull()
   })
 
+  describe('POST /cases/{id}/actions/{actionId}', () => {
+    const ACTOR_BODY = {
+      actorName: mockEnglishRegulatorAuditUser.name,
+      actorEmail: 'caseworker@regulator.example'
+    }
+
+    function applyAction(caseId, actionId, body = ACTOR_BODY) {
+      return fetch(`${BASE_URL}/cases/${caseId}/actions/${actionId}`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify(body)
+      })
+    }
+
+    it('accepts a case for its assignee and keeps the store stateless', async () => {
+      const response = await applyAction('case-my-cs-01', 'accept')
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({
+        id: 'case-my-cs-01',
+        stateId: 'ACCEPTED',
+        isTerminal: true
+      })
+      const after = await fetch(`${BASE_URL}/cases/case-my-cs-01`, {
+        headers: HEADERS
+      })
+      expect((await after.json()).stateId).toBe('SUBMITTED')
+    })
+
+    it('cancels a case for its assignee with a reason', async () => {
+      const response = await applyAction('case-my-cs-01', 'cancel', {
+        ...ACTOR_BODY,
+        decision: { reason: 'incorrect-signer' }
+      })
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({
+        stateId: 'CANCELLED',
+        isTerminal: true,
+        decision: { reason: 'incorrect-signer' }
+      })
+    })
+
+    it.each([
+      ['an unassigned case', 'case-unassigned-dp-01'],
+      ["a colleague's case", 'case-assigned-dp-01']
+    ])('refuses %s with 409 Not assigned to caller', async (_label, caseId) => {
+      const response = await applyAction(caseId, 'accept')
+
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({
+        title: 'Not assigned to caller'
+      })
+    })
+
+    it('refuses a concluded case with 409 Action not allowed', async () => {
+      const response = await applyAction('case-cancelled-dp-01', 'accept')
+
+      expect(response.status).toBe(409)
+      expect((await response.json()).title).toBe('Action not allowed')
+    })
+
+    it('refuses a cancel without a reason with 400', async () => {
+      const response = await applyAction('case-my-cs-01', 'cancel')
+
+      expect(response.status).toBe(400)
+      expect((await response.json()).title).toBe('Invalid action')
+    })
+
+    it('refuses an action the case type does not declare with 400', async () => {
+      const response = await applyAction('case-my-cs-01', 'approve')
+
+      expect(response.status).toBe(400)
+    })
+
+    it('returns 404 for a case in another nation', async () => {
+      const response = await applyAction('case-wales-dp-01', 'accept')
+
+      expect(response.status).toBe(404)
+    })
+  })
+
   it('returns ProblemDetails errors for missing auth headers, invalid payloads and malformed JSON', async () => {
     const noClientId = await fetch(`${BASE_URL}/cases/assign`, {
       method: 'POST',

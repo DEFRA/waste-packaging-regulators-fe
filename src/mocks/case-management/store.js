@@ -1,3 +1,8 @@
+import {
+  CM_CASE_STATE_ACCEPTED,
+  CM_CASE_STATE_CANCELLED
+} from '#server/routes/cases/common/constants.js'
+
 const DEFAULT_LIST_PAGE_SIZE = 20
 const MAX_LIST_PAGE_SIZE = 100
 
@@ -7,6 +12,12 @@ export const MAX_BULK_UNASSIGN_COUNT = 100
 export const MAX_CASE_ID_LENGTH = 128
 export const MAX_ASSIGNEE_ID_LENGTH = 128
 export const MAX_ACTOR_NAME_LENGTH = 256
+
+// The CSoC case type's actions and the state each moves a submitted case to.
+const ACTION_TO_STATE = {
+  accept: CM_CASE_STATE_ACCEPTED,
+  cancel: CM_CASE_STATE_CANCELLED
+}
 
 function cloneCaseRecord(record) {
   return {
@@ -454,5 +465,63 @@ export function createCaseManagementStore(records = []) {
     return { ok: true, unassigned, failed }
   }
 
-  return { listCases, getCaseById, assignCases, unassignCases }
+  // Mirrors Case Management: the action is validated first, then only the
+  // case's assignee may apply it. Like assign, it leaves the store unchanged.
+  function applyAction(caseId, actionId, body = {}, actor = {}) {
+    const found = cases.find((item) => item.id === caseId)
+    if (!found || found.nation !== actor.nation) {
+      return { ok: false, status: 404 }
+    }
+
+    const toStateId = ACTION_TO_STATE[actionId]
+    if (!toStateId) {
+      return {
+        ok: false,
+        status: 400,
+        title: 'Invalid action',
+        detail: `Action '${actionId}' is not declared by case type '${found.caseType}'.`
+      }
+    }
+
+    if (found.isTerminal) {
+      return {
+        ok: false,
+        status: 409,
+        title: 'Action not allowed',
+        detail: `Case ${caseId} is in terminal state '${found.stateId}'; no actions are allowed.`
+      }
+    }
+
+    const reason = body.decision?.reason
+    if (actionId === 'cancel' && !reason?.trim()) {
+      return {
+        ok: false,
+        status: 400,
+        title: 'Invalid action',
+        detail: "Action 'cancel' requires decision field 'reason'."
+      }
+    }
+
+    if (!actor.userId || found.assignedToId !== actor.userId) {
+      return {
+        ok: false,
+        status: 409,
+        title: 'Not assigned to caller',
+        detail: `Case ${caseId} is not assigned to the caller; only its assignee can apply actions.`
+      }
+    }
+
+    return {
+      ok: true,
+      case: cloneCaseRecord({
+        ...found,
+        stateId: toStateId,
+        isTerminal: true,
+        ...(body.decision ? { decision: { ...body.decision } } : {}),
+        lastModifiedAt: new Date().toISOString()
+      })
+    }
+  }
+
+  return { listCases, getCaseById, assignCases, unassignCases, applyAction }
 }
