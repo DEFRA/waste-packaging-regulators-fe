@@ -236,10 +236,14 @@ describe('signinOidcController', () => {
 
     it('clears a user left in the session by an earlier sign-in', async () => {
       mockGetAccountDetailsById.mockResolvedValue(nonRegulatorAccount)
-      const yar = makeYar({ user: { name: 'Jane Smith' } })
+      const yar = makeYar({
+        user: { name: 'Jane Smith' },
+        'cases-pending-action': { action: 'assign', caseIds: ['case-1'] }
+      })
       await signinOidcController.handler({ auth: signedIn, yar }, makeH())
 
       expect(yar.get('user')).toBeNull()
+      expect(yar.clear).toHaveBeenCalledWith('cases-pending-action')
       expect(yar.get('deniedUser')).toEqual({ name: 'Percy Producer' })
     })
 
