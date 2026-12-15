@@ -210,4 +210,94 @@ describe('#casesDetail', () => {
     const response = await app.get('/cases/CSoC/01JBR0UNASSIGNEDDP01')
     expect(response.statusCode).toBe(403)
   })
+
+  describe('after a decision', () => {
+    const MINE = '01JBR0MYDP01'
+    const COLLEAGUES = '01JBR0ASSIGNEDDP02'
+    const REFUSED_TEXT =
+      'Action could not be taken as case is assigned to another user'
+    const titleOf = (payload) =>
+      payload.match(/<title>\s*([^<]*?)\s*<\/title>/)?.[1]
+
+    // Makes a decision, then opens the page it redirects to with the same session.
+    async function decideThenOpen(path, payload) {
+      const decision = await app.post(path, payload)
+      const cookie = app.nextCookie(decision, app.authCookie)
+      const page = await app.get(decision.headers.location, cookie)
+      return { page, cookie: app.nextCookie(page, cookie) }
+    }
+
+    it('shows the accepted banner once', async () => {
+      const { page, cookie } = await decideThenOpen(
+        `/cases/CSoC/${MINE}/accept`,
+        'confirm-accept=yes'
+      )
+
+      expect(page.statusCode).toBe(200)
+      expect(page.payload).toContain('govuk-notification-banner')
+      expect(page.payload).toContain('Certificate accepted')
+      expect(page.payload).not.toContain('govuk-error-summary')
+
+      const again = await app.get(`/cases/CSoC/${MINE}`, cookie)
+      expect(again.payload).not.toContain('Certificate accepted')
+    })
+
+    it('shows the cancelled banner', async () => {
+      const { page } = await decideThenOpen(
+        `/cases/CSoC/${MINE}/cancel`,
+        'cancel-reason=producer-request'
+      )
+
+      expect(page.payload).toContain('Certificate cancelled')
+      expect(page.payload).toContain('wrc-notification-banner--cancelled')
+    })
+
+    it('shows the refused error once, with the error title prefix', async () => {
+      const { page, cookie } = await decideThenOpen(
+        `/cases/CSoC/${COLLEAGUES}/accept`,
+        'confirm-accept=yes'
+      )
+
+      expect(page.statusCode).toBe(200)
+      expect(page.payload).toContain('govuk-error-summary')
+      expect(page.payload).toContain(REFUSED_TEXT)
+      expect(titleOf(page.payload)).toMatch(/^Error: /)
+      expect(page.payload).not.toContain('govuk-notification-banner')
+
+      const again = await app.get(`/cases/CSoC/${COLLEAGUES}`, cookie)
+      expect(again.payload).not.toContain(REFUSED_TEXT)
+      expect(titleOf(again.payload)).not.toMatch(/^Error: /)
+    })
+
+    it('uses the Welsh error title prefix, with the English text until it is translated', async () => {
+      const { page } = await decideThenOpen(
+        `/cases/CSoC/${COLLEAGUES}/accept?lang=cy`,
+        'confirm-accept=yes'
+      )
+
+      expect(page.payload).toContain('govuk-error-summary')
+      expect(titleOf(page.payload)).toMatch(/^Gwall: /)
+      expect(page.payload).toContain(REFUSED_TEXT)
+    })
+
+    it('does not show a message meant for another case', async () => {
+      const refused = await app.post(
+        `/cases/CSoC/${COLLEAGUES}/accept`,
+        'confirm-accept=yes'
+      )
+      const cookie = app.nextCookie(refused, app.authCookie)
+
+      const other = await app.get(`/cases/CSoC/${MINE}`, cookie)
+
+      expect(other.payload).not.toContain('govuk-error-summary')
+      expect(other.payload).not.toContain(REFUSED_TEXT)
+    })
+
+    it('shows nothing on a plain visit', async () => {
+      const response = await app.get(`/cases/CSoC/${MINE}`)
+
+      expect(response.payload).not.toContain('govuk-error-summary')
+      expect(response.payload).not.toContain('govuk-notification-banner')
+    })
+  })
 })

@@ -1,5 +1,9 @@
 import { localeUrl } from '#server/common/helpers/i18n/locale-url.js'
-import { translateActionLabels } from '#server/routes/certificatesOfCompliance/common/locale-strings.js'
+import { translate } from '#server/common/helpers/i18n/translate.js'
+import {
+  translateActionLabels,
+  translateSuccessBanner
+} from '#server/routes/certificatesOfCompliance/common/locale-strings.js'
 import { isPendingCmCase } from '../common/constants.js'
 
 function actionUrl(caseRecord, path, { routePrefix, listQuery, locale }) {
@@ -52,5 +56,31 @@ export function buildCaseDecision({
       accept: actionUrl(caseRecord, 'accept', urlOptions),
       cancel: actionUrl(caseRecord, 'cancel/reason', urlOptions)
     }
+  }
+}
+
+/**
+ * The error summary after a refused decision, or the banner after an accepted
+ * or cancelled one.
+ */
+export function buildCaseDecisionMessages(
+  { refused, outcome },
+  registrationType,
+  locale
+) {
+  return {
+    errors: refused
+      ? {
+          summary: [
+            { text: translate(locale, 'cases.detail.decision.refused') }
+          ]
+        }
+      : null,
+    successBanner: outcome
+      ? {
+          ...translateSuccessBanner(registrationType, outcome, locale),
+          type: outcome
+        }
+      : null
   }
 }

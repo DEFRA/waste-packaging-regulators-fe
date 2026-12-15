@@ -5,7 +5,10 @@ import {
   CM_CASE_STATE_CANCELLED,
   CM_CASE_STATE_SUBMITTED
 } from '../common/constants.js'
-import { buildCaseDecision } from './case-decision.js'
+import {
+  buildCaseDecision,
+  buildCaseDecisionMessages
+} from './case-decision.js'
 
 const me = { id: 'user-me', name: 'Me Caseworker' }
 const noButtons = { showAccept: false, showCancel: false }
@@ -120,5 +123,49 @@ describe('buildCaseDecision', () => {
     })
 
     expect(decision.showAccept).toBe(false)
+  })
+})
+
+describe('buildCaseDecisionMessages', () => {
+  test('nothing to say after a plain visit', () => {
+    expect(
+      buildCaseDecisionMessages(
+        { refused: false, outcome: null },
+        'DirectProducer',
+        'en'
+      )
+    ).toEqual({ errors: null, successBanner: null })
+  })
+
+  test('a compliance scheme gets the statement banner', () => {
+    const { successBanner } = buildCaseDecisionMessages(
+      { refused: false, outcome: 'accepted' },
+      'ComplianceScheme',
+      'en'
+    )
+
+    expect(successBanner).toMatchObject({
+      heading: 'Statement accepted',
+      type: 'accepted'
+    })
+  })
+
+  test('a refused decision gets an error summary without a banner', () => {
+    expect(
+      buildCaseDecisionMessages(
+        { refused: true, outcome: null },
+        'DirectProducer',
+        'en'
+      )
+    ).toEqual({
+      errors: {
+        summary: [
+          {
+            text: 'Action could not be taken as case is assigned to another user'
+          }
+        ]
+      },
+      successBanner: null
+    })
   })
 })
