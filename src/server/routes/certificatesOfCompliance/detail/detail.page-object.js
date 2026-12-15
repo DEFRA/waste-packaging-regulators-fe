@@ -127,6 +127,7 @@ function readNotificationBanner($) {
   return {
     present: true,
     cancelled: banner.hasClass('wrc-notification-banner--cancelled'),
+    success: banner.hasClass('govuk-notification-banner--success'),
     heading: banner.find('.govuk-notification-banner__title').text().trim(),
     text: banner.find('.govuk-notification-banner__content').text().trim()
   }
