@@ -530,7 +530,9 @@
         "unassignFailed": {
           "one": "1 submission could not be unassigned",
           "other": "{{count}} submissions could not be unassigned"
-        }
+        },
+        "assignSessionExpired": "Your session was refreshed and no submissions were assigned. Select the submissions and try again.",
+        "unassignSessionExpired": "Your session was refreshed and no submissions were unassigned. Select the submissions and try again."
       },
       "tabs": {
         "unassigned": "Unassigned ({{count}})",

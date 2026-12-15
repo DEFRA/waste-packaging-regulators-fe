@@ -1,12 +1,10 @@
 import Boom from '@hapi/boom'
 import { config } from '#config/config.js'
 import { getLocale } from '#server/common/helpers/i18n/get-locale.js'
-import {
-  bindLocaleUrl,
-  redirectWithLocale
-} from '#server/common/helpers/i18n/locale-url.js'
+import { bindLocaleUrl } from '#server/common/helpers/i18n/locale-url.js'
 import { pageI18n, translate } from '#server/common/helpers/i18n/translate.js'
 import { getForwardedPrefix } from '#server/common/helpers/proxy/forwarded-prefix.js'
+import { redirectToSignIn } from '#server/auth/session-user.js'
 import { getSessionUser } from '#server/common/helpers/get-session-user.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
 import {
@@ -24,13 +22,29 @@ import {
 import { formatDate } from '#server/routes/certificatesOfCompliance/common/dates.js'
 import { CM_SUBMISSION_STATUS_BY_STATE } from '../common/constants.js'
 import {
+  CASES_ASSIGN_ERROR_SESSION_KEY,
+  CASES_ASSIGN_RESULT_SESSION_KEY,
+  CASES_UNASSIGN_ERROR_SESSION_KEY,
+  CASES_UNASSIGN_RESULT_SESSION_KEY,
+  pluralise,
+  readAndClearActionBanners,
+  readAndClearSelectionError,
+  TAB_ASSIGNED_TO_ME,
+  TAB_UNASSIGNED
+} from './case-list-banners.js'
+import {
   assignCsocCasesToMe,
   fetchCasesListData,
   unassignCsocCases
 } from './case-list-fetch.service.js'
+import {
+  clearPendingCaseAction,
+  consumePendingCaseAction,
+  createActorToken,
+  storePendingCaseAction,
+  verifyActorToken
+} from './pending-action.js'
 
-const TAB_UNASSIGNED = 'unassigned'
-const TAB_ASSIGNED_TO_ME = 'assigned-to-me'
 const TABS = [
   TAB_UNASSIGNED,
   TAB_ASSIGNED_TO_ME,
@@ -38,20 +52,6 @@ const TABS = [
   'completed'
 ]
 const PAGE_QUERY_PATTERN = /^-?[A-Za-z0-9]+$/
-const CASES_ASSIGN_RESULT_SESSION_KEY = 'cases-assign-result'
-const CASES_ASSIGN_ERROR_SESSION_KEY = 'cases-assign-error'
-const CASES_UNASSIGN_RESULT_SESSION_KEY = 'cases-unassign-result'
-const CASES_UNASSIGN_ERROR_SESSION_KEY = 'cases-unassign-error'
-const SELECTION_ERROR_BY_TAB = {
-  [TAB_UNASSIGNED]: {
-    sessionKey: CASES_ASSIGN_ERROR_SESSION_KEY,
-    errorKey: 'errors.selectSubmission'
-  },
-  [TAB_ASSIGNED_TO_ME]: {
-    sessionKey: CASES_UNASSIGN_ERROR_SESSION_KEY,
-    errorKey: 'errors.selectSubmissionToUnassign'
-  }
-}
 const MAX_CASE_PAGE = 1000
 const MAX_CASE_ID_LENGTH = 128
 const MAX_BULK_ACTION_COUNT = 100
@@ -61,16 +61,15 @@ const parsePageNumber = (raw) => {
   return Number.isFinite(page) && page >= 1 ? Math.min(page, MAX_CASE_PAGE) : 1
 }
 
-function requireSessionUserWithNation(request) {
-  const sessionUser = getSessionUser(request)
+function assertSessionUserHasNation(sessionUser) {
   if (getRegulatorCaseManagementNation(sessionUser) == null) {
     throw Boom.forbidden('Session user has no mapped Case Management nation')
   }
   return sessionUser
 }
 
-function pluralise(i18n, baseKey, count) {
-  return i18n.t(`${baseKey}.${count === 1 ? 'one' : 'other'}`, { count })
+function requireSessionUserWithNation(request) {
+  return assertSessionUserHasNation(getSessionUser(request))
 }
 
 function casesListI18nKeyPrefix(organisationType) {
@@ -90,6 +89,19 @@ function buildCasesListRedirectUrl(request, locale, { type, tab, page }) {
   return url(`${routePrefix}/cases?${params.toString()}`)
 }
 
+function buildBulkActionUrl(routePrefix, url, { tab, type, page }) {
+  if (tab !== TAB_UNASSIGNED && tab !== TAB_ASSIGNED_TO_ME) {
+    return null
+  }
+  const actionPath =
+    tab === TAB_ASSIGNED_TO_ME ? '/cases/unassign' : '/cases/assign-to-me'
+  const params = new URLSearchParams({ type })
+  if (page > 1) {
+    params.set('page', String(page))
+  }
+  return url(`${routePrefix}${actionPath}?${params.toString()}`)
+}
+
 function normaliseCaseIds(rawCaseIds) {
   if (rawCaseIds == null) {
     return []
@@ -104,93 +116,9 @@ function normaliseCaseIds(rawCaseIds) {
   ]
 }
 
-function readAndClearAssignBanners(request, i18n, type) {
-  const assignResult = request.yar.get(CASES_ASSIGN_RESULT_SESSION_KEY)
-  if (assignResult?.type !== type) {
-    return null
-  }
-  request.yar.clear(CASES_ASSIGN_RESULT_SESSION_KEY)
-
-  const {
-    assignedCount = 0,
-    alreadyAssignedCount = 0,
-    otherFailedCount = 0
-  } = assignResult
-
-  const success =
-    assignedCount > 0
-      ? pluralise(i18n, 'banners.assigned', assignedCount)
-      : null
-
-  const failures = []
-  if (alreadyAssignedCount > 0) {
-    failures.push(
-      pluralise(i18n, 'banners.alreadyAssigned', alreadyAssignedCount)
-    )
-  }
-  if (otherFailedCount > 0) {
-    failures.push(pluralise(i18n, 'banners.failedOther', otherFailedCount))
-  }
-
-  return success || failures.length > 0 ? { success, failures } : null
-}
-
-function readAndClearUnassignBanners(request, i18n, type) {
-  const unassignResult = request.yar.get(CASES_UNASSIGN_RESULT_SESSION_KEY)
-  if (unassignResult?.type !== type) {
-    return null
-  }
-  request.yar.clear(CASES_UNASSIGN_RESULT_SESSION_KEY)
-
-  const { unassignedCount = 0, failedCount = 0 } = unassignResult
-  const success =
-    unassignedCount > 0
-      ? pluralise(i18n, 'banners.unassigned', unassignedCount)
-      : null
-  const failures =
-    failedCount > 0
-      ? [pluralise(i18n, 'banners.unassignFailed', failedCount)]
-      : []
-
-  return success || failures.length > 0 ? { success, failures } : null
-}
-
-function readAndClearActionBanners(request, i18n, { type, tab }) {
-  if (tab === TAB_UNASSIGNED) {
-    return readAndClearAssignBanners(request, i18n, type)
-  }
-
-  if (tab === TAB_ASSIGNED_TO_ME) {
-    return readAndClearUnassignBanners(request, i18n, type)
-  }
-
-  return null
-}
-
-function readAndClearSelectionError(request, { type, tab }) {
-  const configForTab = SELECTION_ERROR_BY_TAB[tab]
-  if (!configForTab) {
-    return null
-  }
-
-  const storedError = request.yar.get(configForTab.sessionKey)
-  if (storedError?.type !== type) {
-    return null
-  }
-  request.yar.clear(configForTab.sessionKey)
-  return configForTab.errorKey
-}
-
 function validateCasesListQuery(query) {
-  if (!config.get('caseManagement.enabled')) {
-    throw Boom.notFound()
-  }
-  assertOptionalAllowedValue(query.type, VALID_ORGANISATION_TYPES, 'type')
+  validateCasesActionQuery(query)
   assertOptionalAllowedValue(query.tab, TABS, 'tab')
-  assertOptionalPattern(query.page, PAGE_QUERY_PATTERN, 'page', {
-    allowEmpty: true
-  })
-  assertOptionalLang(query.lang)
   return query
 }
 
@@ -198,6 +126,10 @@ function validateCasesActionQuery(query) {
   if (!config.get('caseManagement.enabled')) {
     throw Boom.notFound()
   }
+  assertOptionalAllowedValue(query.type, VALID_ORGANISATION_TYPES, 'type')
+  assertOptionalPattern(query.page, PAGE_QUERY_PATTERN, 'page', {
+    allowEmpty: true
+  })
   assertOptionalLang(query.lang)
   return query
 }
@@ -239,6 +171,29 @@ function rethrowOrBadRequest(message) {
   }
 }
 
+function buildSelectionErrors(i18n, selectionErrorKey, items) {
+  if (!selectionErrorKey) {
+    return null
+  }
+  const errorText = i18n.t(selectionErrorKey)
+  const targetHref =
+    items.length > 0 ? `#select-${items[0].caseId}` : '#case-selection-error'
+  return {
+    summary: [{ text: errorText, href: targetHref }],
+    selection: { text: errorText }
+  }
+}
+
+function mapCaseRowsForView(items, locale) {
+  return items.map((item) => ({
+    ...item,
+    dateSubmitted: formatDate(item.dateSubmitted, locale),
+    submissionStatus:
+      CM_SUBMISSION_STATUS_BY_STATE[item.submissionStatus] ??
+      item.submissionStatus
+  }))
+}
+
 async function renderCasesListView(
   request,
   h,
@@ -263,21 +218,17 @@ async function renderCasesListView(
   )
 
   const i18n = pageI18n(locale, 'cases.list')
-  let errors = null
-  if (selectionErrorKey) {
-    const errorText = i18n.t(selectionErrorKey)
-    const targetHref =
-      items.length > 0 ? `#select-${items[0].caseId}` : '#case-selection-error'
-    errors = {
-      summary: [{ text: errorText, href: targetHref }],
-      selection: { text: errorText }
-    }
-  }
+  const errors = buildSelectionErrors(i18n, selectionErrorKey, items)
 
   const heading = i18n.t('heading')
   const errorPrefix = translate(locale, 'common.errorPrefix').trim()
   const pageTitle = errors ? `${errorPrefix} ${heading}` : heading
   const i18nKeyPrefix = casesListI18nKeyPrefix(type)
+  const bulkActionUrl = buildBulkActionUrl(routePrefix, url, {
+    tab,
+    type,
+    page: currentPage
+  })
 
   return h
     .view('cases/list/index', {
@@ -289,6 +240,8 @@ async function renderCasesListView(
       routePrefix,
       organisationType: type,
       activeTab: tab,
+      bulkActionUrl,
+      actorToken: bulkActionUrl ? createActorToken(sessionUser.id) : null,
       errors,
       banners,
       tabs: TABS.map((id) => ({
@@ -309,13 +262,7 @@ async function renderCasesListView(
         totalPages,
         baseUrl: url(`${routePrefix}/cases?type=${type}&tab=${tab}`)
       },
-      items: items.map((item) => ({
-        ...item,
-        dateSubmitted: formatDate(item.dateSubmitted, locale),
-        submissionStatus:
-          CM_SUBMISSION_STATUS_BY_STATE[item.submissionStatus] ??
-          item.submissionStatus
-      }))
+      items: mapCaseRowsForView(items, locale)
     })
     .header('Cache-Control', 'no-cache, no-store, must-revalidate')
 }
@@ -346,71 +293,112 @@ export const casesListController = {
   }
 }
 
-function createCasesActionGetController(redirectPath) {
+async function executeBulkCaseAction(
+  request,
+  h,
+  actionConfig,
+  { sessionUser, type, page, caseIds }
+) {
+  const { tab, errorSessionKey, resultSessionKey, executeAction } = actionConfig
+  const locale = getLocale(request)
+  const redirectUrl = buildCasesListRedirectUrl(request, locale, {
+    type,
+    tab,
+    page
+  })
+
+  if (caseIds.length === 0) {
+    request.yar.set(errorSessionKey, { type })
+    return h.redirect(redirectUrl)
+  }
+
+  const traceId = request.headers[config.get('tracing.header')]
+  const actionResult = await executeAction(sessionUser, traceId, caseIds)
+
+  request.yar.set(resultSessionKey, {
+    type,
+    ...actionConfig.buildResultPayload(actionResult)
+  })
+
+  return h.redirect(redirectUrl)
+}
+
+function createCasesActionGetController(actionConfig) {
+  const { actionVerb, tab, resultSessionKey } = actionConfig
   return {
     validate: {
       query: validateCasesActionQuery,
       failAction: rethrowOrBadRequest('Invalid request query input')
     },
     handler(request, h) {
-      requireSessionUserWithNation(request)
-      return redirectWithLocale(h, request, redirectPath)
+      const sessionUser = requireSessionUserWithNation(request)
+      const pending = consumePendingCaseAction(request, {
+        action: actionVerb,
+        sessionUserId: sessionUser.id
+      })
+      if (pending) {
+        return executeBulkCaseAction(request, h, actionConfig, {
+          sessionUser,
+          type: pending.type,
+          page: pending.page,
+          caseIds: pending.caseIds
+        })
+      }
+
+      const type = request.query.type || DIRECT_PRODUCERS
+      const page = parsePageNumber(request.query.page)
+      const locale = getLocale(request)
+      request.yar.set(resultSessionKey, { type, sessionExpired: true })
+      return h.redirect(
+        buildCasesListRedirectUrl(request, locale, { type, tab, page })
+      )
     }
   }
 }
 
-export const casesAssignToMeGetController =
-  createCasesActionGetController('/cases')
+function handleUnauthenticatedBulkAction(request, h, actionVerb) {
+  const expectedUserId = verifyActorToken(request.payload?.actorToken)
+  if (expectedUserId) {
+    storePendingCaseAction(request, {
+      action: actionVerb,
+      ...parseBulkCaseActionPayload(request, actionVerb),
+      expectedUserId
+    })
+  } else {
+    clearPendingCaseAction(request)
+  }
+  return redirectToSignIn(request, h)
+}
 
-export const casesUnassignGetController = createCasesActionGetController(
-  '/cases?tab=assigned-to-me'
-)
-
-function createBulkCaseActionController({
-  actionVerb,
-  tab,
-  errorSessionKey,
-  resultSessionKey,
-  executeAction,
-  buildResultPayload
-}) {
+function createBulkCaseActionController(actionConfig) {
+  const { actionVerb } = actionConfig
   return {
     validate: {
       query: validateCasesActionQuery,
       failAction: rethrowOrBadRequest('Invalid request input')
     },
-    async handler(request, h) {
-      const sessionUser = requireSessionUserWithNation(request)
+    handler(request, h) {
+      const sessionUser = getSessionUser(request)
+      if (!sessionUser) {
+        return handleUnauthenticatedBulkAction(request, h, actionVerb)
+      }
+
+      assertSessionUserHasNation(sessionUser)
       const { type, page, caseIds } = parseBulkCaseActionPayload(
         request,
         actionVerb
       )
-      const locale = getLocale(request)
-      const redirectUrl = buildCasesListRedirectUrl(request, locale, {
+      return executeBulkCaseAction(request, h, actionConfig, {
+        sessionUser,
         type,
-        tab,
-        page
+        page,
+        caseIds
       })
-
-      if (caseIds.length === 0) {
-        request.yar.set(errorSessionKey, { type })
-        return h.redirect(redirectUrl)
-      }
-
-      const traceId = request.headers[config.get('tracing.header')]
-      const actionResult = await executeAction(sessionUser, traceId, caseIds)
-
-      request.yar.set(resultSessionKey, {
-        type,
-        ...buildResultPayload(actionResult)
-      })
-
-      return h.redirect(redirectUrl)
     }
   }
 }
 
-export const casesAssignToMeController = createBulkCaseActionController({
+const ASSIGN_TO_ME_ACTION = {
   actionVerb: 'assign',
   tab: TAB_UNASSIGNED,
   errorSessionKey: CASES_ASSIGN_ERROR_SESSION_KEY,
@@ -426,9 +414,9 @@ export const casesAssignToMeController = createBulkCaseActionController({
       otherFailedCount: failed.length - alreadyAssignedCount
     }
   }
-})
+}
 
-export const casesUnassignController = createBulkCaseActionController({
+const UNASSIGN_ACTION = {
   actionVerb: 'unassign',
   tab: TAB_ASSIGNED_TO_ME,
   errorSessionKey: CASES_UNASSIGN_ERROR_SESSION_KEY,
@@ -438,4 +426,16 @@ export const casesUnassignController = createBulkCaseActionController({
     unassignedCount: unassigned.length,
     failedCount: failed.length
   })
-})
+}
+
+export const casesAssignToMeGetController =
+  createCasesActionGetController(ASSIGN_TO_ME_ACTION)
+
+export const casesUnassignGetController =
+  createCasesActionGetController(UNASSIGN_ACTION)
+
+export const casesAssignToMeController =
+  createBulkCaseActionController(ASSIGN_TO_ME_ACTION)
+
+export const casesUnassignController =
+  createBulkCaseActionController(UNASSIGN_ACTION)

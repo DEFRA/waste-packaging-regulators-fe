@@ -196,9 +196,9 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assign to me\n</button>')
     const $ = cheerio.load(response.payload)
     expect(
-      $('form[action="/cases/assign-to-me"] button[type="submit"]').attr(
-        'data-prevent-double-click'
-      )
+      $(
+        'form[action="/cases/assign-to-me?type=direct-producers"] button[type="submit"]'
+      ).attr('data-prevent-double-click')
     ).toBe('true')
     expect(response.payload).toContain('name="CSRFToken"')
   })
@@ -330,6 +330,9 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Completed (0)')
     expect(response.payload).toContain('>\n  Assign\n</a>')
     expect(response.payload).toContain('Assign to me\n</button>')
+    expect(response.payload).toContain(
+      'action="/cases/assign-to-me?type=compliance-schemes"'
+    )
   })
 
   it('shows unassigned compliance scheme submission count in the tab and heading', async () => {
@@ -370,7 +373,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('No completed submissions')
     expect(response.payload).toContain('Assign to me\n</a>')
     expect(response.payload).toContain('href="#todo" role="button"')
-    expect(response.payload).not.toContain('action="/cases/assign-to-me"')
+    expect(response.payload).not.toContain('/cases/assign-to-me')
   })
 
   it('lists open unassigned compliance scheme cases in the regulator nation only', async () => {
@@ -433,6 +436,11 @@ describe('#casesList', () => {
 
     const $page2 = cheerio.load(page2.payload)
     expect($page2('input[name="caseIds"]')).toHaveLength(5)
+    expect(
+      $page2(
+        'form[action="/cases/assign-to-me?type=direct-producers&page=2"] button[type="submit"]'
+      )
+    ).toHaveLength(1)
     expect(page2.payload).toContain('Producer 021 Ltd')
     expect(page2.payload).toContain('Producer 025 Ltd')
     expect(page2.payload).not.toContain('Producer 001 Ltd')
@@ -480,7 +488,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('No completed submissions')
     expect(response.payload).toContain('Assign to me\n</a>')
     expect(response.payload).toContain('href="#todo" role="button"')
-    expect(response.payload).not.toContain('action="/cases/assign-to-me"')
+    expect(response.payload).not.toContain('/cases/assign-to-me')
   })
 
   it('lists completed direct producer cases with decision tags and actioned by', async () => {
@@ -535,7 +543,7 @@ describe('#casesList', () => {
     expect(response.payload).not.toContain('Scottish Completed Ltd')
     expect(response.payload).not.toContain('Open Producer Ltd')
     expect(response.payload).toContain('Assign to me\n</a>')
-    expect(response.payload).not.toContain('action="/cases/assign-to-me"')
+    expect(response.payload).not.toContain('/cases/assign-to-me')
   })
 
   it('lists completed compliance scheme cases with accepted and cancelled tags', async () => {

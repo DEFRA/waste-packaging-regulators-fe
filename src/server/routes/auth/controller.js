@@ -26,6 +26,7 @@ import {
 } from '#server/common/helpers/i18n/locale-url.js'
 import { translate } from '#server/common/helpers/i18n/translate.js'
 import { withForwardedPrefix } from '#server/common/helpers/proxy/forwarded-prefix.js'
+import { clearPendingCaseAction } from '#server/routes/cases/list/pending-action.js'
 
 const MAX_LOGOUT_REDIRECTS = 10
 const DEFAULT_SESSION_COOKIE_NAME = 'session'
@@ -260,6 +261,7 @@ export const signinOidcController = {
       // A refused sign-in leaves the service signed in as nobody, not as
       // whoever this browser signed in as before.
       request.yar.clear('user')
+      clearPendingCaseAction(request)
       // Still signed in at B2C, so the 403 page must offer "Sign out":
       // "Sign in" would only sign the same account straight back in. Only
       // the display name is kept, and it grants no access.
