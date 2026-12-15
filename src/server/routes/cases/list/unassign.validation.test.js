@@ -300,49 +300,102 @@ describe('GET /cases/unassign post-reauthentication redirect', () => {
     config.set('caseManagement.enabled', false)
   })
 
-  it('redirects back to Assigned to me without 404 after an expired-session POST re-authenticates', async () => {
-    const target = makeAssignedCase(1)
-    givenCases([target])
-    const anonCookie = await app.anonCrumb()
+  it.each(['direct-producers', 'compliance-schemes'])(
+    'shows a warning on Assigned to me (%s) after an expired-session POST re-authenticates, preserving page and without calling unassign API',
+    async (type) => {
+      const producerType =
+        type === 'compliance-schemes' ? 'COMPLIANCE_SCHEME' : 'DIRECT_PRODUCER'
+      const cases = Array.from({ length: 21 }, (_, index) =>
+        makeAssignedCase(index + 1, { producerType })
+      )
+      givenCases(cases)
+      let unassignCalled = false
+      getMockServer().use(
+        http.post(
+          `${config.get('caseManagementApi.baseUrl')}/cases/unassign`,
+          () => {
+            unassignCalled = true
+            return HttpResponse.json({ unassigned: [], failed: [] })
+          }
+        )
+      )
+      const anonCookie = await app.anonCrumb()
+      const actionPath = `/cases/unassign?type=${type}&page=2`
 
-    const unauthPost = await app.post(
-      '/cases/unassign',
-      `type=direct-producers&page=1&caseIds=${target.id}`,
-      anonCookie
-    )
-    expect(unauthPost.statusCode).toBe(302)
-    expect(unauthPost.headers.location).toBe('/signin-oidc')
-    const afterUnauth = app.nextCookie(unauthPost, anonCookie)
+      const unauthPost = await app.post(
+        actionPath,
+        `type=${type}&page=2&caseIds=${cases[20].id}`,
+        anonCookie
+      )
+      expect(unauthPost.statusCode).toBe(302)
+      expect(unauthPost.headers.location).toBe('/signin-oidc')
+      const afterUnauth = app.nextCookie(unauthPost, anonCookie)
 
-    const signinRes = await app.server.inject({
-      method: 'GET',
-      url: '/signin-oidc',
-      headers: { cookie: afterUnauth }
-    })
-    expect(signinRes.statusCode).toBe(302)
-    expect(signinRes.headers.location).toBe('/cases/unassign')
-    const signedInCookie = app.nextCookie(signinRes, afterUnauth)
+      const signinRes = await app.server.inject({
+        method: 'GET',
+        url: '/signin-oidc',
+        headers: { cookie: afterUnauth }
+      })
+      expect(signinRes.statusCode).toBe(302)
+      expect(signinRes.headers.location).toBe(actionPath)
+      const signedInCookie = app.nextCookie(signinRes, afterUnauth)
 
-    const unassignGetRes = await app.get(
-      signinRes.headers.location,
-      signedInCookie
-    )
-    expect(unassignGetRes.statusCode).toBe(302)
-    expect(unassignGetRes.headers.location).toBe('/cases?tab=assigned-to-me')
+      const unassignGetRes = await app.get(
+        signinRes.headers.location,
+        signedInCookie
+      )
+      expect(unassignGetRes.statusCode).toBe(302)
+      expect(unassignGetRes.headers.location).toBe(
+        `/cases?type=${type}&tab=assigned-to-me&page=2`
+      )
 
-    const casesRes = await app.get(
-      unassignGetRes.headers.location,
-      app.nextCookie(unassignGetRes, signedInCookie)
-    )
-    expect(casesRes.statusCode).toBe(200)
-  })
+      const { response: casesRes, cookie: reloadCookie } = await followRedirect(
+        app,
+        unassignGetRes,
+        signedInCookie
+      )
+      expect(unassignCalled).toBe(false)
+      expect(casesRes.statusCode).toBe(200)
+      expect(casesRes.payload).toContain('Important')
+      expect(casesRes.payload).toContain(
+        'Your session was refreshed and no submissions were unassigned. Select the submissions and try again.'
+      )
+      expect(casesRes.payload).toContain('aria-current="page"')
+      expect(casesRes.payload).toContain(
+        cases[20].displayData.organisationName.value
+      )
 
-  it('preserves lang=cy and forwarded prefix on GET /cases/unassign redirects', async () => {
+      const reloadRes = await app.get(
+        unassignGetRes.headers.location,
+        reloadCookie
+      )
+      expect(reloadRes.payload).not.toContain(
+        'Your session was refreshed and no submissions were unassigned'
+      )
+    }
+  )
+
+  it('preserves lang=cy and forwarded prefix on GET /cases/unassign', async () => {
+    givenCases([makeAssignedCase(1)])
     const cookie = await app.signIn()
 
-    const welshRes = await app.get('/cases/unassign?lang=cy', cookie)
+    const welshRes = await app.get(
+      '/cases/unassign?type=direct-producers&lang=cy',
+      cookie
+    )
     expect(welshRes.statusCode).toBe(302)
-    expect(welshRes.headers.location).toBe('/cases?tab=assigned-to-me&lang=cy')
+    expect(welshRes.headers.location).toBe(
+      '/cases?type=direct-producers&tab=assigned-to-me&lang=cy'
+    )
+    const { response: welshCasesRes } = await followRedirect(
+      app,
+      welshRes,
+      cookie
+    )
+    expect(welshCasesRes.payload).toContain('Pwysig')
+    expect(welshCasesRes.payload).toContain(
+      'Your session was refreshed and no submissions were unassigned. Select the submissions and try again.'
+    )
 
     const prefixedRes = await app.get(
       '/certificates-of-compliance/cases/unassign',
@@ -350,15 +403,21 @@ describe('GET /cases/unassign post-reauthentication redirect', () => {
     )
     expect(prefixedRes.statusCode).toBe(302)
     expect(prefixedRes.headers.location).toBe(
-      '/certificates-of-compliance/cases?tab=assigned-to-me'
+      '/certificates-of-compliance/cases?type=direct-producers&tab=assigned-to-me'
     )
   })
 
-  it('enforces feature flag, valid lang query and mapped regulator nation on GET /cases/unassign', async () => {
+  it('enforces feature flag, valid type/page/lang query and mapped regulator nation on GET /cases/unassign', async () => {
     config.set('caseManagement.enabled', false)
     const flagOffRes = await app.get('/cases/unassign')
     expect(flagOffRes.statusCode).toBe(404)
     config.set('caseManagement.enabled', true)
+
+    const badTypeRes = await app.get('/cases/unassign?type=everyone')
+    expect(badTypeRes.statusCode).toBe(400)
+
+    const badPageRes = await app.get('/cases/unassign?page=bad!page')
+    expect(badPageRes.statusCode).toBe(400)
 
     const badLangRes = await app.get('/cases/unassign?lang=bad!lang')
     expect(badLangRes.statusCode).toBe(400)
