@@ -1,3 +1,7 @@
+import {
+  registerAuthReturnToCookie,
+  setAuthReturnTo
+} from '#server/auth/auth-return-to.js'
 import { getSessionUser } from '#server/common/helpers/get-session-user.js'
 import { getLocale } from '#server/common/helpers/i18n/get-locale.js'
 import {
@@ -19,9 +23,13 @@ export const SESSION_USER_STRATEGY = 'session-user'
  * @param {import('@hapi/hapi').ResponseToolkit} h
  */
 export function redirectToSignIn(request, h) {
-  persistAuthLocale(request, getLocale(request))
+  const locale = getLocale(request)
+  persistAuthLocale(request, locale)
   const localPath = request.url.pathname + request.url.search
-  request.yar.set('returnTo', withForwardedPrefix(request, localPath))
+  setAuthReturnTo(request, h, {
+    returnTo: withForwardedPrefix(request, localPath),
+    authLocale: locale
+  })
   return redirectWithLocale(
     h,
     request,
@@ -49,6 +57,7 @@ export const sessionUserScheme = () => ({
  * @param {import('@hapi/hapi').Server} server
  */
 export function registerSessionUserStrategy(server) {
+  registerAuthReturnToCookie(server)
   server.auth.scheme(SESSION_USER_STRATEGY, sessionUserScheme)
   server.auth.strategy(SESSION_USER_STRATEGY, SESSION_USER_STRATEGY)
 }
