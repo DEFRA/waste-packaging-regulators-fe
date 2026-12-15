@@ -90,17 +90,29 @@ export function storePendingCaseAction(
   })
 }
 
-function isValidPendingAction(pending, { action, sessionUserId }, now) {
+function hasValidPendingMetadata(pending, { action, sessionUserId }, now) {
   return (
     pending?.action === action &&
     Number.isFinite(pending.expiresAt) &&
     now <= pending.expiresAt &&
     typeof pending.expectedUserId === 'string' &&
-    pending.expectedUserId === sessionUserId &&
+    pending.expectedUserId === sessionUserId
+  )
+}
+
+function hasValidPendingTarget(pending) {
+  return (
     VALID_ORGANISATION_TYPES.includes(pending.type) &&
     Number.isInteger(pending.page) &&
     pending.page >= 1 &&
     Array.isArray(pending.caseIds)
+  )
+}
+
+function isValidPendingAction(pending, context, now) {
+  return (
+    hasValidPendingMetadata(pending, context, now) &&
+    hasValidPendingTarget(pending)
   )
 }
 

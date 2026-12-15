@@ -171,6 +171,29 @@ function rethrowOrBadRequest(message) {
   }
 }
 
+function buildSelectionErrors(i18n, selectionErrorKey, items) {
+  if (!selectionErrorKey) {
+    return null
+  }
+  const errorText = i18n.t(selectionErrorKey)
+  const targetHref =
+    items.length > 0 ? `#select-${items[0].caseId}` : '#case-selection-error'
+  return {
+    summary: [{ text: errorText, href: targetHref }],
+    selection: { text: errorText }
+  }
+}
+
+function mapCaseRowsForView(items, locale) {
+  return items.map((item) => ({
+    ...item,
+    dateSubmitted: formatDate(item.dateSubmitted, locale),
+    submissionStatus:
+      CM_SUBMISSION_STATUS_BY_STATE[item.submissionStatus] ??
+      item.submissionStatus
+  }))
+}
+
 async function renderCasesListView(
   request,
   h,
@@ -195,16 +218,7 @@ async function renderCasesListView(
   )
 
   const i18n = pageI18n(locale, 'cases.list')
-  let errors = null
-  if (selectionErrorKey) {
-    const errorText = i18n.t(selectionErrorKey)
-    const targetHref =
-      items.length > 0 ? `#select-${items[0].caseId}` : '#case-selection-error'
-    errors = {
-      summary: [{ text: errorText, href: targetHref }],
-      selection: { text: errorText }
-    }
-  }
+  const errors = buildSelectionErrors(i18n, selectionErrorKey, items)
 
   const heading = i18n.t('heading')
   const errorPrefix = translate(locale, 'common.errorPrefix').trim()
@@ -248,13 +262,7 @@ async function renderCasesListView(
         totalPages,
         baseUrl: url(`${routePrefix}/cases?type=${type}&tab=${tab}`)
       },
-      items: items.map((item) => ({
-        ...item,
-        dateSubmitted: formatDate(item.dateSubmitted, locale),
-        submissionStatus:
-          CM_SUBMISSION_STATUS_BY_STATE[item.submissionStatus] ??
-          item.submissionStatus
-      }))
+      items: mapCaseRowsForView(items, locale)
     })
     .header('Cache-Control', 'no-cache, no-store, must-revalidate')
 }
@@ -348,6 +356,20 @@ function createCasesActionGetController(actionConfig) {
   }
 }
 
+function handleUnauthenticatedBulkAction(request, h, actionVerb) {
+  const expectedUserId = verifyActorToken(request.payload?.actorToken)
+  if (expectedUserId) {
+    storePendingCaseAction(request, {
+      action: actionVerb,
+      ...parseBulkCaseActionPayload(request, actionVerb),
+      expectedUserId
+    })
+  } else {
+    clearPendingCaseAction(request)
+  }
+  return redirectToSignIn(request, h)
+}
+
 function createBulkCaseActionController(actionConfig) {
   const { actionVerb } = actionConfig
   return {
@@ -358,23 +380,7 @@ function createBulkCaseActionController(actionConfig) {
     handler(request, h) {
       const sessionUser = getSessionUser(request)
       if (!sessionUser) {
-        const expectedUserId = verifyActorToken(request.payload?.actorToken)
-        if (expectedUserId) {
-          const { type, page, caseIds } = parseBulkCaseActionPayload(
-            request,
-            actionVerb
-          )
-          storePendingCaseAction(request, {
-            action: actionVerb,
-            type,
-            page,
-            caseIds,
-            expectedUserId
-          })
-        } else {
-          clearPendingCaseAction(request)
-        }
-        return redirectToSignIn(request, h)
+        return handleUnauthenticatedBulkAction(request, h, actionVerb)
       }
 
       assertSessionUserHasNation(sessionUser)
