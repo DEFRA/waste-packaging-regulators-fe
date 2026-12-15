@@ -1,31 +1,19 @@
 import { isDecisionRefused } from '#services/case-management-api.service.js'
-import {
-  cocPageI18n,
-  translateCoc
-} from '#server/routes/certificatesOfCompliance/common/locale-strings.js'
-import { getCertificateOfComplianceDetailViewModel } from '#server/routes/certificatesOfCompliance/detail/detail.service.js'
+import { cocPageI18n } from '#server/routes/certificatesOfCompliance/common/locale-strings.js'
 import { canDecideCase } from '../detail/case-decision.js'
 import { caseDecisionSessionKeys } from '../common/decision-session.js'
 import {
   caseUrl,
+  getDecisionDocument,
   loadCaseForDecision,
   refuseDecision
 } from '../common/decision-request.js'
 
 async function renderForm(request, h, context, errors = null) {
-  const { caseRecord, traceId, locale, routePrefix } = context
-  const { companyName, registrationType } =
-    await getCertificateOfComplianceDetailViewModel(
-      caseRecord.orgId,
-      caseRecord.sourceSystemId,
-      { traceId, locale, routePrefix }
-    )
+  const { locale } = context
+  const { companyName, docTypeLower } = await getDecisionDocument(context)
 
   const i18n = cocPageI18n(locale, 'accept')
-  const docTypeLower = translateCoc(
-    locale,
-    `common.documentNoun.${registrationType === 'ComplianceScheme' ? 'statement' : 'certificate'}`
-  )
   const titleVerb = i18n.t(errors ? 'titleVerb.error' : 'titleVerb.accept')
 
   return h.view('certificatesOfCompliance/accept/index', {

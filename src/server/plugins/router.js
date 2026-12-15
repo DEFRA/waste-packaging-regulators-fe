@@ -15,6 +15,7 @@ import { cookies } from '../routes/cookies/index.js'
 import { casesList } from '../routes/cases/list/index.js'
 import { casesDetail } from '../routes/cases/detail/index.js'
 import { casesAccept } from '../routes/cases/accept/index.js'
+import { casesCancel } from '../routes/cases/cancel/index.js'
 
 export const router = {
   plugin: {
@@ -45,7 +46,7 @@ export const router = {
       // and on direct access (rewritten at onRequest above).
       await server.register(cocPlugins)
 
-      await server.register([casesList, casesDetail, casesAccept])
+      await server.register([casesList, casesDetail, casesAccept, casesCancel])
 
       // Error page previews for design and QA — only enabled when mock data is active
       if (config.get('useMockApi')) {
