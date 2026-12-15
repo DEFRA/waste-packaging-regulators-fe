@@ -677,14 +677,6 @@
           "viewCertificateForHidden": " ar gyfer {{year}}",
           "submissionStatusSubmitted": "Wedi cyflwyno"
         }
-      },
-      "decision": {
-        "inset": {
-          "unassigned": "[Placeholder text]",
-          "assignedToOther": "[Placeholder text]",
-          "assignedToOtherUnnamed": "[Placeholder text]",
-          "accepted": "[Placeholder text]"
-        }
       }
     }
   }

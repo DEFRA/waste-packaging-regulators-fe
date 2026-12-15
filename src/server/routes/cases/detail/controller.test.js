@@ -103,12 +103,9 @@ describe('#casesDetail', () => {
   })
 
   describe('decision buttons', () => {
-    const insetOf = (payload) =>
-      payload.match(
-        /data-testid="case-decision-inset" data-reason="([^"]+)">\s*([^<]*?)\s*</
-      )
+    const buttonsShown = (payload) => payload.includes('case-decision-buttons')
 
-    it('shows accept and cancel, and no inset, on a pending case assigned to me', async () => {
+    it('shows accept and cancel on a pending case assigned to me', async () => {
       const response = await app.get('/cases/CSoC/01JBR0MYDP01')
 
       expect(response.statusCode).toBe(200)
@@ -120,40 +117,20 @@ describe('#casesDetail', () => {
       )
       expect(response.payload).toContain('Accept certificate')
       expect(response.payload).toContain('Cancel certificate')
-      expect(insetOf(response.payload)).toBeNull()
     })
 
-    it('shows no buttons and says it is unassigned on a pending case nobody has', async () => {
-      const response = await app.get('/cases/CSoC/01JBR0UNASSIGNEDDP01')
+    it.each([
+      ['a pending case nobody has', '01JBR0UNASSIGNEDDP01'],
+      ['a pending case assigned to a colleague', '01JBR0ASSIGNEDDP02'],
+      ['an accepted case', '01JBR0ACCEPTEDSCHEME01'],
+      ['a cancelled case', '01JBR0CANCELLEDDP01']
+    ])('shows no buttons on %s', async (_label, caseId) => {
+      const response = await app.get(`/cases/CSoC/${caseId}`)
 
+      expect(response.statusCode).toBe(200)
+      expect(buttonsShown(response.payload)).toBe(false)
       expect(response.payload).not.toContain('/accept"')
-      expect(response.payload).not.toContain('Cancel certificate')
-      const inset = insetOf(response.payload)
-      expect(inset?.[1]).toBe('unassigned')
-      expect(inset?.[2]).toBe('This certificate is unassigned.')
-    })
-
-    it('shows no buttons and the colleague inset on a pending case assigned to a colleague', async () => {
-      const response = await app.get('/cases/CSoC/01JBR0ASSIGNEDDP02')
-
-      expect(response.payload).not.toContain('/accept"')
-      expect(insetOf(response.payload)?.[1]).toBe('assignedToOther')
-    })
-
-    it('shows no cancel button and the accepted inset on an accepted case', async () => {
-      const response = await app.get('/cases/CSoC/01JBR0ACCEPTEDSCHEME01')
-
-      expect(response.payload).not.toContain('Cancel statement')
       expect(response.payload).not.toContain('/cancel/reason"')
-      expect(insetOf(response.payload)?.[1]).toBe('accepted')
-    })
-
-    it('shows neither buttons nor an inset on a cancelled case', async () => {
-      const response = await app.get('/cases/CSoC/01JBR0CANCELLEDDP01')
-
-      expect(response.payload).not.toContain('/accept"')
-      expect(insetOf(response.payload)).toBeNull()
-      expect(response.payload).not.toContain('case-decision-buttons')
     })
   })
 

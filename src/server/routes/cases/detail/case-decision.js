@@ -1,18 +1,6 @@
 import { localeUrl } from '#server/common/helpers/i18n/locale-url.js'
-import { translate } from '#server/common/helpers/i18n/translate.js'
 import { translateActionLabels } from '#server/routes/certificatesOfCompliance/common/locale-strings.js'
-import { CM_CASE_STATE_ACCEPTED, isPendingCmCase } from '../common/constants.js'
-
-const INSET_BASE = 'cases.detail.decision.inset'
-
-function documentNoun(registrationType, locale) {
-  const key =
-    registrationType === 'ComplianceScheme' ? 'statement' : 'certificate'
-  return translate(
-    locale,
-    `certificatesOfCompliance.common.documentNoun.${key}`
-  )
-}
+import { isPendingCmCase } from '../common/constants.js'
 
 function actionUrl(caseRecord, path, { routePrefix, listQuery, locale }) {
   const params = new URLSearchParams()
@@ -27,23 +15,6 @@ function actionUrl(caseRecord, path, { routePrefix, listQuery, locale }) {
   return localeUrl(query ? `${base}?${query}` : base, locale)
 }
 
-// Why someone other than the assignee sees text in place of the buttons, or
-// null when there is nothing to say (a cancelled case).
-function insetReason(caseRecord) {
-  if (isPendingCmCase(caseRecord)) {
-    if (!caseRecord.assignedToId) {
-      return 'unassigned'
-    }
-    return caseRecord.assignedToName
-      ? 'assignedToOther'
-      : 'assignedToOtherUnnamed'
-  }
-  if (String(caseRecord.stateId).toUpperCase() === CM_CASE_STATE_ACCEPTED) {
-    return 'accepted'
-  }
-  return null
-}
-
 /**
  * Only the person a pending case is assigned to can accept or cancel it.
  */
@@ -56,9 +27,9 @@ export function canDecideCase(caseRecord, sessionUser) {
 }
 
 /**
- * The decision part of the case details page. Only the person a pending case is
- * assigned to can accept or cancel it; everyone else sees why not. A concluded
- * case keeps its last assignee, so the assignee is only read while it is pending.
+ * The decision buttons on the case details page, shown only to the person a
+ * pending case is assigned to. A concluded case keeps its last assignee, so the
+ * assignee is only read while it is pending.
  */
 export function buildCaseDecision({
   caseRecord,
@@ -68,32 +39,18 @@ export function buildCaseDecision({
   routePrefix,
   listQuery = {}
 }) {
-  if (canDecideCase(caseRecord, sessionUser)) {
-    const urlOptions = { routePrefix, listQuery, locale }
-    return {
-      showAccept: true,
-      showCancel: true,
-      labels: translateActionLabels(registrationType, locale),
-      urls: {
-        accept: actionUrl(caseRecord, 'accept', urlOptions),
-        cancel: actionUrl(caseRecord, 'cancel/reason', urlOptions)
-      },
-      inset: null
-    }
+  if (!canDecideCase(caseRecord, sessionUser)) {
+    return { showAccept: false, showCancel: false }
   }
 
-  const reason = insetReason(caseRecord)
+  const urlOptions = { routePrefix, listQuery, locale }
   return {
-    showAccept: false,
-    showCancel: false,
-    inset: reason
-      ? {
-          reason,
-          text: translate(locale, `${INSET_BASE}.${reason}`, {
-            documentNoun: documentNoun(registrationType, locale),
-            name: caseRecord.assignedToName ?? ''
-          })
-        }
-      : null
+    showAccept: true,
+    showCancel: true,
+    labels: translateActionLabels(registrationType, locale),
+    urls: {
+      accept: actionUrl(caseRecord, 'accept', urlOptions),
+      cancel: actionUrl(caseRecord, 'cancel/reason', urlOptions)
+    }
   }
 }

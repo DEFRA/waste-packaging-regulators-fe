@@ -374,24 +374,18 @@
   </div>
 {% endif %}
 
-{% if decision and (decision.showAccept or decision.showCancel or decision.inset) %}
+{% if decision and (decision.showAccept or decision.showCancel) %}
   <hr class="govuk-section-break govuk-section-break--l">
-  {% if decision.showAccept or decision.showCancel %}
-    <div class="govuk-button-group" data-testid="case-decision-buttons">
-      {% if decision.showAccept %}
-        <a href="{{ decision.urls.accept }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
-          {{ decision.labels.accept }}
-        </a>
-      {% endif %}
-      {% if decision.showCancel %}
-        <a href="{{ decision.urls.cancel }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button">
-          {{ decision.labels.cancel }}
-        </a>
-      {% endif %}
-    </div>
-  {% elif decision.inset %}
-    <div class="govuk-inset-text" data-testid="case-decision-inset" data-reason="{{ decision.inset.reason }}">
-      {{ decision.inset.text }}
-    </div>
-  {% endif %}
+  <div class="govuk-button-group" data-testid="case-decision-buttons">
+    {% if decision.showAccept %}
+      <a href="{{ decision.urls.accept }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
+        {{ decision.labels.accept }}
+      </a>
+    {% endif %}
+    {% if decision.showCancel %}
+      <a href="{{ decision.urls.cancel }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button">
+        {{ decision.labels.cancel }}
+      </a>
+    {% endif %}
+  </div>
 {% endif %}

@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest'
 
-import { translate } from '#server/common/helpers/i18n/translate.js'
 import {
   CM_CASE_STATE_ACCEPTED,
   CM_CASE_STATE_CANCELLED,
@@ -9,6 +8,7 @@ import {
 import { buildCaseDecision } from './case-decision.js'
 
 const me = { id: 'user-me', name: 'Me Caseworker' }
+const noButtons = { showAccept: false, showCancel: false }
 
 function pendingCase(overrides = {}) {
   return {
@@ -34,12 +34,8 @@ function decide(caseRecord, overrides = {}) {
   })
 }
 
-function insetText(key, locale = 'en', params = {}) {
-  return translate(locale, `cases.detail.decision.inset.${key}`, params)
-}
-
 describe('buildCaseDecision', () => {
-  test('a pending case assigned to me shows accept and cancel and no inset', () => {
+  test('a pending case assigned to me shows accept and cancel', () => {
     const decision = decide(
       pendingCase({ assignedToId: me.id, assignedToName: me.name })
     )
@@ -51,8 +47,7 @@ describe('buildCaseDecision', () => {
       urls: {
         accept: '/cases/CSoC/case-1/accept',
         cancel: '/cases/CSoC/case-1/cancel/reason'
-      },
-      inset: null
+      }
     })
   })
 
@@ -82,46 +77,19 @@ describe('buildCaseDecision', () => {
     })
   })
 
-  test('a pending case nobody is assigned to shows no buttons and says it is unassigned', () => {
-    const decision = decide(pendingCase())
-
-    expect(decision).toMatchObject({
-      showAccept: false,
-      showCancel: false,
-      inset: {
-        reason: 'unassigned',
-        text: insetText('unassigned', 'en', { documentNoun: 'certificate' })
-      }
-    })
-    expect(decision.inset.text).toBe('This certificate is unassigned.')
+  test('a pending case nobody is assigned to shows no buttons', () => {
+    expect(decide(pendingCase())).toEqual(noButtons)
   })
 
-  test('a pending case assigned to a colleague shows no buttons and the colleague-assigned inset', () => {
+  test('a pending case assigned to a colleague shows no buttons', () => {
     const decision = decide(
       pendingCase({ assignedToId: 'user-other', assignedToName: 'Sam Other' })
     )
 
-    expect(decision).toMatchObject({
-      showAccept: false,
-      showCancel: false,
-      inset: {
-        reason: 'assignedToOther',
-        text: insetText('assignedToOther', 'en', {
-          documentNoun: 'certificate',
-          name: 'Sam Other'
-        })
-      }
-    })
+    expect(decision).toEqual(noButtons)
   })
 
-  test('a colleague with no name on the case gets the wording without a name, not their id', () => {
-    const decision = decide(pendingCase({ assignedToId: 'user-other' }))
-
-    expect(decision.inset.reason).toBe('assignedToOtherUnnamed')
-    expect(decision.inset.text).not.toContain('user-other')
-  })
-
-  test('an accepted case shows no cancel button, even to the person who accepted it', () => {
+  test('an accepted case shows no buttons, even to the person who accepted it', () => {
     const decision = decide(
       pendingCase({
         stateId: CM_CASE_STATE_ACCEPTED,
@@ -131,23 +99,19 @@ describe('buildCaseDecision', () => {
       })
     )
 
-    expect(decision).toMatchObject({
-      showAccept: false,
-      showCancel: false,
-      inset: { reason: 'accepted', text: insetText('accepted') }
-    })
+    expect(decision).toEqual(noButtons)
   })
 
-  test('a cancelled case shows neither buttons nor an inset', () => {
+  test('a cancelled case shows no buttons, even to the person who cancelled it', () => {
     const decision = decide(
-      pendingCase({ stateId: CM_CASE_STATE_CANCELLED, isTerminal: true })
+      pendingCase({
+        stateId: CM_CASE_STATE_CANCELLED,
+        isTerminal: true,
+        assignedToId: me.id
+      })
     )
 
-    expect(decision).toMatchObject({
-      showAccept: false,
-      showCancel: false,
-      inset: null
-    })
+    expect(decision).toEqual(noButtons)
   })
 
   test('a session without a user id never matches the assignee', () => {
@@ -156,18 +120,5 @@ describe('buildCaseDecision', () => {
     })
 
     expect(decision.showAccept).toBe(false)
-  })
-
-  test('the inset is translated', () => {
-    const decision = decide(pendingCase(), { locale: 'cy' })
-
-    expect(decision.inset.text).toBe(
-      insetText('unassigned', 'cy', {
-        documentNoun: translate(
-          'cy',
-          'certificatesOfCompliance.common.documentNoun.certificate'
-        )
-      })
-    )
   })
 })
