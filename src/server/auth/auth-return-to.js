@@ -6,7 +6,7 @@ import {
 } from '#server/common/helpers/i18n/locales.js'
 
 export const AUTH_RETURN_TO_COOKIE = 'auth-return-to'
-export const AUTH_RETURN_TO_TTL_MS = 15 * 60 * 1000
+export const AUTH_RETURN_TO_TTL_MS = 900_000
 
 const MAX_RETURN_TO_LENGTH = 2048
 const SAFE_LOCAL_PATH_PATTERN = /^\/(?![/\\])[^\r\n]*$/
