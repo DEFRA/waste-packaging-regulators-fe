@@ -255,7 +255,7 @@ export const caseManagementRecords = [
     ],
     displayData: {
       organisationName: { value: orgs.ashfield.name, type: 'string' },
-      organisationId: {
+      organisationReference: {
         value: ASHFIELD_ORGANISATION_REFERENCE,
         type: 'string'
       }

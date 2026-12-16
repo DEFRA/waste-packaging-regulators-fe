@@ -18,12 +18,13 @@ describe('mapCaseListItemToRow', () => {
     expect(
       mapCaseListItemToRow({
         id: 'case-1',
-        orgId: '100010',
+        orgId: '550e8400-e29b-41d4-a716-446655440000',
         stateId: 'SUBMITTED',
         submittedAt: '2026-11-10T10:30:00.000Z',
         producerType: 'DIRECT_PRODUCER',
         displayData: {
-          organisationName: { value: 'Acme Ltd', type: 'string' }
+          organisationName: { value: 'Acme Ltd', type: 'string' },
+          organisationReference: { value: '100010', type: 'string' }
         }
       })
     ).toEqual({
@@ -37,17 +38,17 @@ describe('mapCaseListItemToRow', () => {
     })
   })
 
-  test('prefers displayData organisationId over internal orgId', () => {
+  test('leaves the organisation ID empty without a reference, never the orgId GUID', () => {
     expect(
       mapCaseListItemToRow({
         id: 'case-g',
         orgId: '550e8400-e29b-41d4-a716-446655440000',
         displayData: {
-          organisationId: { value: '101411', type: 'string' }
+          organisationName: { value: 'Acme Ltd', type: 'string' }
         }
       })
     ).toMatchObject({
-      organisationId: '101411'
+      organisationId: null
     })
   })
 
@@ -55,7 +56,10 @@ describe('mapCaseListItemToRow', () => {
     expect(
       mapCaseListItemToRow({
         id: 'case-2',
-        displayData: { organisationName: 'Plain Ltd', organisationId: 100020 }
+        displayData: {
+          organisationName: 'Plain Ltd',
+          organisationReference: 100020
+        }
       })
     ).toEqual({
       caseId: 'case-2',

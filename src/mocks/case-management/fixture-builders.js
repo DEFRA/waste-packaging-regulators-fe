@@ -134,7 +134,7 @@ export function buildCsocCase({
     timeline: baseTimeline,
     displayData: {
       organisationName: { value: orgName, type: 'string' },
-      organisationId: { value: orgReference, type: 'string' }
+      organisationReference: { value: orgReference, type: 'string' }
     }
   }
 
