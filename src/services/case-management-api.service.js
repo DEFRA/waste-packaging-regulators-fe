@@ -1,5 +1,7 @@
 import { config } from '#config/config.js'
+import { statusCodes } from '#server/common/constants/status-codes.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
+import { ApiError } from './apiBaseClient/api-error.js'
 import { BaseApiService } from './apiBaseClient/base-api.service.js'
 import { buildCaseManagementTrustHeaders } from './case-management/cdp-trust-headers.js'
 
@@ -105,6 +107,26 @@ export class CaseManagementApiService extends BaseApiService {
     return this.postJson('/cases/assign', body, this.getTracingHeader(traceId))
   }
 
+  // Accepts or cancels a case. Only its assignee can; anyone else gets a 409.
+  async applyAction(
+    caseId,
+    actionId,
+    { decision, actorName, actorEmail } = {},
+    traceId
+  ) {
+    const body = {
+      ...(decision != null ? { decision } : {}),
+      ...(actorName != null ? { actorName } : {}),
+      ...(actorEmail != null ? { actorEmail } : {})
+    }
+
+    return this.postJson(
+      `/cases/${encodeURIComponent(String(caseId))}/actions/${encodeURIComponent(String(actionId))}`,
+      body,
+      this.getTracingHeader(traceId)
+    )
+  }
+
   async unassignCases({ caseIds, actorName }, traceId) {
     const body = {
       caseIds,
@@ -117,6 +139,14 @@ export class CaseManagementApiService extends BaseApiService {
       this.getTracingHeader(traceId)
     )
   }
+}
+
+/**
+ * True when Case Management refused a decision and made no change: the case is
+ * not assigned to the caller, it has concluded, or it changed meanwhile (all 409).
+ */
+export function isDecisionRefused(error) {
+  return error instanceof ApiError && error.status === statusCodes.conflict
 }
 
 export function createCaseManagementApiService({

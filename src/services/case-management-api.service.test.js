@@ -1,9 +1,11 @@
 import { describe, expect, test, vi } from 'vitest'
 
 import { config } from '#config/config.js'
+import { ApiError } from './apiBaseClient/api-error.js'
 import {
   CaseManagementApiService,
-  createCaseManagementApiService
+  createCaseManagementApiService,
+  isDecisionRefused
 } from './case-management-api.service.js'
 
 function mockOkResponse(data, status = 200) {
@@ -282,6 +284,77 @@ describe('CaseManagementApiService', () => {
         })
       })
     )
+  })
+})
+
+describe('CaseManagementApiService.applyAction', () => {
+  function serviceWith(fetchImpl) {
+    return new CaseManagementApiService({
+      baseUrl: 'http://localhost:8085',
+      authMode: 'none',
+      headers: { 'x-cdp-client-id': 'frontend' },
+      fetchImpl
+    })
+  }
+
+  test('posts the decision and the actor to POST /cases/{id}/actions/{actionId}', async () => {
+    const responseBody = { id: 'case 1', stateId: 'CANCELLED' }
+    const fetchImpl = vi.fn().mockResolvedValue(mockOkResponse(responseBody))
+
+    const result = await serviceWith(fetchImpl).applyAction(
+      'case 1',
+      'cancel',
+      {
+        decision: { reason: 'incorrect-signer' },
+        actorName: 'Alex Regulator',
+        actorEmail: 'alex@example.com'
+      },
+      'trace-action-1'
+    )
+
+    expect(result).toEqual(responseBody)
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8085/cases/case%201/actions/cancel',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          'x-cdp-request-id': 'trace-action-1'
+        }),
+        body: JSON.stringify({
+          decision: { reason: 'incorrect-signer' },
+          actorName: 'Alex Regulator',
+          actorEmail: 'alex@example.com'
+        })
+      })
+    )
+  })
+
+  test('leaves out a decision and actor fields that are not given', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(mockOkResponse({}))
+
+    await serviceWith(fetchImpl).applyAction('case-1', 'accept')
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8085/cases/case-1/actions/accept',
+      expect.objectContaining({ body: JSON.stringify({}) })
+    )
+  })
+})
+
+describe('isDecisionRefused', () => {
+  test.each([
+    ['not assigned to the caller', 'Not assigned to caller'],
+    ['concluded or changed meanwhile', 'Action not allowed']
+  ])('is true for a 409 from Case Management (%s)', (_label, title) => {
+    expect(isDecisionRefused(new ApiError({ status: 409, title }))).toBe(true)
+  })
+
+  test.each([
+    ['a 400', new ApiError({ status: 400, title: 'Invalid action' })],
+    ['a 500', new ApiError({ status: 500 })],
+    ['another error', new Error('boom')]
+  ])('is false for %s', (_label, error) => {
+    expect(isDecisionRefused(error)).toBe(false)
   })
 })
 

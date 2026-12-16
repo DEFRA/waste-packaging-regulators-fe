@@ -213,7 +213,7 @@ async function renderReasonForm(
   })
 }
 
-async function renderCancellationEmailPreview(
+export async function renderCancellationEmailPreview(
   request,
   h,
   { organisationId, id, reason, locale }

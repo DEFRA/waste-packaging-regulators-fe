@@ -700,6 +700,9 @@
           "viewCertificateForHidden": " for {{year}}",
           "submissionStatusSubmitted": "Submitted"
         }
+      },
+      "decision": {
+        "refused": "This case is no longer assigned to you"
       }
     }
   }

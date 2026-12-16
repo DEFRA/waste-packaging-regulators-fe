@@ -1,3 +1,5 @@
+import { actionOutcome } from './store-actions.js'
+
 const DEFAULT_LIST_PAGE_SIZE = 20
 const MAX_LIST_PAGE_SIZE = 100
 
@@ -454,5 +456,19 @@ export function createCaseManagementStore(records = []) {
     return { ok: true, unassigned, failed }
   }
 
-  return { listCases, getCaseById, assignCases, unassignCases }
+  // Mirrors Case Management (see store-actions.js). Like assign, it leaves the
+  // store unchanged.
+  function applyAction(caseId, actionId, body = {}, actor = {}) {
+    const found = cases.find((item) => item.id === caseId)
+    if (!found || found.nation !== actor.nation) {
+      return { ok: false, status: 404 }
+    }
+
+    const outcome = actionOutcome(found, actionId, body, actor)
+    return outcome.ok
+      ? { ok: true, case: cloneCaseRecord(outcome.case) }
+      : outcome
+  }
+
+  return { listCases, getCaseById, assignCases, unassignCases, applyAction }
 }

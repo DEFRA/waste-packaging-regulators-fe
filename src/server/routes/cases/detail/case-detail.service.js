@@ -5,8 +5,10 @@ import { createCaseManagementApiService } from '#services/case-management-api.se
 import { statusCodes } from '#server/common/constants/status-codes.js'
 import { localeUrl } from '#server/common/helpers/i18n/locale-url.js'
 import { pageI18n } from '#server/common/helpers/i18n/translate.js'
+import { listQueryParams } from '../common/case-url.js'
 import { isPendingCmCase } from '../common/constants.js'
 import { getCaseTypeSource } from '../sources/index.js'
+import { buildCaseDecision } from './case-decision.js'
 import { mapCaseDetailSummary } from './case-summary-mapping.js'
 
 function caseTypesMatch(routeCaseType, actualCaseType) {
@@ -27,14 +29,7 @@ async function loadCaseRecord(api, caseId, traceId) {
 }
 
 function buildCasesBacklinkPath(routePrefix, listQuery) {
-  const backlinkParams = new URLSearchParams()
-  if (listQuery.type) {
-    backlinkParams.set('type', listQuery.type)
-  }
-  if (listQuery.tab) {
-    backlinkParams.set('tab', listQuery.tab)
-  }
-  const backlinkQuery = backlinkParams.toString()
+  const backlinkQuery = listQueryParams(listQuery).toString()
   return backlinkQuery
     ? `${routePrefix}/cases?${backlinkQuery}`
     : `${routePrefix}/cases`
@@ -63,7 +58,13 @@ function buildCaseDetailBase({
   }
 }
 
-function mergeSubmissionViewModel(base, submission, caseRecord, summary) {
+function mergeSubmissionViewModel(
+  base,
+  submission,
+  caseRecord,
+  summary,
+  decisionContext
+) {
   const { submissionI18n, ...submissionFields } = submission
   return {
     ...base,
@@ -76,7 +77,13 @@ function mergeSubmissionViewModel(base, submission, caseRecord, summary) {
     caseSubmissionStatusTag: summary.submissionStatus,
     showAssignee: isPendingCmCase(caseRecord),
     assignee: summary.assignee,
-    assigneeIsUnassigned: !caseRecord.assignedToName && !caseRecord.assignedToId
+    assigneeIsUnassigned:
+      !caseRecord.assignedToName && !caseRecord.assignedToId,
+    decision: buildCaseDecision({
+      caseRecord,
+      registrationType: submissionFields.registrationType,
+      ...decisionContext
+    })
   }
 }
 
@@ -120,7 +127,13 @@ export async function getCaseDetailViewModel({
     backlinkPath: buildCasesBacklinkPath(routePrefix, listQuery)
   })
 
-  return submission
-    ? mergeSubmissionViewModel(base, submission, caseRecord, summary)
+  const viewModel = submission
+    ? mergeSubmissionViewModel(base, submission, caseRecord, summary, {
+        sessionUser,
+        locale,
+        routePrefix,
+        listQuery
+      })
     : base
+  return { ...viewModel, casePending: isPendingCmCase(caseRecord) }
 }

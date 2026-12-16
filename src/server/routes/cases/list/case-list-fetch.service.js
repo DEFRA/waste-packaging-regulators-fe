@@ -61,12 +61,12 @@ export function mapCaseListItemToRow(item) {
   return {
     caseId: item.id,
     organisationName: displayFieldValue(displayData, 'organisationName'),
-    organisationId:
-      displayFieldValue(displayData, 'organisationId') ?? item.orgId ?? null,
+    organisationId: displayFieldValue(displayData, 'organisationReference'),
     dateSubmitted: item.submittedAt ?? null,
     submissionStatus: item.stateId ?? null,
     producerType: item.producerType ?? null,
-    actionedBy: item.assignedToName ?? null
+    // Cases closed before Case Management recorded who closed them keep their assignee.
+    actionedBy: item.closedByName ?? item.assignedToName ?? null
   }
 }
 

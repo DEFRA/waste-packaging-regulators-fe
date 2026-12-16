@@ -209,13 +209,14 @@ describe('#casesList', () => {
     givenCases([
       makeCaseRecord(1, {
         id: dpCaseId,
-        orgId: '100010',
+        orgId: '550e8400-e29b-41d4-a716-446655440010',
         submittedAt: '2026-12-15T10:30:00.000Z',
         displayData: {
           organisationName: {
             value: 'Unassigned Producer Ltd',
             type: 'string'
-          }
+          },
+          organisationReference: { value: '100010', type: 'string' }
         }
       }),
       makeCaseRecord(2, {
@@ -270,14 +271,15 @@ describe('#casesList', () => {
   it('lists open unassigned compliance scheme cases and excludes direct producers', async () => {
     // Arrange
     const schemeCase = makeCaseRecord(1, {
-      orgId: '200001',
+      orgId: '550e8400-e29b-41d4-a716-446655440201',
       producerType: 'COMPLIANCE_SCHEME',
       submittedAt: '2026-12-15T10:30:00.000Z',
       displayData: {
         organisationName: {
           value: 'Unassigned Scheme Ltd',
           type: 'string'
-        }
+        },
+        organisationReference: { value: '200001', type: 'string' }
       }
     })
     givenCases([
