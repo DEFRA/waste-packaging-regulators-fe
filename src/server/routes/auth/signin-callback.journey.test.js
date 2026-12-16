@@ -170,9 +170,7 @@ describe('/signin-oidc with the real Bell strategy', () => {
       .split(';')
       .find((directive) => directive.trim().startsWith('script-src '))
     expect(scriptSrcDirective).toContain(`'nonce-${scriptNonce}'`)
-    expect($('meta[data-signin-url]').attr('data-signin-url')).toBe(
-      authorizeUrl
-    )
+    expect($('link#signin-redirect').attr('href')).toBe(authorizeUrl)
     expect($('script').text()).toContain('window.location.replace(')
     expect(response.payload).toContain('<noscript>')
     expect(cheerio.load(noscriptHtml)('a').attr('href')).toBe(authorizeUrl)
