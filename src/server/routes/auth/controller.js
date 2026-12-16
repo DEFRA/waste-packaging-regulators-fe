@@ -1,6 +1,12 @@
 import Boom from '@hapi/boom'
 import { config } from '#config/config.js'
 import {
+  AUTH_RETURN_TO_COOKIE,
+  clearAuthReturnTo,
+  getAuthReturnLocale,
+  getAuthReturnTo
+} from '#server/auth/auth-return-to.js'
+import {
   BELL_AZURE_AD_B2C_COOKIE,
   buildB2cLogoutUrl,
   getB2cAuthorityPrefix,
@@ -20,12 +26,17 @@ import {
 import { createAccountApiService } from '#services/account-api.service.js'
 import { getLocale } from '#server/common/helpers/i18n/get-locale.js'
 import {
+  isSupportedLocale,
+  normaliseLocale
+} from '#server/common/helpers/i18n/locales.js'
+import {
   clearAuthLocale,
   localeUrl,
   redirectWithLocale
 } from '#server/common/helpers/i18n/locale-url.js'
 import { translate } from '#server/common/helpers/i18n/translate.js'
 import { withForwardedPrefix } from '#server/common/helpers/proxy/forwarded-prefix.js'
+import { clearPendingCaseAction } from '#server/routes/cases/list/pending-action.js'
 
 const MAX_LOGOUT_REDIRECTS = 10
 const DEFAULT_SESSION_COOKIE_NAME = 'session'
@@ -131,6 +142,7 @@ function clearAuthCookies(request, h) {
   for (const path of cookiePaths) {
     h.unstate(sessionCookieName, { path })
     h.unstate(BELL_AZURE_AD_B2C_COOKIE, { path })
+    h.unstate(AUTH_RETURN_TO_COOKIE, { path })
   }
 }
 
@@ -181,10 +193,32 @@ function buildSignOutRedirect(h, azure, request) {
   return h.redirect(buildB2cLogoutUrl(prefix, postLogoutUri))
 }
 
+function resolveSigninLocale(request) {
+  const queryLocale = normaliseLocale(request?.query?.lang)
+  if (isSupportedLocale(queryLocale)) {
+    return queryLocale
+  }
+
+  const sessionLocale =
+    request?.yar?._store === null
+      ? null
+      : normaliseLocale(request?.yar?.get?.('authLocale'))
+  if (isSupportedLocale(sessionLocale)) {
+    return sessionLocale
+  }
+
+  return getAuthReturnLocale(request) || getLocale(request)
+}
+
 function redirectToReturnTo(request, h) {
-  const returnTo = request.yar.get('returnTo') || '/'
-  request.yar.clear('returnTo')
-  const response = redirectWithLocale(h, request, returnTo)
+  const returnTo = getAuthReturnTo(request) || '/'
+  const response = redirectWithLocale(
+    h,
+    request,
+    returnTo,
+    resolveSigninLocale(request)
+  )
+  clearAuthReturnTo(request, h)
   clearAuthLocale(request)
   return response
 }
@@ -218,7 +252,12 @@ function handleFailedSignin(request, h) {
   if (getDeniedSessionUser(request)) {
     return renderErrorPage(h, statusCodes.forbidden)
   }
-  return redirectWithLocale(h, request, SIGN_IN_FAILED_PATH)
+  return redirectWithLocale(
+    h,
+    request,
+    SIGN_IN_FAILED_PATH,
+    resolveSigninLocale(request)
+  )
 }
 
 export const signInFailedController = {
@@ -255,11 +294,12 @@ export const signinOidcController = {
     const apiAccount = createAccountApiService()
     const user = await apiAccount.getAccountDetailsById(profile.oid)
     if (!isRegulator(user)) {
-      request.yar.clear('returnTo')
+      clearAuthReturnTo(request, h)
       clearAuthLocale(request)
       // A refused sign-in leaves the service signed in as nobody, not as
       // whoever this browser signed in as before.
       request.yar.clear('user')
+      clearPendingCaseAction(request)
       // Still signed in at B2C, so the 403 page must offer "Sign out":
       // "Sign in" would only sign the same account straight back in. Only
       // the display name is kept, and it grants no access.

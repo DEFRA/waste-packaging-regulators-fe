@@ -501,6 +501,7 @@ describe('certificates of compliance — journey', () => {
       const detailsPage = loadDetailPage(detailResponse.payload)
       expect(detailsPage.banner.present).toBe(true)
       expect(detailsPage.banner.cancelled).toBe(false)
+      expect(detailsPage.banner.success).toBe(true)
       expect(detailsPage.banner.heading).toBe('Certificate accepted')
       expect(detailsPage.banner.text).toBe('Certificate has been accepted.')
     })

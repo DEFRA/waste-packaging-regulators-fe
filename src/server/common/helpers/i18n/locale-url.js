@@ -50,11 +50,15 @@ export function bindLocaleUrl(locale) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @param {import('@hapi/hapi').Request} request
  * @param {string} path
+ * @param {string} [locale]
  */
-export function redirectWithLocale(h, request, path) {
-  return h.redirect(
-    localeUrl(withForwardedPrefix(request, path), getLocale(request))
-  )
+export function redirectWithLocale(
+  h,
+  request,
+  path,
+  locale = getLocale(request)
+) {
+  return h.redirect(localeUrl(withForwardedPrefix(request, path), locale))
 }
 
 /**

@@ -166,11 +166,11 @@
         {{ tabSummaryText }}
       </p>
       {% if activeTab == 'unassigned' or activeTab == 'assigned-to-me' %}
-        {% set formAction = '/unassign' if activeTab == 'assigned-to-me' else '/assign-to-me' %}
-        <form method="post" action="{{ localeUrl(listPath ~ formAction) }}">
+        <form method="post" action="{{ bulkActionUrl }}">
           {{ wrcCsrfField(CSRFToken) }}
           <input type="hidden" name="type" value="{{ organisationType }}">
           <input type="hidden" name="page" value="{{ pagination.currentPage }}">
+          <input type="hidden" name="actorToken" value="{{ actorToken }}">
           <div class="govuk-form-group{% if errors %} govuk-form-group--error{% endif %}">
             {% if errors and errors.selection %}
               <p id="case-selection-error" class="govuk-error-message" tabindex="-1">

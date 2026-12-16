@@ -1,3 +1,4 @@
+import * as cheerio from 'cheerio'
 import { http, HttpResponse } from 'msw'
 
 // The rest of the suite signs in through a stub strategy, so it never sees how
@@ -31,9 +32,27 @@ import { getMockServer } from '#mocks/server.js'
 import { createServer } from '#server/server.js'
 import { statusCodes } from '#server/common/constants/status-codes.js'
 import { mergeCookiesFromResponse } from '#test-helpers/cookies.js'
+import {
+  applyScenario,
+  mockScenario,
+  resetScenario
+} from '#test-helpers/msw/scenario.js'
 
 const AUTHORITY = `${B2C.instance}/${B2C.domain}/${B2C.userFlow}`
 const SIGN_IN_FAILED = 'Sorry, there was a problem signing you in'
+
+function dropCookie(cookieHeader, name) {
+  return (cookieHeader ?? '')
+    .split('; ')
+    .filter((pair) => pair && !pair.startsWith(`${name}=`))
+    .join('; ')
+}
+
+function getSetCookieHeader(response, name) {
+  return (response.headers['set-cookie'] ?? []).find((header) =>
+    header.startsWith(`${name}=`)
+  )
+}
 
 function idTokenFor(claims) {
   const encode = (value) =>
@@ -85,19 +104,27 @@ describe('/signin-oidc with the real Bell strategy', () => {
   })
 
   afterEach(() => {
-    getMockServer().resetHandlers()
+    resetScenario()
   })
 
-  const get = (url, cookie) =>
-    server.inject({ method: 'GET', url, headers: cookie ? { cookie } : {} })
+  const get = (url, cookie, headers = {}) =>
+    server.inject({
+      method: 'GET',
+      url,
+      headers: { ...headers, ...(cookie ? { cookie } : {}) }
+    })
 
   // Starts sign-in the way a browser does, so a test can come back to the
   // callback holding a genuine state cookie and nonce.
-  async function startSignIn() {
-    const response = await get('/signin-oidc')
+  async function startSignIn(
+    initialCookie = '',
+    signinPath = '/signin-oidc',
+    headers = {}
+  ) {
+    const response = await get(signinPath, initialCookie, headers)
     return {
       response,
-      cookie: mergeCookiesFromResponse('', response),
+      cookie: mergeCookiesFromResponse(initialCookie, response),
       state: new URL(response.headers.location).searchParams.get('state')
     }
   }
@@ -255,5 +282,133 @@ describe('/signin-oidc with the real Bell strategy', () => {
     )
     expect(reload.payload).toContain('Percy Producer')
     expect(reload.payload).toContain('href="/logout"')
+  })
+
+  function setupSearchScenario() {
+    const scenario = mockScenario({
+      organisations: [
+        { name: 'Aldbury Producers Ltd', status: 'pending' },
+        { name: 'Braemar Producers Ltd', status: 'pending' }
+      ]
+    })
+    applyScenario(scenario)
+    issueTokensFor('regulator-oid')
+  }
+
+  it('re-runs search on / after B2C re-authentication even when the session cookie expires mid-login', async () => {
+    setupSearchScenario()
+
+    const searchUrl =
+      '/?type=direct-producers&tab=pending&sort=DateSubmitted%5Bdesc%5D&search=Aldbury'
+
+    const unauthRes = await get(searchUrl)
+    expect(unauthRes.statusCode).toBe(302)
+    expect(unauthRes.headers.location).toBe('/signin-oidc')
+    expect(getSetCookieHeader(unauthRes, 'auth-return-to')).toBeTruthy()
+    const unauthCookies = mergeCookiesFromResponse('', unauthRes)
+
+    const { cookie: preB2cCookies, state } = await startSignIn(unauthCookies)
+    const expiredSessionCookies = dropCookie(preB2cCookies, 'session')
+
+    const callbackRes = await get(
+      `/signin-oidc?code=auth-code&state=${state}`,
+      expiredSessionCookies
+    )
+    expect(callbackRes.statusCode).toBe(302)
+    expect(callbackRes.headers.location).toBe(searchUrl)
+    expect(getSetCookieHeader(callbackRes, 'auth-return-to')).toContain(
+      'Max-Age=0'
+    )
+
+    const signedInCookies = mergeCookiesFromResponse(
+      expiredSessionCookies,
+      callbackRes
+    )
+    const searchRes = await get(callbackRes.headers.location, signedInCookies)
+    expect(searchRes.statusCode).toBe(statusCodes.ok)
+    const $ = cheerio.load(searchRes.payload)
+    expect($('input#search').attr('value')).toBe('Aldbury')
+    expect($('#search-results').text()).toContain('Aldbury Producers Ltd')
+    expect($('#search-results').text()).not.toContain('Braemar Producers Ltd')
+  })
+
+  it('preserves search, Welsh locale, and proxy prefix when session expires mid-login', async () => {
+    setupSearchScenario()
+
+    const proxyHeaders = { 'x-forwarded-prefix': '/certificates-of-compliance' }
+    const searchQuery =
+      '?type=direct-producers&tab=pending&sort=DateSubmitted%5Bdesc%5D&search=Aldbury&lang=cy'
+    const searchUrl = `/${searchQuery}`
+
+    const unauthRes = await get(searchUrl, '', proxyHeaders)
+    expect(unauthRes.statusCode).toBe(302)
+    expect(unauthRes.headers.location).toBe(
+      '/certificates-of-compliance/signin-oidc?lang=cy'
+    )
+    expect(getSetCookieHeader(unauthRes, 'auth-return-to')).toContain(
+      'Path=/certificates-of-compliance'
+    )
+    const unauthCookies = mergeCookiesFromResponse('', unauthRes)
+
+    const { cookie: preB2cCookies, state } = await startSignIn(
+      unauthCookies,
+      '/signin-oidc?lang=cy',
+      proxyHeaders
+    )
+    const expiredSessionCookies = dropCookie(preB2cCookies, 'session')
+
+    const callbackRes = await get(
+      `/signin-oidc?code=auth-code&state=${state}`,
+      expiredSessionCookies,
+      proxyHeaders
+    )
+    expect(callbackRes.statusCode).toBe(302)
+    expect(callbackRes.headers.location).toBe(
+      `/certificates-of-compliance${searchQuery}`
+    )
+    const clearedCookie = getSetCookieHeader(callbackRes, 'auth-return-to')
+    expect(clearedCookie).toContain('Max-Age=0')
+    expect(clearedCookie).toContain('Path=/certificates-of-compliance')
+
+    const signedInCookies = mergeCookiesFromResponse(
+      expiredSessionCookies,
+      callbackRes
+    )
+    const searchRes = await get(searchUrl, signedInCookies, proxyHeaders)
+    expect(searchRes.statusCode).toBe(statusCodes.ok)
+    const $ = cheerio.load(searchRes.payload)
+    expect($('input#search').attr('value')).toBe('Aldbury')
+    expect($('#search-results').text()).toContain('Aldbury Producers Ltd')
+    expect($('#search-results').text()).not.toContain('Braemar Producers Ltd')
+    expect(searchRes.payload).toContain('lang="cy"')
+  })
+
+  it('preserves /sign-in-failed?lang=cy via auth-return-to without leaking Welsh onto non-auth routes', async () => {
+    const searchUrl = '/?type=direct-producers&search=Aldbury&lang=cy'
+
+    const unauthRes = await get(searchUrl)
+    expect(unauthRes.statusCode).toBe(302)
+    const unauthCookies = mergeCookiesFromResponse('', unauthRes)
+
+    const { cookie: preB2cCookies } = await startSignIn(
+      unauthCookies,
+      '/signin-oidc?lang=cy'
+    )
+    const expiredSessionCookies = dropCookie(preB2cCookies, 'session')
+
+    const cookiesPageRes = await get('/cookies', expiredSessionCookies, {
+      'accept-language': 'en-GB'
+    })
+    expect(cookiesPageRes.statusCode).toBe(statusCodes.ok)
+    expect(cookiesPageRes.payload).toContain('lang="en"')
+
+    const failedRes = await get(
+      '/signin-oidc?error=access_denied&error_description=AADB2C90091%3A+cancelled',
+      expiredSessionCookies,
+      { 'accept-language': 'en-GB' }
+    )
+    expect(failedRes.statusCode).toBe(302)
+    expect(failedRes.headers.location).toBe('/sign-in-failed?lang=cy')
+    expect(getSetCookieHeader(failedRes, 'auth-return-to')).toBeUndefined()
   })
 })

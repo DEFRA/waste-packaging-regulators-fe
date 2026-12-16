@@ -31,8 +31,11 @@ export const casesList = {
         {
           method: 'POST',
           path: '/cases/assign-to-me',
+          // Auth is enforced in the handler after payload parsing and Crumb
+          // CSRF validation so expired-session POSTs can stash selections
+          // before redirecting to /signin-oidc.
           options: {
-            auth: SESSION_USER_STRATEGY,
+            auth: false,
             ...casesAssignToMeController
           }
         },
@@ -47,8 +50,10 @@ export const casesList = {
         {
           method: 'POST',
           path: '/cases/unassign',
+          // Same as /cases/assign-to-me: enforce auth in handler after Crumb
+          // CSRF and payload parsing so expired-session POSTs can stash intent.
           options: {
-            auth: SESSION_USER_STRATEGY,
+            auth: false,
             ...casesUnassignController
           }
         }

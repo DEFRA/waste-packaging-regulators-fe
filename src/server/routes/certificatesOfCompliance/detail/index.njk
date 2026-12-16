@@ -20,6 +20,7 @@
     <div class="govuk-grid-column-full">
       {% if successBanner %}
         {{ govukNotificationBanner({
+          type: 'success' if successBanner.type == 'accepted' else undefined,
           classes: 'wrc-notification-banner--cancelled' if successBanner.type == 'cancelled' else '',
           titleText: successBanner.heading,
           html: '
