@@ -68,6 +68,23 @@ describe('mapCaseListItemToRow', () => {
     })
   })
 
+  test('shows who closed a case as actioned by', () => {
+    expect(
+      mapCaseListItemToRow({
+        id: 'case-5',
+        closedByName: 'Casey Closer',
+        assignedToName: null
+      }).actionedBy
+    ).toBe('Casey Closer')
+  })
+
+  test('falls back to the assignee for a case closed before Case Management recorded who closed it', () => {
+    expect(
+      mapCaseListItemToRow({ id: 'case-6', assignedToName: 'Alex Regulator' })
+        .actionedBy
+    ).toBe('Alex Regulator')
+  })
+
   test('reads a display field with no value, or no displayData, as null', () => {
     expect(
       mapCaseListItemToRow({

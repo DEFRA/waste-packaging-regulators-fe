@@ -257,11 +257,17 @@ describe('caseManagementHandlers', () => {
       const response = await applyAction('case-my-cs-01', 'accept')
 
       expect(response.status).toBe(200)
-      expect(await response.json()).toMatchObject({
+      const accepted = await response.json()
+      expect(accepted).toMatchObject({
         id: 'case-my-cs-01',
         stateId: 'ACCEPTED',
-        isTerminal: true
+        isTerminal: true,
+        assignedToId: null,
+        assignedToName: null,
+        closedById: MOCK_AUTH_USER_OIDS.en,
+        closedByName: mockEnglishRegulatorAuditUser.name
       })
+      expect(Date.parse(accepted.closedAt)).not.toBeNaN()
       const after = await fetch(`${BASE_URL}/cases/case-my-cs-01`, {
         headers: HEADERS
       })

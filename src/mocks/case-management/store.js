@@ -466,7 +466,8 @@ export function createCaseManagementStore(records = []) {
   }
 
   // Mirrors Case Management: the action is validated first, then only the
-  // case's assignee may apply it. Like assign, it leaves the store unchanged.
+  // case's assignee may apply it, and the closed case is returned unassigned
+  // with who closed it. Like assign, it leaves the store unchanged.
   function applyAction(caseId, actionId, body = {}, actor = {}) {
     const found = cases.find((item) => item.id === caseId)
     if (!found || found.nation !== actor.nation) {
@@ -511,6 +512,7 @@ export function createCaseManagementStore(records = []) {
       }
     }
 
+    const now = new Date().toISOString()
     return {
       ok: true,
       case: cloneCaseRecord({
@@ -518,7 +520,14 @@ export function createCaseManagementStore(records = []) {
         stateId: toStateId,
         isTerminal: true,
         ...(body.decision ? { decision: { ...body.decision } } : {}),
-        lastModifiedAt: new Date().toISOString()
+        assignedToId: null,
+        assignedToName: null,
+        assignedAt: null,
+        assignedBy: null,
+        closedById: actor.userId,
+        closedByName: body.actorName ?? found.assignedToName,
+        closedAt: now,
+        lastModifiedAt: now
       })
     }
   }
