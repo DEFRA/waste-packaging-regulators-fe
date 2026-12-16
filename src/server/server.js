@@ -99,6 +99,8 @@ function registerAuthStrategy(server) {
     clientId: azureAdB2cConfig.clientId,
     clientSecret: azureAdB2cConfig.clientSecret,
     isSecure: azureAdB2cConfig.isSecure,
+    // Lax so top-level B2C callbacks send the state cookie without Bell's meta-refresh retry
+    isSameSite: 'Lax',
     location: (request) => bellRedirectLocation(request),
     config: {
       tenant: azureAdB2cConfig.domain,

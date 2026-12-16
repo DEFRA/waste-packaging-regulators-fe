@@ -154,6 +154,8 @@ describe('/signin-oidc with the real Bell strategy', () => {
   it('still sends a new sign-in to B2C', async () => {
     const { response, authorizeUrl, state } = await startSignIn()
     const $ = cheerio.load(response.payload)
+    const scriptNonce = $('script').attr('nonce')
+    const noscriptHtml = $('noscript').html() ?? ''
 
     expect(response.statusCode).toBe(statusCodes.ok)
     expect(response.headers.location).toBeUndefined()
@@ -163,9 +165,22 @@ describe('/signin-oidc with the real Bell strategy', () => {
     expect(response.headers['content-security-policy']).toContain(
       "form-action 'self'"
     )
-    expect(getSetCookieHeader(response, 'bell-azure-ad-b2c')).toBeTruthy()
+    expect(scriptNonce).toMatch(/^[a-f0-9]+$/)
+    const scriptSrcDirective = response.headers['content-security-policy']
+      .split(';')
+      .find((directive) => directive.trim().startsWith('script-src '))
+    expect(scriptSrcDirective).toContain(`'nonce-${scriptNonce}'`)
+    expect($('meta[data-signin-url]').attr('data-signin-url')).toBe(
+      authorizeUrl
+    )
+    expect($('script').text()).toContain('window.location.replace(')
+    expect(response.payload).toContain('<noscript>')
+    expect(cheerio.load(noscriptHtml)('a').attr('href')).toBe(authorizeUrl)
+    expect(noscriptHtml).toContain('Continue</a>')
+    expect(getSetCookieHeader(response, 'bell-azure-ad-b2c')).toContain(
+      'SameSite=Lax'
+    )
     expect(authorizeUrl).toContain(`${AUTHORITY}/oauth2/v2.0/authorize`)
-    expect($('a').attr('href')).toBe(authorizeUrl)
     expect(state).toBeTruthy()
   })
 
@@ -175,16 +190,17 @@ describe('/signin-oidc with the real Bell strategy', () => {
       '/signin-oidc?lang=cy',
       { 'x-forwarded-prefix': '/certificates-of-compliance' }
     )
+    const $ = cheerio.load(response.payload)
+    const bellCookie = getSetCookieHeader(response, 'bell-azure-ad-b2c')
 
     expect(response.statusCode).toBe(statusCodes.ok)
     expect(response.headers.location).toBeUndefined()
     expect(response.payload).toContain('<html lang="cy">')
     expect(response.payload).toContain('<title>Mewngofnodi</title>')
-    expect(response.payload).toContain('Parhau')
+    expect($('noscript').html()).toContain('Parhau')
     expect(authorizeUrl).toContain(`${AUTHORITY}/oauth2/v2.0/authorize`)
-    expect(getSetCookieHeader(response, 'bell-azure-ad-b2c')).toContain(
-      'Path=/certificates-of-compliance'
-    )
+    expect(bellCookie).toContain('Path=/certificates-of-compliance')
+    expect(bellCookie).toContain('SameSite=Lax')
   })
 
   it('signs a regulator in', async () => {

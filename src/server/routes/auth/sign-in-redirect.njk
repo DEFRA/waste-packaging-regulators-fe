@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="0;url={{ authorizeUrl }}" data-signin-url="{{ authorizeUrl }}">
+<title>{{ title }}</title>
+<script nonce="{{ nonce }}">window.location.replace(document.querySelector('meta[data-signin-url]').getAttribute('data-signin-url'))</script>
+</head>
+<body>
+<noscript><p><a href="{{ authorizeUrl }}">{{ continueText }}</a></p></noscript>
+</body>
+</html>
