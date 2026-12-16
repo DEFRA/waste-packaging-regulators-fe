@@ -303,7 +303,7 @@ describe('GET /cases/assign-to-me post-reauthentication redirect', () => {
 
       const unauthPost = await app.post(
         actionPath,
-        `type=${type}&page=2&caseIds=${cases[20].id}`,
+        `type=${type}&page=2&caseIds=${cases[0].id}`,
         anonCookie
       )
       expect(unauthPost.statusCode).toBe(302)
@@ -341,7 +341,7 @@ describe('GET /cases/assign-to-me post-reauthentication redirect', () => {
       )
       expect(casesRes.payload).toContain('aria-current="page"')
       expect(casesRes.payload).toContain(
-        cases[20].displayData.organisationName.value
+        cases[0].displayData.organisationName.value
       )
 
       const reloadRes = await app.get(

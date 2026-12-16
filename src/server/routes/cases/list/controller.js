@@ -33,6 +33,14 @@ import {
   TAB_UNASSIGNED
 } from './case-list-banners.js'
 import {
+  CASE_SORT_QUERY_PATTERN,
+  DEFAULT_SORT_BY_TAB,
+  SORT_COLUMNS_BY_TAB,
+  formatCaseSortQuery,
+  isUnsortableColumnForTab,
+  parseCaseSort
+} from './case-list-sort.js'
+import {
   assignCsocCasesToMe,
   fetchCasesListData,
   unassignCsocCases
@@ -56,6 +64,17 @@ const MAX_CASE_PAGE = 1000
 const MAX_CASE_ID_LENGTH = 128
 const MAX_BULK_ACTION_COUNT = 100
 
+const isSortableTab = (tab) => Object.hasOwn(SORT_COLUMNS_BY_TAB, tab)
+
+// The sort a regulator chose for `tab`, or null when they chose none or the tab
+// can't be sorted by it.
+function chosenSortForTab(rawSort, tab) {
+  if (!isSortableTab(tab) || isUnsortableColumnForTab(rawSort, tab)) {
+    return null
+  }
+  return parseCaseSort(rawSort)
+}
+
 const parsePageNumber = (raw) => {
   const page = Number.parseInt(raw, 10)
   return Number.isFinite(page) && page >= 1 ? Math.min(page, MAX_CASE_PAGE) : 1
@@ -76,26 +95,36 @@ function casesListI18nKeyPrefix(organisationType) {
   return organisationType === COMPLIANCE_SCHEMES ? 'schemeList.' : ''
 }
 
-function buildCasesListRedirectUrl(request, locale, { type, tab, page }) {
+function buildCasesListRedirectUrl(
+  request,
+  locale,
+  { type, tab, page, sort = null }
+) {
   const routePrefix = getForwardedPrefix(request)
   const url = bindLocaleUrl(locale)
   const params = new URLSearchParams({
     type,
     tab
   })
+  if (sort) {
+    params.set('sort', formatCaseSortQuery(sort))
+  }
   if (page > 1) {
     params.set('page', String(page))
   }
   return url(`${routePrefix}/cases?${params.toString()}`)
 }
 
-function buildBulkActionUrl(routePrefix, url, { tab, type, page }) {
+function buildBulkActionUrl(routePrefix, url, { tab, type, page, sort }) {
   if (tab !== TAB_UNASSIGNED && tab !== TAB_ASSIGNED_TO_ME) {
     return null
   }
   const actionPath =
     tab === TAB_ASSIGNED_TO_ME ? '/cases/unassign' : '/cases/assign-to-me'
   const params = new URLSearchParams({ type })
+  if (sort) {
+    params.set('sort', formatCaseSortQuery(sort))
+  }
   if (page > 1) {
     params.set('page', String(page))
   }
@@ -119,6 +148,9 @@ function normaliseCaseIds(rawCaseIds) {
 function validateCasesListQuery(query) {
   validateCasesActionQuery(query)
   assertOptionalAllowedValue(query.tab, TABS, 'tab')
+  if (isUnsortableColumnForTab(query.sort, query.tab ?? TAB_UNASSIGNED)) {
+    throw new Error('Invalid sort')
+  }
   return query
 }
 
@@ -130,11 +162,14 @@ function validateCasesActionQuery(query) {
   assertOptionalPattern(query.page, PAGE_QUERY_PATTERN, 'page', {
     allowEmpty: true
   })
+  assertOptionalPattern(query.sort, CASE_SORT_QUERY_PATTERN, 'sort', {
+    allowEmpty: true
+  })
   assertOptionalLang(query.lang)
   return query
 }
 
-function parseBulkCaseActionPayload(request, actionVerb) {
+function parseBulkCaseActionPayload(request, { actionVerb, tab }) {
   const type = request.payload?.type || DIRECT_PRODUCERS
   if (!VALID_ORGANISATION_TYPES.includes(type)) {
     throw Boom.badRequest('Invalid type')
@@ -149,7 +184,20 @@ function parseBulkCaseActionPayload(request, actionVerb) {
     throw Boom.badRequest('Invalid page')
   }
 
+  const rawSort = request.payload?.sort
+  try {
+    assertOptionalPattern(rawSort, CASE_SORT_QUERY_PATTERN, 'sort', {
+      allowEmpty: true
+    })
+  } catch {
+    throw Boom.badRequest('Invalid sort')
+  }
+  if (isUnsortableColumnForTab(rawSort, tab)) {
+    throw Boom.badRequest('Invalid sort')
+  }
+
   const page = parsePageNumber(rawPage)
+  const sort = chosenSortForTab(rawSort, tab)
   const caseIds = normaliseCaseIds(request.payload?.caseIds)
   if (caseIds.length > MAX_BULK_ACTION_COUNT) {
     throw Boom.badRequest(
@@ -162,7 +210,7 @@ function parseBulkCaseActionPayload(request, actionVerb) {
     )
   }
 
-  return { type, page, caseIds }
+  return { type, page, sort, caseIds }
 }
 
 function rethrowOrBadRequest(message) {
@@ -197,9 +245,12 @@ function mapCaseRowsForView(items, locale) {
 async function renderCasesListView(
   request,
   h,
-  { type, tab, page, selectionErrorKey, banners }
+  { type, tab, page, chosenSort, selectionErrorKey, banners }
 ) {
   const sessionUser = requireSessionUserWithNation(request)
+  const sort = isSortableTab(tab)
+    ? (chosenSort ?? DEFAULT_SORT_BY_TAB[tab])
+    : null
 
   const locale = getLocale(request)
   const routePrefix = getForwardedPrefix(request)
@@ -213,7 +264,8 @@ async function renderCasesListView(
       organisationType: type,
       tab,
       page,
-      pageSize: PAGE_SIZE
+      pageSize: PAGE_SIZE,
+      sort
     }
   )
 
@@ -224,10 +276,16 @@ async function renderCasesListView(
   const errorPrefix = translate(locale, 'common.errorPrefix').trim()
   const pageTitle = errors ? `${errorPrefix} ${heading}` : heading
   const i18nKeyPrefix = casesListI18nKeyPrefix(type)
+  const tabListPath = `${routePrefix}/cases?type=${type}&tab=${tab}`
+  const sortQuery = formatCaseSortQuery(chosenSort)
+  const paginationPath = sortQuery
+    ? `${tabListPath}&sort=${sortQuery}`
+    : tabListPath
   const bulkActionUrl = buildBulkActionUrl(routePrefix, url, {
     tab,
     type,
-    page: currentPage
+    page: currentPage,
+    sort: chosenSort
   })
 
   return h
@@ -260,8 +318,15 @@ async function renderCasesListView(
       pagination: {
         currentPage,
         totalPages,
-        baseUrl: url(`${routePrefix}/cases?type=${type}&tab=${tab}`)
+        baseUrl: url(paginationPath)
       },
+      sort: {
+        column: sort?.column ?? null,
+        direction: sort?.direction ?? null,
+        baseUrl: url(tabListPath)
+      },
+      sortable: isSortableTab(tab),
+      sortQuery,
       items: mapCaseRowsForView(items, locale)
     })
     .header('Cache-Control', 'no-cache, no-store, must-revalidate')
@@ -276,7 +341,8 @@ export const casesListController = {
     const {
       type = DIRECT_PRODUCERS,
       tab = TAB_UNASSIGNED,
-      page
+      page,
+      sort
     } = request.query
     const locale = getLocale(request)
     const i18n = pageI18n(locale, 'cases.list')
@@ -287,6 +353,7 @@ export const casesListController = {
       type,
       tab,
       page: parsePageNumber(page),
+      chosenSort: chosenSortForTab(sort, tab),
       selectionErrorKey,
       banners
     })
@@ -297,14 +364,15 @@ async function executeBulkCaseAction(
   request,
   h,
   actionConfig,
-  { sessionUser, type, page, caseIds }
+  { sessionUser, type, page, sort, caseIds }
 ) {
   const { tab, errorSessionKey, resultSessionKey, executeAction } = actionConfig
   const locale = getLocale(request)
   const redirectUrl = buildCasesListRedirectUrl(request, locale, {
     type,
     tab,
-    page
+    page,
+    sort
   })
 
   if (caseIds.length === 0) {
@@ -341,27 +409,36 @@ function createCasesActionGetController(actionConfig) {
           sessionUser,
           type: pending.type,
           page: pending.page,
+          sort: chosenSortForTab(pending.sort, tab),
           caseIds: pending.caseIds
         })
       }
 
       const type = request.query.type || DIRECT_PRODUCERS
       const page = parsePageNumber(request.query.page)
+      const sort = chosenSortForTab(request.query.sort, tab)
       const locale = getLocale(request)
       request.yar.set(resultSessionKey, { type, sessionExpired: true })
       return h.redirect(
-        buildCasesListRedirectUrl(request, locale, { type, tab, page })
+        buildCasesListRedirectUrl(request, locale, { type, tab, page, sort })
       )
     }
   }
 }
 
-function handleUnauthenticatedBulkAction(request, h, actionVerb) {
+function handleUnauthenticatedBulkAction(request, h, actionConfig) {
   const expectedUserId = verifyActorToken(request.payload?.actorToken)
   if (expectedUserId) {
+    const { type, page, sort, caseIds } = parseBulkCaseActionPayload(
+      request,
+      actionConfig
+    )
     storePendingCaseAction(request, {
-      action: actionVerb,
-      ...parseBulkCaseActionPayload(request, actionVerb),
+      action: actionConfig.actionVerb,
+      type,
+      page,
+      sort: formatCaseSortQuery(sort),
+      caseIds,
       expectedUserId
     })
   } else {
@@ -371,7 +448,6 @@ function handleUnauthenticatedBulkAction(request, h, actionVerb) {
 }
 
 function createBulkCaseActionController(actionConfig) {
-  const { actionVerb } = actionConfig
   return {
     validate: {
       query: validateCasesActionQuery,
@@ -380,18 +456,19 @@ function createBulkCaseActionController(actionConfig) {
     handler(request, h) {
       const sessionUser = getSessionUser(request)
       if (!sessionUser) {
-        return handleUnauthenticatedBulkAction(request, h, actionVerb)
+        return handleUnauthenticatedBulkAction(request, h, actionConfig)
       }
 
       assertSessionUserHasNation(sessionUser)
-      const { type, page, caseIds } = parseBulkCaseActionPayload(
+      const { type, page, sort, caseIds } = parseBulkCaseActionPayload(
         request,
-        actionVerb
+        actionConfig
       )
       return executeBulkCaseAction(request, h, actionConfig, {
         sessionUser,
         type,
         page,
+        sort,
         caseIds
       })
     }

@@ -434,3 +434,63 @@ describe('createCaseManagementStore assignCases', () => {
     }
   )
 })
+
+describe('createCaseManagementStore listCases sorting', () => {
+  const store = createCaseManagementStore([
+    makeCase({
+      id: 'case-b',
+      assignedToName: 'Sam Jones',
+      stateId: 'ACCEPTED',
+      submittedAt: '2026-11-12T10:00:00.000Z',
+      displayData: { organisationName: { value: 'Bravo Ltd', type: 'string' } }
+    }),
+    makeCase({
+      id: 'case-a',
+      assignedToName: 'Max Lee',
+      stateId: 'CANCELLED',
+      submittedAt: '2026-11-10T10:00:00.000Z',
+      displayData: { organisationName: { value: 'alpha Ltd', type: 'string' } }
+    }),
+    makeCase({
+      id: 'case-c',
+      assignedToName: 'alex Kerr',
+      stateId: 'SUBMITTED',
+      submittedAt: '2026-11-11T10:00:00.000Z',
+      displayData: {
+        organisationName: { value: 'Charlie Ltd', type: 'string' }
+      }
+    })
+  ])
+
+  const idsFor = (filters) =>
+    store.listCases({ nation: 'ENGLAND', ...filters }).items.map((c) => c.id)
+
+  it.each([
+    [{}, ['case-b', 'case-c', 'case-a']],
+    [{ sort: 'name', dir: 'asc' }, ['case-a', 'case-b', 'case-c']],
+    [{ sort: 'name', dir: 'desc' }, ['case-c', 'case-b', 'case-a']],
+    [{ sort: 'date', dir: 'asc' }, ['case-a', 'case-c', 'case-b']],
+    [{ sort: 'date', dir: 'desc' }, ['case-b', 'case-c', 'case-a']],
+    [{ sort: 'status', dir: 'asc' }, ['case-b', 'case-a', 'case-c']],
+    [{ sort: 'status', dir: 'desc' }, ['case-c', 'case-a', 'case-b']],
+    [{ sort: 'assignee', dir: 'asc' }, ['case-c', 'case-a', 'case-b']],
+    [{ sort: 'assignee', dir: 'desc' }, ['case-b', 'case-a', 'case-c']],
+    [{ sort: 'name' }, ['case-a', 'case-b', 'case-c']],
+    [{ sort: 'unknown', dir: 'asc' }, ['case-b', 'case-c', 'case-a']]
+  ])('orders the list for %o', (filters, expected) => {
+    expect(idsFor(filters)).toEqual(expected)
+  })
+
+  it('breaks ties newest submitted first', () => {
+    const tied = createCaseManagementStore([
+      makeCase({ id: 'older', submittedAt: '2026-11-10T10:00:00.000Z' }),
+      makeCase({ id: 'newer', submittedAt: '2026-11-11T10:00:00.000Z' })
+    ])
+
+    expect(
+      tied
+        .listCases({ nation: 'ENGLAND', sort: 'status', dir: 'asc' })
+        .items.map((c) => c.id)
+    ).toEqual(['newer', 'older'])
+  })
+})

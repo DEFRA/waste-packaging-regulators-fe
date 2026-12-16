@@ -5,6 +5,7 @@
 {% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 {% from "wrc/components/csrf-field/macro.njk" import wrcCsrfField %}
 {% from "wrc/components/search/macro.njk" import wrcSearch %}
+{% from "wrc/components/sorting-column-header/macro.njk" import wrcSortingColumnHeader %}
 {% from "wrc/components/subnavigation/macro.njk" import wrcSubnavigation %}
 {% from "wrc/components/tabs-list/macro.njk" import wrcTabsList %}
 {% from "wrc/components/submission-status-tag/macro.njk" import wrcSubmissionStatusTag %}
@@ -23,6 +24,8 @@
   {% set activeTab = params.activeTab %}
   {% set hasSelectionError = params.hasSelectionError %}
   {% set showActionedBy = params.showActionedBy %}
+  {% set sort = params.sort %}
+  {% set sortable = params.sortable %}
   {% if items.length > 0 %}
     <div class="moj-scrollable-pane" role="region" aria-label="{{ tabSummaryText | capitalize }}" tabindex="0">
       <table class="govuk-table v3-compact-table app-cases-table">
@@ -39,12 +42,23 @@
                 </div>
               </div>
             </th>
-            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationName') }}</th>
-            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationId') }}</th>
-            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.dateSubmitted') }}</th>
-            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.submissionStatus') }}</th>
+            {% if sortable %}
+              {{ wrcSortingColumnHeader({ sort: sort, columnName: 'name', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.organisationName'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
+              <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationId') }}</th>
+              {{ wrcSortingColumnHeader({ sort: sort, columnName: 'date', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.dateSubmitted'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
+              {{ wrcSortingColumnHeader({ sort: sort, columnName: 'status', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.submissionStatus'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
+            {% else %}
+              <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationName') }}</th>
+              <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationId') }}</th>
+              <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.dateSubmitted') }}</th>
+              <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.submissionStatus') }}</th>
+            {% endif %}
             {% if showActionedBy %}
-              <th scope="col" class="govuk-table__header">{{ i18n.t('columns.actionedBy') }}</th>
+              {% if sortable %}
+                {{ wrcSortingColumnHeader({ sort: sort, columnName: 'assignee', columnLabel: i18n.t('columns.actionedBy'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
+              {% else %}
+                <th scope="col" class="govuk-table__header">{{ i18n.t('columns.actionedBy') }}</th>
+              {% endif %}
             {% endif %}
           </tr>
         </thead>
@@ -171,6 +185,9 @@
           <input type="hidden" name="type" value="{{ organisationType }}">
           <input type="hidden" name="page" value="{{ pagination.currentPage }}">
           <input type="hidden" name="actorToken" value="{{ actorToken }}">
+          {% if sortQuery %}
+            <input type="hidden" name="sort" value="{{ sortQuery }}">
+          {% endif %}
           <div class="govuk-form-group{% if errors %} govuk-form-group--error{% endif %}">
             {% if errors and errors.selection %}
               <p id="case-selection-error" class="govuk-error-message" tabindex="-1">
@@ -195,7 +212,9 @@
               pagination: pagination,
               organisationType: organisationType,
               activeTab: activeTab,
-              hasSelectionError: errors and errors.selection
+              hasSelectionError: errors and errors.selection,
+              sortable: sortable,
+              sort: sort
             }) }}
           </div>
         </form>
@@ -215,7 +234,9 @@
           pagination: pagination,
           organisationType: organisationType,
           activeTab: activeTab,
-          showActionedBy: true
+          showActionedBy: true,
+          sortable: sortable,
+          sort: sort
         }) }}
       {% else %}
         <p class="govuk-body">{{ emptyTabMessage }}</p>

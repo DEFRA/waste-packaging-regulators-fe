@@ -109,6 +109,7 @@ describe('#pending-action', () => {
       action: 'assign',
       type: 'direct-producers',
       page: 2,
+      sort: 'name[desc]',
       caseIds: ['case-1', 'case-2'],
       expectedUserId: 'user-oid-1'
     }
@@ -133,6 +134,38 @@ describe('#pending-action', () => {
         expiresAt: now + PENDING_ACTION_TTL_MS
       })
       expect(request.store[PENDING_CASE_ACTION_SESSION_KEY]).toBeUndefined()
+      expect(
+        consumePendingCaseAction(
+          request,
+          { action: 'assign', sessionUserId: 'user-oid-1' },
+          now
+        )
+      ).toBeNull()
+    })
+
+    it('stores no sort when none is given', () => {
+      const now = 1_700_000_000_000
+      const request = makeFakeRequest()
+      const { sort, ...withoutSort } = baseAction
+
+      storePendingCaseAction(request, withoutSort, now)
+
+      expect(request.store[PENDING_CASE_ACTION_SESSION_KEY].sort).toBeNull()
+      expect(
+        consumePendingCaseAction(
+          request,
+          { action: 'assign', sessionUserId: 'user-oid-1' },
+          now
+        )
+      ).toMatchObject({ sort: null })
+    })
+
+    it('rejects a pending action with an invalid sort', () => {
+      const now = 1_700_000_000_000
+      const request = makeFakeRequest()
+
+      storePendingCaseAction(request, { ...baseAction, sort: 'name' }, now)
+
       expect(
         consumePendingCaseAction(
           request,
