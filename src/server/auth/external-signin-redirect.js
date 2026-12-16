@@ -14,18 +14,13 @@ function escapeHtml(value) {
   return String(value).replace(/[&"'<>]/g, (char) => HTML_ESCAPE_MAP[char])
 }
 
-function isHttpProtocol(protocol) {
-  return protocol === 'https:' || protocol === 'http:'
-}
-
 function parseExternalHttpUrl(location) {
   if (typeof location !== 'string' || !/^https?:\/\//i.test(location)) {
     return null
   }
 
   try {
-    const parsed = new URL(location)
-    return isHttpProtocol(parsed.protocol) ? parsed.href : null
+    return new URL(location).href
   } catch {
     return null
   }
@@ -46,14 +41,9 @@ export function buildSigninRedirectHtml(authorizeUrl, locale) {
   return `<!DOCTYPE html><html lang="${safeLocale}"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${safeUrl}"><title>${title}</title></head><body><p><a href="${safeUrl}">${continueText}</a></p></body></html>`
 }
 
-/**
- * Breaks Chrome's `Content-Security-Policy: form-action 'self'` redirect-chain
- * check when a form submission triggers `/signin-oidc` -> B2C authorize URL,
- * preserving Hapi state cookies while starting a fresh non-form navigation.
- *
- * @param {import('@hapi/hapi').Request} request
- * @param {import('@hapi/hapi').ResponseToolkit} h
- */
+// Breaks Chrome's `Content-Security-Policy: form-action 'self'` redirect-chain
+// check when a form submission triggers `/signin-oidc` -> B2C authorize URL,
+// preserving Hapi state cookies while starting a fresh non-form navigation.
 export function convertExternalSigninRedirect(request, h) {
   const { response } = request
   if (!isFoundRedirectResponse(response)) {
@@ -68,9 +58,13 @@ export function convertExternalSigninRedirect(request, h) {
   const locale = getLocale(request)
   const html = buildSigninRedirectHtml(authorizeUrl, locale)
 
-  return h
-    .response(html)
-    .code(statusCodes.ok)
-    .type('text/html')
-    .header('Cache-Control', 'no-store')
+  return (
+    h
+      .response(html)
+      .code(statusCodes.ok)
+      // Blankie only adds CSP when content-type is exact `'text/html'`; Hapi appends `; charset=utf-8` on send.
+      .type('text/html')
+      .header('Cache-Control', 'no-store')
+      .header('Referrer-Policy', 'no-referrer')
+  )
 }

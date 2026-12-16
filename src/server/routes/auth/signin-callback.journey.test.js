@@ -129,7 +129,9 @@ describe('/signin-oidc with the real Bell strategy', () => {
       response,
       cookie: mergeCookiesFromResponse(initialCookie, response),
       authorizeUrl,
-      state: new URL(authorizeUrl).searchParams.get('state')
+      state: authorizeUrl
+        ? new URL(authorizeUrl).searchParams.get('state')
+        : null
     }
   }
 
@@ -155,7 +157,9 @@ describe('/signin-oidc with the real Bell strategy', () => {
 
     expect(response.statusCode).toBe(statusCodes.ok)
     expect(response.headers.location).toBeUndefined()
+    expect(response.headers['content-type']).toBe('text/html; charset=utf-8')
     expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.headers['referrer-policy']).toBe('no-referrer')
     expect(response.headers['content-security-policy']).toContain(
       "form-action 'self'"
     )

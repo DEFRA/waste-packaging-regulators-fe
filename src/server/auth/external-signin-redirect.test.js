@@ -71,8 +71,6 @@ describe('#external-signin-redirect', () => {
 
   describe('convertExternalSigninRedirect', () => {
     it('converts a 302 external authorize redirect into a 200 HTML meta-refresh response', () => {
-      const authorizeUrl =
-        'https://azdcuspoc2.b2clogin.com/tenant/flow/oauth2/v2.0/authorize?client_id=123&state=abc'
       const request = makeRequest()
       const h = makeToolkit()
 
@@ -81,12 +79,16 @@ describe('#external-signin-redirect', () => {
       expect(result).toBe(h.chain)
       expect(h.response).toHaveBeenCalledWith(
         expect.stringContaining(
-          `<meta http-equiv="refresh" content="0;url=${authorizeUrl.replace('&', '&amp;')}">`
+          '<meta http-equiv="refresh" content="0;url=https://azdcuspoc2.b2clogin.com/tenant/flow/oauth2/v2.0/authorize?client_id=123&amp;state=abc">'
         )
       )
       expect(h.chain.code).toHaveBeenCalledWith(statusCodes.ok)
       expect(h.chain.type).toHaveBeenCalledWith('text/html')
       expect(h.chain.header).toHaveBeenCalledWith('Cache-Control', 'no-store')
+      expect(h.chain.header).toHaveBeenCalledWith(
+        'Referrer-Policy',
+        'no-referrer'
+      )
     })
 
     it('uses Welsh locale when requested by query parameter', () => {
