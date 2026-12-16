@@ -702,7 +702,7 @@
         }
       },
       "decision": {
-        "refused": "Action could not be taken as case is assigned to another user"
+        "refused": "This case is no longer assigned to you"
       }
     }
   }

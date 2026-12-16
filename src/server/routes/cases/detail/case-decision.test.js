@@ -161,7 +161,7 @@ describe('buildCaseDecisionMessages', () => {
       errors: {
         summary: [
           {
-            text: 'Action could not be taken as case is assigned to another user'
+            text: 'This case is no longer assigned to you'
           }
         ]
       },

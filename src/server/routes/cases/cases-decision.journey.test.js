@@ -13,8 +13,7 @@ import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
 import { givenCases, makeCaseRecord } from '#test-helpers/cases-list.js'
 
 const ORGS = [{ name: 'Ashby Producers Ltd', status: 'pending' }]
-const REFUSED_TEXT =
-  'Action could not be taken as case is assigned to another user'
+const REFUSED_TEXT = 'This case is no longer assigned to you'
 
 // Every step goes where the previous page points: a link, a form's action or
 // a redirect, so the pages are tested as they are wired together.

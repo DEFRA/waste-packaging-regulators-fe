@@ -248,8 +248,7 @@ describe('#casesDetail', () => {
 
   describe('after a decision', () => {
     let cases
-    const REFUSED_TEXT =
-      'Action could not be taken as case is assigned to another user'
+    const REFUSED_TEXT = 'This case is no longer assigned to you'
     const titleOf = (payload) =>
       payload.match(/<title>\s*([^<]*?)\s*<\/title>/)?.[1]
 
