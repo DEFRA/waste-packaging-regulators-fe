@@ -234,7 +234,7 @@ describe('#casesDetail', () => {
       )
 
       expect(page.statusCode).toBe(200)
-      expect(page.payload).toContain('govuk-notification-banner')
+      expect(page.payload).toContain('govuk-notification-banner--success')
       expect(page.payload).toContain('Certificate accepted')
       expect(page.payload).not.toContain('govuk-error-summary')
 
@@ -250,6 +250,7 @@ describe('#casesDetail', () => {
 
       expect(page.payload).toContain('Certificate cancelled')
       expect(page.payload).toContain('wrc-notification-banner--cancelled')
+      expect(page.payload).not.toContain('govuk-notification-banner--success')
     })
 
     it('shows the refused error once, with the error title prefix', async () => {

@@ -49,6 +49,9 @@ export const casesAcceptGetController = {
 export const casesAcceptPostController = {
   async handler(request, h) {
     const context = await loadCaseForDecision(request)
+    if (!canDecideCase(context.caseRecord, context.sessionUser)) {
+      return refuseDecision(request, h)
+    }
     const choice = request.payload?.['confirm-accept']
 
     if (choice === 'no') {
@@ -61,9 +64,6 @@ export const casesAcceptPostController = {
         context,
         requiredChoiceErrors(context.locale)
       )
-    }
-    if (!canDecideCase(context.caseRecord, context.sessionUser)) {
-      return refuseDecision(request, h)
     }
 
     const { api, caseRecord, sessionUser, traceId } = context

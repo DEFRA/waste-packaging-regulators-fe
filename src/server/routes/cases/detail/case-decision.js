@@ -1,22 +1,20 @@
-import { localeUrl } from '#server/common/helpers/i18n/locale-url.js'
 import { translate } from '#server/common/helpers/i18n/translate.js'
 import {
   translateActionLabels,
   translateSuccessBanner
 } from '#server/routes/certificatesOfCompliance/common/locale-strings.js'
+import { buildCaseUrl } from '../common/case-url.js'
 import { isPendingCmCase } from '../common/constants.js'
 
 function actionUrl(caseRecord, path, { routePrefix, listQuery, locale }) {
-  const params = new URLSearchParams()
-  if (listQuery.type) {
-    params.set('type', listQuery.type)
-  }
-  if (listQuery.tab) {
-    params.set('tab', listQuery.tab)
-  }
-  const query = params.toString()
-  const base = `${routePrefix}/cases/${encodeURIComponent(caseRecord.caseType)}/${encodeURIComponent(caseRecord.id)}/${path}`
-  return localeUrl(query ? `${base}?${query}` : base, locale)
+  return buildCaseUrl({
+    routePrefix,
+    caseType: caseRecord.caseType,
+    id: caseRecord.id,
+    suffix: `/${path}`,
+    query: listQuery,
+    locale
+  })
 }
 
 /**

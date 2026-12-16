@@ -147,6 +147,14 @@ describe('#casesAccept', () => {
       )
     })
 
+    it('sends someone the case is not assigned to back to its details page, even without a choice', async () => {
+      const response = await app.post(acceptUrl(COLLEAGUES), '')
+
+      expect(response.statusCode).toBe(FOUND)
+      expect(response.headers.location).toBe(detailUrl(COLLEAGUES))
+      expect(store.applyAction).not.toHaveBeenCalled()
+    })
+
     it('makes no decision for someone the case is not assigned to', async () => {
       const response = await app.post(
         acceptUrl(COLLEAGUES),

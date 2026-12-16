@@ -5,35 +5,29 @@ import { ApiError } from '#services/apiBaseClient/api-error.js'
 import { createCaseManagementApiService } from '#services/case-management-api.service.js'
 import { statusCodes } from '#server/common/constants/status-codes.js'
 import { getLocale } from '#server/common/helpers/i18n/get-locale.js'
-import { localeUrl } from '#server/common/helpers/i18n/locale-url.js'
 import { getForwardedPrefix } from '#server/common/helpers/proxy/forwarded-prefix.js'
 import { getSessionUser } from '#server/common/helpers/get-session-user.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
 import { translateCoc } from '#server/routes/certificatesOfCompliance/common/locale-strings.js'
 import { getCertificateOfComplianceDetailViewModel } from '#server/routes/certificatesOfCompliance/detail/detail.service.js'
+import { buildCaseUrl } from './case-url.js'
 import { caseDecisionSessionKeys } from './decision-session.js'
 
 /**
- * A case page's address, keeping the list tab and the language, e.g.
- * caseUrl(request, '/accept') for the accept page. Extra query parameters are
- * added when they have a value.
+ * A case page's address for the case in the request, e.g.
+ * caseUrl(request, '/accept') for the accept page.
  */
 export function caseUrl(request, suffix = '', extraParams = {}) {
   const { caseType, id } = request.params
-  const params = new URLSearchParams()
-  for (const name of ['type', 'tab']) {
-    if (request.query[name]) {
-      params.set(name, request.query[name])
-    }
-  }
-  for (const [name, value] of Object.entries(extraParams)) {
-    if (value) {
-      params.set(name, value)
-    }
-  }
-  const query = params.toString()
-  const path = `${getForwardedPrefix(request)}/cases/${encodeURIComponent(caseType)}/${encodeURIComponent(id)}${suffix}`
-  return localeUrl(query ? `${path}?${query}` : path, getLocale(request))
+  return buildCaseUrl({
+    routePrefix: getForwardedPrefix(request),
+    caseType,
+    id,
+    suffix,
+    query: request.query,
+    extraParams,
+    locale: getLocale(request)
+  })
 }
 
 /**
