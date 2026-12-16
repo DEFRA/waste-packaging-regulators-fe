@@ -246,6 +246,27 @@ describe('#casesDetail', () => {
     expect(response.statusCode).toBe(403)
   })
 
+  describe('list tab in links', () => {
+    let cases
+
+    beforeEach(() => {
+      cases = givenDecisionCases(app)
+    })
+
+    it('keeps only an allowed type and tab in the back link and the decision links', async () => {
+      const response = await app.get(
+        `/cases/CSoC/${cases.mine.id}?type=evil&tab=completed`
+      )
+
+      expect(response.statusCode).toBe(200)
+      expect(response.payload).toContain('href="/cases?tab=completed"')
+      expect(response.payload).toContain(
+        `href="/cases/CSoC/${cases.mine.id}/accept?tab=completed"`
+      )
+      expect(response.payload).not.toContain('href="/cases?type=evil')
+    })
+  })
+
   describe('after a decision', () => {
     let cases
     const REFUSED_TEXT = 'This case is no longer assigned to you'

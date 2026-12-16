@@ -34,4 +34,22 @@ describe('buildCaseUrl', () => {
       })
     ).toBe('/cases/CSoC/case-1?type=compliance-schemes')
   })
+
+  test.each([
+    ['an unknown type', { type: 'evil', tab: 'completed' }, '?tab=completed'],
+    [
+      'an unknown tab',
+      { type: 'direct-producers', tab: '<script>' },
+      '?type=direct-producers'
+    ],
+    [
+      'a repeated parameter',
+      { type: ['direct-producers', 'compliance-schemes'] },
+      ''
+    ]
+  ])('drops %s', (_label, query, search) => {
+    expect(buildCaseUrl({ caseType: 'CSoC', id: 'case-1', query })).toBe(
+      `/cases/CSoC/case-1${search}`
+    )
+  })
 })

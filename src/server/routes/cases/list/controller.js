@@ -20,7 +20,10 @@ import {
   VALID_ORGANISATION_TYPES
 } from '#server/routes/certificatesOfCompliance/common/constants.js'
 import { formatDate } from '#server/routes/certificatesOfCompliance/common/dates.js'
-import { CM_SUBMISSION_STATUS_BY_STATE } from '../common/constants.js'
+import {
+  CASE_LIST_TABS as TABS,
+  CM_SUBMISSION_STATUS_BY_STATE
+} from '../common/constants.js'
 import {
   CASES_ASSIGN_ERROR_SESSION_KEY,
   CASES_ASSIGN_RESULT_SESSION_KEY,
@@ -45,12 +48,6 @@ import {
   verifyActorToken
 } from './pending-action.js'
 
-const TABS = [
-  TAB_UNASSIGNED,
-  TAB_ASSIGNED_TO_ME,
-  'assigned-to-team',
-  'completed'
-]
 const PAGE_QUERY_PATTERN = /^-?[A-Za-z0-9]+$/
 const MAX_CASE_PAGE = 1000
 const MAX_CASE_ID_LENGTH = 128
