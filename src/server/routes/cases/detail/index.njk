@@ -16,6 +16,7 @@
         {% if successBanner %}
           {{ govukNotificationBanner({
             type: 'success' if successBanner.type == 'accepted' else undefined,
+            role: 'alert',
             classes: 'wrc-notification-banner--cancelled' if successBanner.type == 'cancelled' else '',
             titleText: successBanner.heading,
             html: '<p class="govuk-body govuk-!-margin-bottom-0">' ~ successBanner.text ~ '</p>'

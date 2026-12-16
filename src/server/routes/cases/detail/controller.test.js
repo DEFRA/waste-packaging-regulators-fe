@@ -289,7 +289,38 @@ describe('#casesDetail', () => {
       expect(page.payload).toContain('Certificate cancelled')
       expect(page.payload).toContain('wrc-notification-banner--cancelled')
       expect(page.payload).not.toContain('govuk-notification-banner--success')
+      expect(page.payload).toMatch(
+        /<div class="govuk-notification-banner wrc-notification-banner--cancelled"[^>]*role="alert"/
+      )
     })
+
+    it.each([
+      [
+        'accepting an accepted case',
+        'accepted',
+        'accept',
+        'confirm-accept=yes'
+      ],
+      [
+        'cancelling a cancelled case',
+        'cancelled',
+        'cancel',
+        'cancel-reason=producer-request'
+      ]
+    ])(
+      'goes back without the error after %s',
+      async (_label, key, step, payload) => {
+        const { page } = await decideThenOpen(
+          `/cases/CSoC/${cases[key].id}/${step}`,
+          payload
+        )
+
+        expect(page.statusCode).toBe(200)
+        expect(page.payload).not.toContain('govuk-error-summary')
+        expect(page.payload).not.toContain(REFUSED_TEXT)
+        expect(titleOf(page.payload)).not.toMatch(/^Error: /)
+      }
+    )
 
     it('shows the refused error once, with the error title prefix', async () => {
       const { page, cookie } = await decideThenOpen(

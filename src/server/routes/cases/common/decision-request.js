@@ -11,6 +11,7 @@ import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulat
 import { translateCoc } from '#server/routes/certificatesOfCompliance/common/locale-strings.js'
 import { getCertificateOfComplianceDetailViewModel } from '#server/routes/certificatesOfCompliance/detail/detail.service.js'
 import { buildCaseUrl } from './case-url.js'
+import { isPendingCmCase } from './constants.js'
 import { caseDecisionSessionKeys } from './decision-session.js'
 
 /**
@@ -99,9 +100,12 @@ export async function getDecisionDocument({
 }
 
 /**
- * No decision was made: back to the details page, which says why once.
+ * No decision was made: back to the details page, which says why once. A case
+ * that is no longer pending goes back without it: its page shows the outcome.
  */
-export function refuseDecision(request, h) {
-  request.yar.set(caseDecisionSessionKeys.refused, request.params.id)
+export function refuseDecision(request, h, caseRecord) {
+  if (!caseRecord || isPendingCmCase(caseRecord)) {
+    request.yar.set(caseDecisionSessionKeys.refused, request.params.id)
+  }
   return h.redirect(caseUrl(request))
 }

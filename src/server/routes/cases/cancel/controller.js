@@ -65,7 +65,7 @@ async function renderReasonForm(
 async function loadCancelStep(request, h, reason) {
   const context = await loadCaseForDecision(request)
   if (!canDecideCase(context.caseRecord, context.sessionUser)) {
-    return { response: refuseDecision(request, h) }
+    return { response: refuseDecision(request, h, context.caseRecord) }
   }
   if (!isValidCancelReason(reason)) {
     return { response: h.redirect(reasonUrl(request, null)) }
@@ -77,7 +77,7 @@ export const casesCancelReasonGetController = {
   async handler(request, h) {
     const context = await loadCaseForDecision(request)
     if (!canDecideCase(context.caseRecord, context.sessionUser)) {
-      return refuseDecision(request, h)
+      return refuseDecision(request, h, context.caseRecord)
     }
     const { reason } = request.query
     return renderReasonForm(request, h, context, {
@@ -90,7 +90,7 @@ export const casesCancelReasonPostController = {
   async handler(request, h) {
     const context = await loadCaseForDecision(request)
     if (!canDecideCase(context.caseRecord, context.sessionUser)) {
-      return refuseDecision(request, h)
+      return refuseDecision(request, h, context.caseRecord)
     }
     const reason = request.payload?.['cancel-reason']
     if (!isValidCancelReason(reason)) {
