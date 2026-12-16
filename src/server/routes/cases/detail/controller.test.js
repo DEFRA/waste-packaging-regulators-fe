@@ -397,6 +397,32 @@ describe('#casesDetail', () => {
       expect(other.payload).not.toContain(REFUSED_TEXT)
     })
 
+    it('keeps a message for its case when another case is opened first', async () => {
+      const decided = await app.post(
+        `/cases/CSoC/${cases.mine.id}/accept`,
+        'confirm-accept=yes'
+      )
+      const refused = await app.post(
+        `/cases/CSoC/${cases.colleagues.id}/accept`,
+        'confirm-accept=yes',
+        app.nextCookie(decided, app.authCookie)
+      )
+      const cookie = app.nextCookie(refused, app.authCookie)
+
+      const other = await app.get(`/cases/CSoC/${cases.unassigned.id}`, cookie)
+      const own = await app.get(
+        `/cases/CSoC/${cases.colleagues.id}`,
+        app.nextCookie(other, cookie)
+      )
+      const ownAccepted = await app.get(
+        `/cases/CSoC/${cases.mine.id}`,
+        app.nextCookie(own, app.nextCookie(other, cookie))
+      )
+
+      expect(own.payload).toContain(REFUSED_TEXT)
+      expect(ownAccepted.payload).toContain('Certificate accepted')
+    })
+
     it('shows nothing on a plain visit', async () => {
       const response = await app.get(`/cases/CSoC/${cases.mine.id}`)
 

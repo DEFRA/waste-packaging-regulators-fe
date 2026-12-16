@@ -8,13 +8,20 @@ export const caseDecisionSessionKeys = {
 }
 
 /**
- * Reads and clears the one-time messages; only those about this case count.
+ * Reads the one-time messages about this case and clears them; messages about
+ * another case stay for that case's page.
  */
 export function takeCaseDecisionMessages(session, caseId) {
-  const refused = session.get(caseDecisionSessionKeys.refused, true)
-  const outcome = session.get(caseDecisionSessionKeys.outcome, true)
-  return {
-    refused: refused === caseId,
-    outcome: outcome?.caseId === caseId ? outcome.outcome : null
+  const refused = session.get(caseDecisionSessionKeys.refused) === caseId
+  const outcome = session.get(caseDecisionSessionKeys.outcome)
+  const isOwnOutcome = outcome?.caseId === caseId
+
+  if (refused) {
+    session.clear(caseDecisionSessionKeys.refused)
   }
+  if (isOwnOutcome) {
+    session.clear(caseDecisionSessionKeys.outcome)
+  }
+
+  return { refused, outcome: isOwnOutcome ? outcome.outcome : null }
 }
