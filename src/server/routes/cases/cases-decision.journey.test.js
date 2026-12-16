@@ -8,17 +8,11 @@ vi.mock('#services/govuk-notify.service.js', async (importOriginal) => {
 })
 
 import { config } from '#config/config.js'
-import { caseManagementHandlers } from '#mocks/case-management/handlers.js'
-import { createCaseManagementStore } from '#mocks/case-management/store.js'
-import { caseManagementRecords } from '#mocks/case-management/fixtures.js'
-import { getMockServer } from '#mocks/server.js'
+import { MOCK_AUTH_USER_OIDS } from '#mocks/mock-auth-users.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
+import { givenCases, makeCaseRecord } from '#test-helpers/cases-list.js'
 
-// Cases from the shared Case Management fixtures, named by who holds them.
-const MINE = '01JBR0MYDP01'
-const MINE_ACME = '01JBR0MYDP02'
-const COLLEAGUES = '01JBR0ASSIGNEDDP02'
-const UNASSIGNED = '01JBR0UNASSIGNEDDP01'
+const ORGS = [{ name: 'Ashby Producers Ltd', status: 'pending' }]
 const REFUSED_TEXT =
   'Action could not be taken as case is assigned to another user'
 
@@ -27,12 +21,30 @@ const REFUSED_TEXT =
 describe('case decisions — journey', () => {
   const app = setupRegulatorsApp()
   let store
+  let cases
 
   beforeEach(() => {
     config.set('caseManagement.enabled', true)
-    store = createCaseManagementStore(caseManagementRecords)
+    const producer = app.given(ORGS).byName('Ashby Producers Ltd')
+    const caseFor = (index, overrides = {}) =>
+      makeCaseRecord(index, {
+        orgId: producer.organisationId,
+        sourceSystemId: producer.declarationId,
+        ...overrides
+      })
+    cases = {
+      mine: caseFor(1, {
+        assignedToId: MOCK_AUTH_USER_OIDS.en,
+        assignedToName: 'James Walker'
+      }),
+      colleagues: caseFor(2, {
+        assignedToId: 'caseworker-2',
+        assignedToName: 'Sam Patel'
+      }),
+      unassigned: caseFor(3)
+    }
+    store = givenCases(Object.values(cases))
     vi.spyOn(store, 'applyAction')
-    getMockServer().use(...caseManagementHandlers(store))
   })
 
   afterEach(() => {
@@ -69,7 +81,7 @@ describe('case decisions — journey', () => {
 
   it('the assignee accepts a case from its details page', async () => {
     const browser = browse()
-    const details = await browser.get(`/cases/CSoC/${MINE}`)
+    const details = await browser.get(`/cases/CSoC/${cases.mine.id}`)
 
     const acceptPage = await browser.get(
       buttonHref(details, 'Accept certificate')
@@ -85,7 +97,7 @@ describe('case decisions — journey', () => {
     expect(after.statusCode).toBe(200)
     expect(bannerHeading(after)).toBe('Certificate accepted')
     expect(store.applyAction).toHaveBeenCalledWith(
-      MINE,
+      cases.mine.id,
       'accept',
       expect.any(Object),
       expect.any(Object)
@@ -94,7 +106,7 @@ describe('case decisions — journey', () => {
 
   it('the assignee cancels a case, checking the email preview on the way', async () => {
     const browser = browse()
-    const details = await browser.get(`/cases/CSoC/${MINE_ACME}`)
+    const details = await browser.get(`/cases/CSoC/${cases.mine.id}`)
 
     const reasonPage = await browser.get(
       buttonHref(details, 'Cancel certificate')
@@ -119,7 +131,7 @@ describe('case decisions — journey', () => {
 
     expect(bannerHeading(after)).toBe('Certificate cancelled')
     expect(store.applyAction).toHaveBeenCalledWith(
-      MINE_ACME,
+      cases.mine.id,
       'cancel',
       expect.objectContaining({
         decision: { reason: expect.any(String) }
@@ -129,10 +141,10 @@ describe('case decisions — journey', () => {
   })
 
   it.each([
-    ['a colleague’s case', COLLEAGUES],
-    ['an unassigned case', UNASSIGNED]
-  ])('anyone but the assignee sees no buttons on %s', async (_label, id) => {
-    const details = await browse().get(`/cases/CSoC/${id}`)
+    ['a colleague’s case', 'colleagues'],
+    ['an unassigned case', 'unassigned']
+  ])('anyone but the assignee sees no buttons on %s', async (_label, key) => {
+    const details = await browse().get(`/cases/CSoC/${cases[key].id}`)
 
     expect(details.statusCode).toBe(200)
     expect(page(details)('[data-testid="case-decision-buttons"]')).toHaveLength(
@@ -142,7 +154,7 @@ describe('case decisions — journey', () => {
 
   it('a case that changes hands before the decision shows the error and makes no decision', async () => {
     const browser = browse()
-    const details = await browser.get(`/cases/CSoC/${MINE}`)
+    const details = await browser.get(`/cases/CSoC/${cases.mine.id}`)
     const acceptPage = await browser.get(
       buttonHref(details, 'Accept certificate')
     )

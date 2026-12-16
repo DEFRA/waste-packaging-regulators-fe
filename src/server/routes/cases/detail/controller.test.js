@@ -2,7 +2,9 @@ import { config } from '#config/config.js'
 import { caseManagementHandlers } from '#mocks/case-management/handlers.js'
 import { createCaseManagementStore } from '#mocks/case-management/store.js'
 import { caseManagementRecords } from '#mocks/case-management/fixtures.js'
+import { MOCK_AUTH_USER_OIDS } from '#mocks/mock-auth-users.js'
 import { getMockServer } from '#mocks/server.js'
+import { makeCaseRecord } from '#test-helpers/cases-list.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
 import { CANCELLED_STATUS } from '#server/routes/certificatesOfCompliance/common/constants.js'
@@ -36,6 +38,34 @@ function givenCases(records) {
   getMockServer().use(
     ...caseManagementHandlers(createCaseManagementStore(records))
   )
+}
+
+// The decision tests declare their own organisation and cases, by who holds them.
+function givenDecisionCases(app) {
+  const producer = app
+    .given([{ name: 'Ashby Producers Ltd', status: 'pending' }])
+    .byName('Ashby Producers Ltd')
+  const caseFor = (index, overrides = {}) =>
+    makeCaseRecord(index, {
+      orgId: producer.organisationId,
+      sourceSystemId: producer.declarationId,
+      ...overrides
+    })
+  const cases = {
+    mine: caseFor(1, {
+      assignedToId: MOCK_AUTH_USER_OIDS.en,
+      assignedToName: 'James Walker'
+    }),
+    unassigned: caseFor(2),
+    colleagues: caseFor(3, {
+      assignedToId: 'caseworker-2',
+      assignedToName: 'Sam Patel'
+    }),
+    accepted: caseFor(4, { stateId: 'ACCEPTED', isTerminal: true }),
+    cancelled: caseFor(5, { stateId: 'CANCELLED', isTerminal: true })
+  }
+  givenCases(Object.values(cases))
+  return cases
 }
 
 describe('#casesDetail', () => {
@@ -104,28 +134,33 @@ describe('#casesDetail', () => {
 
   describe('decision buttons', () => {
     const buttonsShown = (payload) => payload.includes('case-decision-buttons')
+    let cases
+
+    beforeEach(() => {
+      cases = givenDecisionCases(app)
+    })
 
     it('shows accept and cancel on a pending case assigned to me', async () => {
-      const response = await app.get('/cases/CSoC/01JBR0MYDP01')
+      const response = await app.get(`/cases/CSoC/${cases.mine.id}`)
 
       expect(response.statusCode).toBe(200)
       expect(response.payload).toContain(
-        'href="/cases/CSoC/01JBR0MYDP01/accept"'
+        `href="/cases/CSoC/${cases.mine.id}/accept"`
       )
       expect(response.payload).toContain(
-        'href="/cases/CSoC/01JBR0MYDP01/cancel/reason"'
+        `href="/cases/CSoC/${cases.mine.id}/cancel/reason"`
       )
       expect(response.payload).toContain('Accept certificate')
       expect(response.payload).toContain('Cancel certificate')
     })
 
     it.each([
-      ['a pending case nobody has', '01JBR0UNASSIGNEDDP01'],
-      ['a pending case assigned to a colleague', '01JBR0ASSIGNEDDP02'],
-      ['an accepted case', '01JBR0ACCEPTEDSCHEME01'],
-      ['a cancelled case', '01JBR0CANCELLEDDP01']
-    ])('shows no buttons on %s', async (_label, caseId) => {
-      const response = await app.get(`/cases/CSoC/${caseId}`)
+      ['a pending case nobody has', 'unassigned'],
+      ['a pending case assigned to a colleague', 'colleagues'],
+      ['an accepted case', 'accepted'],
+      ['a cancelled case', 'cancelled']
+    ])('shows no buttons on %s', async (_label, key) => {
+      const response = await app.get(`/cases/CSoC/${cases[key].id}`)
 
       expect(response.statusCode).toBe(200)
       expect(buttonsShown(response.payload)).toBe(false)
@@ -212,12 +247,15 @@ describe('#casesDetail', () => {
   })
 
   describe('after a decision', () => {
-    const MINE = '01JBR0MYDP01'
-    const COLLEAGUES = '01JBR0ASSIGNEDDP02'
+    let cases
     const REFUSED_TEXT =
       'Action could not be taken as case is assigned to another user'
     const titleOf = (payload) =>
       payload.match(/<title>\s*([^<]*?)\s*<\/title>/)?.[1]
+
+    beforeEach(() => {
+      cases = givenDecisionCases(app)
+    })
 
     // Makes a decision, then opens the page it redirects to with the same session.
     async function decideThenOpen(path, payload) {
@@ -229,7 +267,7 @@ describe('#casesDetail', () => {
 
     it('shows the accepted banner once', async () => {
       const { page, cookie } = await decideThenOpen(
-        `/cases/CSoC/${MINE}/accept`,
+        `/cases/CSoC/${cases.mine.id}/accept`,
         'confirm-accept=yes'
       )
 
@@ -238,13 +276,13 @@ describe('#casesDetail', () => {
       expect(page.payload).toContain('Certificate accepted')
       expect(page.payload).not.toContain('govuk-error-summary')
 
-      const again = await app.get(`/cases/CSoC/${MINE}`, cookie)
+      const again = await app.get(`/cases/CSoC/${cases.mine.id}`, cookie)
       expect(again.payload).not.toContain('Certificate accepted')
     })
 
     it('shows the cancelled banner', async () => {
       const { page } = await decideThenOpen(
-        `/cases/CSoC/${MINE}/cancel`,
+        `/cases/CSoC/${cases.mine.id}/cancel`,
         'cancel-reason=producer-request'
       )
 
@@ -255,7 +293,7 @@ describe('#casesDetail', () => {
 
     it('shows the refused error once, with the error title prefix', async () => {
       const { page, cookie } = await decideThenOpen(
-        `/cases/CSoC/${COLLEAGUES}/accept`,
+        `/cases/CSoC/${cases.colleagues.id}/accept`,
         'confirm-accept=yes'
       )
 
@@ -265,14 +303,14 @@ describe('#casesDetail', () => {
       expect(titleOf(page.payload)).toMatch(/^Error: /)
       expect(page.payload).not.toContain('govuk-notification-banner')
 
-      const again = await app.get(`/cases/CSoC/${COLLEAGUES}`, cookie)
+      const again = await app.get(`/cases/CSoC/${cases.colleagues.id}`, cookie)
       expect(again.payload).not.toContain(REFUSED_TEXT)
       expect(titleOf(again.payload)).not.toMatch(/^Error: /)
     })
 
     it('uses the Welsh error title prefix, with the English text until it is translated', async () => {
       const { page } = await decideThenOpen(
-        `/cases/CSoC/${COLLEAGUES}/accept?lang=cy`,
+        `/cases/CSoC/${cases.colleagues.id}/accept?lang=cy`,
         'confirm-accept=yes'
       )
 
@@ -283,19 +321,19 @@ describe('#casesDetail', () => {
 
     it('does not show a message meant for another case', async () => {
       const refused = await app.post(
-        `/cases/CSoC/${COLLEAGUES}/accept`,
+        `/cases/CSoC/${cases.colleagues.id}/accept`,
         'confirm-accept=yes'
       )
       const cookie = app.nextCookie(refused, app.authCookie)
 
-      const other = await app.get(`/cases/CSoC/${MINE}`, cookie)
+      const other = await app.get(`/cases/CSoC/${cases.mine.id}`, cookie)
 
       expect(other.payload).not.toContain('govuk-error-summary')
       expect(other.payload).not.toContain(REFUSED_TEXT)
     })
 
     it('shows nothing on a plain visit', async () => {
-      const response = await app.get(`/cases/CSoC/${MINE}`)
+      const response = await app.get(`/cases/CSoC/${cases.mine.id}`)
 
       expect(response.payload).not.toContain('govuk-error-summary')
       expect(response.payload).not.toContain('govuk-notification-banner')
