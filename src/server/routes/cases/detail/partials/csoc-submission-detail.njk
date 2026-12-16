@@ -65,7 +65,7 @@
       <div class="govuk-summary-list__row">
         <dt class="govuk-summary-list__key">{{ submissionI18n.t('summary.submissionStatus') }}</dt>
         <dd class="govuk-summary-list__value">
-          {{ wrcSubmissionStatusTag({ status: caseSubmissionStatusTag, locale: locale }) }}
+          {{ wrcSubmissionStatusTag({ status: submissionStatus, locale: locale }) }}
         </dd>
       </div>
       {% if showSubmittedOn %}
