@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
 import hapi from '@hapi/hapi'
 import {
+  AUTH_RETURN_TO_COOKIE,
+  AUTH_RETURN_TO_TTL_MS
+} from './auth-return-to.js'
+import {
   SESSION_USER_STRATEGY,
   redirectToSignIn,
   registerSessionUserStrategy,
@@ -26,18 +30,23 @@ const buildToolkit = () => {
   const takeover = vi.fn(() => 'takeover-response')
   return {
     takeover,
+    state: vi.fn(),
     redirect: vi.fn((url) => ({ url, takeover })),
     authenticated: vi.fn((data) => ({ authenticated: data }))
   }
 }
 
 describe('redirectToSignIn', () => {
-  it('stores the path and query as returnTo in the session', () => {
+  it('stores the path and query as returnTo in the session and cookie', () => {
     const request = buildRequest({ search: '?tab=pending&page=2' })
+    const h = buildToolkit()
 
-    redirectToSignIn(request, buildToolkit())
+    redirectToSignIn(request, h)
 
     expect(request.store.get('returnTo')).toBe('/some/path?tab=pending&page=2')
+    expect(h.state).toHaveBeenCalledWith(AUTH_RETURN_TO_COOKIE, {
+      returnTo: '/some/path?tab=pending&page=2'
+    })
   })
 
   it('redirects to /signin-oidc', () => {
@@ -56,6 +65,10 @@ describe('redirectToSignIn', () => {
     redirectToSignIn(request, h)
 
     expect(request.store.get('authLocale')).toBe('cy')
+    expect(h.state).toHaveBeenCalledWith(AUTH_RETURN_TO_COOKIE, {
+      returnTo: '/some/path?lang=cy',
+      authLocale: 'cy'
+    })
     expect(h.redirect).toHaveBeenCalledWith('/signin-oidc?lang=cy')
   })
 
@@ -69,6 +82,9 @@ describe('redirectToSignIn', () => {
     expect(request.store.get('returnTo')).toBe(
       '/certificates-of-compliance/some/path'
     )
+    expect(h.state).toHaveBeenCalledWith(AUTH_RETURN_TO_COOKIE, {
+      returnTo: '/certificates-of-compliance/some/path'
+    })
     expect(h.redirect).toHaveBeenCalledWith(
       '/certificates-of-compliance/signin-oidc'
     )
@@ -124,5 +140,8 @@ describe('registerSessionUserStrategy', () => {
 
     await expect(server.initialize()).resolves.toBeUndefined()
     expect(server.auth.settings.default).toBeNull()
+    expect(server.states.cookies['auth-return-to'].ttl).toBe(
+      AUTH_RETURN_TO_TTL_MS
+    )
   })
 })
