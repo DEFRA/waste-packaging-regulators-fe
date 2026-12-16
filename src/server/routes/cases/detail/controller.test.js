@@ -338,6 +338,41 @@ describe('#casesDetail', () => {
       expect(titleOf(again.payload)).not.toMatch(/^Error: /)
     })
 
+    it('shows nothing when Case Management refuses because the case closed meanwhile', async () => {
+      const store = createCaseManagementStore(Object.values(cases))
+      vi.spyOn(store, 'applyAction').mockReturnValue({
+        ok: false,
+        status: 409,
+        title: 'Action not allowed',
+        detail: 'Closed meanwhile.'
+      })
+      getMockServer().use(...caseManagementHandlers(store))
+
+      const refused = await app.post(
+        `/cases/CSoC/${cases.mine.id}/accept`,
+        'confirm-accept=yes'
+      )
+      givenCases([
+        {
+          ...cases.mine,
+          stateId: 'ACCEPTED',
+          isTerminal: true,
+          assignedToId: null,
+          assignedToName: null
+        }
+      ])
+      const page = await app.get(
+        refused.headers.location,
+        app.nextCookie(refused, app.authCookie)
+      )
+
+      expect(page.statusCode).toBe(200)
+      expect(page.payload).not.toContain('govuk-error-summary')
+      expect(page.payload).not.toContain(REFUSED_TEXT)
+      expect(titleOf(page.payload)).not.toMatch(/^Error: /)
+      expect(page.payload).not.toContain('govuk-notification-banner')
+    })
+
     it('uses the Welsh error title prefix, with the English text until it is translated', async () => {
       const { page } = await decideThenOpen(
         `/cases/CSoC/${cases.colleagues.id}/accept?lang=cy`,

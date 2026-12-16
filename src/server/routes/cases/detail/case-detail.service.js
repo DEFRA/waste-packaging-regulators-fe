@@ -133,7 +133,7 @@ export async function getCaseDetailViewModel({
     backlinkPath: buildCasesBacklinkPath(routePrefix, listQuery)
   })
 
-  return submission
+  const viewModel = submission
     ? mergeSubmissionViewModel(base, submission, caseRecord, summary, {
         sessionUser,
         locale,
@@ -141,4 +141,5 @@ export async function getCaseDetailViewModel({
         listQuery
       })
     : base
+  return { ...viewModel, casePending: isPendingCmCase(caseRecord) }
 }
