@@ -1,4 +1,5 @@
 import { config } from '#config/config.js'
+import { statusCodes } from '#server/common/constants/status-codes.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
 import { ApiError } from './apiBaseClient/api-error.js'
 import { BaseApiService } from './apiBaseClient/base-api.service.js'
@@ -145,7 +146,7 @@ export class CaseManagementApiService extends BaseApiService {
  * not assigned to the caller, it has concluded, or it changed meanwhile (all 409).
  */
 export function isDecisionRefused(error) {
-  return error instanceof ApiError && error.status === 409
+  return error instanceof ApiError && error.status === statusCodes.conflict
 }
 
 export function createCaseManagementApiService({
