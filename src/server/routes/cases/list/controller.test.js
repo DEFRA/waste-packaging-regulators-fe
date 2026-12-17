@@ -181,6 +181,16 @@ describe('#casesList', () => {
     expect(response.payload).toContain('UNDER_REVIEW')
   })
 
+  it('renders a selection checkbox when stateId is missing', async () => {
+    const caseId = randomUUID()
+    givenCases([makeCaseRecord(1, { id: caseId, stateId: null })])
+
+    const response = await app.get('/cases')
+
+    const $ = cheerio.load(response.payload)
+    expect($(`input#select-${caseId}[name="caseIds"]`)).toHaveLength(1)
+  })
+
   it('shows the page layout', async () => {
     // Arrange
     givenCases([])

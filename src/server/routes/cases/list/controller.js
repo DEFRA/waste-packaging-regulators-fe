@@ -186,8 +186,7 @@ function mapCaseRowsForView(items, locale) {
   return items.map((item) => ({
     ...item,
     isSelectable:
-      String(item.submissionStatus ?? '').toUpperCase() !==
-      CM_CASE_STATE_CANCELLED,
+      String(item.submissionStatus).toUpperCase() !== CM_CASE_STATE_CANCELLED,
     dateSubmitted: formatDate(item.dateSubmitted, locale),
     submissionStatus:
       CM_SUBMISSION_STATUS_BY_STATE[item.submissionStatus] ??
