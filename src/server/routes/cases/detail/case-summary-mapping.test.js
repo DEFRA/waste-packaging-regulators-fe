@@ -2,13 +2,9 @@ import { describe, expect, test } from 'vitest'
 
 import {
   CM_CASE_STATE_CANCELLED,
-  CM_CASE_STATE_SUBMITTED,
-  CM_SUBMISSION_STATUS_BY_STATE
+  CM_CASE_STATE_SUBMITTED
 } from '../common/constants.js'
 import { mapCaseDetailSummary, mapTimelineRow } from './case-summary-mapping.js'
-
-const PENDING_SUBMISSION_STATUS =
-  CM_SUBMISSION_STATUS_BY_STATE[CM_CASE_STATE_SUBMITTED]
 
 describe('case-summary-mapping', () => {
   test('maps case summary and marks intake as System', () => {
@@ -36,7 +32,6 @@ describe('case-summary-mapping', () => {
     )
 
     expect(summary.organisationName).toBe('Howco Group plc')
-    expect(summary.submissionStatus).toBe(PENDING_SUBMISSION_STATUS)
     expect(summary.assignee).toBe('Unassigned')
     expect(summary.timeline[0].by).toBe('System')
   })

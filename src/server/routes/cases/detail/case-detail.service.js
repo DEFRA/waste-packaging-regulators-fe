@@ -74,7 +74,6 @@ function mergeSubmissionViewModel(
     heading: submissionFields.companyName || base.heading,
     backlink: base.backlink,
     backlinkText: base.backlinkText,
-    caseSubmissionStatusTag: summary.submissionStatus,
     showAssignee: isPendingCmCase(caseRecord),
     assignee: summary.assignee,
     assigneeIsUnassigned:

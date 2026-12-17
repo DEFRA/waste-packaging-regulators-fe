@@ -16,7 +16,10 @@ import {
   mapCompaniesHouseNumberFromWasteOrganisation,
   mapRegistrationTypeToOrganisationType
 } from '../common/registration-type.js'
-import { mapDeclarationStatusToReviewStatus } from '../actions/status.js'
+import {
+  mapDeclarationStatusToReviewStatus,
+  mapDetailSubmissionStatusTag
+} from '../actions/status.js'
 import { buildCertificateDetailActions } from '../actions/detail-actions.js'
 import { findSubmittedAuditUser } from './audit.js'
 import {
@@ -180,6 +183,7 @@ function buildDeclarationViewModel(
     companyName,
     declarationStatus: data.status,
     reviewStatus,
+    submissionStatus: mapDetailSubmissionStatusTag(data.status, reviewStatus),
     showDeclaration: true,
     showSubmittedOn: true,
     showNameOnAccount: true,
@@ -326,6 +330,7 @@ export function mapObligationToDetail(
     companyName: displayOrNoData(companyName, locale),
     declarationStatus: 'Unsubmitted',
     reviewStatus: null,
+    submissionStatus: mapDetailSubmissionStatusTag('Unsubmitted', null),
     showDeclaration: false,
     showSubmittedOn: false,
     showNameOnAccount: false,

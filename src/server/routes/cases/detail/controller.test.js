@@ -125,6 +125,16 @@ describe('#casesDetail', () => {
     expect(response.payload).not.toContain('govuk-hint">Jason Smith')
   })
 
+  it('shows cancelled submission status when the CM case is still submitted', async () => {
+    const response = await app.get('/cases/CSoC/01JBR0ASSIGNEDDP02')
+    expect(response.statusCode).toBe(200)
+    const page = loadDetailPage(response.payload)
+    expect(page.heading).toBe('Ashfield Distribution Ltd')
+    expect(page.summaryRows.submissionStatus.tag?.text).toBe(CANCELLED_STATUS)
+    expect(page.cancellation.present).toBe(true)
+    expect(page.cancellation.reason).toBe('Submitted after the deadline.')
+  })
+
   it('shows signed-in regulator name when case assigned to me (scenario 4)', async () => {
     const response = await app.get('/cases/CSoC/01JBR0MYDP01')
     expect(response.statusCode).toBe(200)
