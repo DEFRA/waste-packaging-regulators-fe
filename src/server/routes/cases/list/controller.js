@@ -34,6 +34,7 @@ import {
   readAndClearActionBanners,
   readAndClearSelectionError,
   TAB_ASSIGNED_TO_ME,
+  TAB_ASSIGNED_TO_TEAM,
   TAB_UNASSIGNED
 } from './case-list-banners.js'
 import {
@@ -88,12 +89,20 @@ function buildCasesListRedirectUrl(request, locale, { type, tab, page }) {
 }
 
 function buildBulkActionUrl(routePrefix, url, { tab, type, page }) {
-  if (tab !== TAB_UNASSIGNED && tab !== TAB_ASSIGNED_TO_ME) {
-    return null
-  }
-  const actionPath =
-    tab === TAB_ASSIGNED_TO_ME ? '/cases/unassign' : '/cases/assign-to-me'
   const params = new URLSearchParams({ type })
+  let actionPath
+  switch (tab) {
+    case TAB_UNASSIGNED:
+      actionPath = '/cases/assign-to-me'
+      break
+    case TAB_ASSIGNED_TO_ME:
+    case TAB_ASSIGNED_TO_TEAM:
+      actionPath = '/cases/unassign'
+      params.set('tab', tab)
+      break
+    default:
+      return null
+  }
   if (page > 1) {
     params.set('page', String(page))
   }
@@ -130,6 +139,14 @@ function validateCasesActionQuery(query) {
   })
   assertOptionalLang(query.lang)
   return query
+}
+
+function validateCasesActionQueryForTabs(tabs) {
+  return (query) => {
+    validateCasesActionQuery(query)
+    assertOptionalAllowedValue(query.tab, tabs, 'tab')
+    return query
+  }
 }
 
 function parseBulkCaseActionPayload(request, actionVerb) {
@@ -301,9 +318,9 @@ async function executeBulkCaseAction(
   request,
   h,
   actionConfig,
-  { sessionUser, type, page, caseIds }
+  { sessionUser, tab, type, page, caseIds }
 ) {
-  const { tab, errorSessionKey, resultSessionKey, executeAction } = actionConfig
+  const { errorSessionKey, resultSessionKey, executeAction } = actionConfig
   const locale = getLocale(request)
   const redirectUrl = buildCasesListRedirectUrl(request, locale, {
     type,
@@ -328,14 +345,15 @@ async function executeBulkCaseAction(
 }
 
 function createCasesActionGetController(actionConfig) {
-  const { actionVerb, tab, resultSessionKey } = actionConfig
+  const { actionVerb, tabs, resultSessionKey } = actionConfig
   return {
     validate: {
-      query: validateCasesActionQuery,
+      query: validateCasesActionQueryForTabs(tabs),
       failAction: rethrowOrBadRequest('Invalid request query input')
     },
     handler(request, h) {
       const sessionUser = requireSessionUserWithNation(request)
+      const tab = request.query.tab ?? tabs[0]
       const pending = consumePendingCaseAction(request, {
         action: actionVerb,
         sessionUserId: sessionUser.id
@@ -343,6 +361,7 @@ function createCasesActionGetController(actionConfig) {
       if (pending) {
         return executeBulkCaseAction(request, h, actionConfig, {
           sessionUser,
+          tab,
           type: pending.type,
           page: pending.page,
           caseIds: pending.caseIds
@@ -375,10 +394,10 @@ function handleUnauthenticatedBulkAction(request, h, actionVerb) {
 }
 
 function createBulkCaseActionController(actionConfig) {
-  const { actionVerb } = actionConfig
+  const { actionVerb, tabs } = actionConfig
   return {
     validate: {
-      query: validateCasesActionQuery,
+      query: validateCasesActionQueryForTabs(tabs),
       failAction: rethrowOrBadRequest('Invalid request input')
     },
     handler(request, h) {
@@ -394,6 +413,7 @@ function createBulkCaseActionController(actionConfig) {
       )
       return executeBulkCaseAction(request, h, actionConfig, {
         sessionUser,
+        tab: request.query.tab ?? tabs[0],
         type,
         page,
         caseIds
@@ -404,7 +424,7 @@ function createBulkCaseActionController(actionConfig) {
 
 const ASSIGN_TO_ME_ACTION = {
   actionVerb: 'assign',
-  tab: TAB_UNASSIGNED,
+  tabs: [TAB_UNASSIGNED],
   errorSessionKey: CASES_ASSIGN_ERROR_SESSION_KEY,
   resultSessionKey: CASES_ASSIGN_RESULT_SESSION_KEY,
   executeAction: assignCsocCasesToMe,
@@ -422,7 +442,7 @@ const ASSIGN_TO_ME_ACTION = {
 
 const UNASSIGN_ACTION = {
   actionVerb: 'unassign',
-  tab: TAB_ASSIGNED_TO_ME,
+  tabs: [TAB_ASSIGNED_TO_ME, TAB_ASSIGNED_TO_TEAM],
   errorSessionKey: CASES_UNASSIGN_ERROR_SESSION_KEY,
   resultSessionKey: CASES_UNASSIGN_RESULT_SESSION_KEY,
   executeAction: unassignCsocCases,

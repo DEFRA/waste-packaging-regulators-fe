@@ -177,7 +177,7 @@
         <strong>{{ tabCount }}</strong>
         {{ tabSummaryText }}
       </p>
-      {% if activeTab == 'unassigned' or activeTab == 'assigned-to-me' %}
+      {% if activeTab == 'unassigned' or activeTab == 'assigned-to-me' or activeTab == 'assigned-to-team' %}
         <form method="post" action="{{ bulkActionUrl }}">
           {{ wrcCsrfField(CSRFToken) }}
           <input type="hidden" name="type" value="{{ organisationType }}">
@@ -210,7 +210,8 @@
               organisationType: organisationType,
               activeTab: activeTab,
               hasSelectionError: errors and errors.selection,
-              hasSelectableItems: hasSelectableItems
+              hasSelectableItems: hasSelectableItems,
+              showAssignedTo: activeTab == 'assigned-to-team'
             }) }}
           </div>
         </form>
@@ -233,20 +234,6 @@
           organisationType: organisationType,
           activeTab: activeTab,
           showActionedBy: true,
-          hasSelectableItems: hasSelectableItems
-        }) }}
-      {% else %}
-        {{ casesTable({
-          items: items,
-          tabSummaryText: tabSummaryText,
-          emptyTabMessage: emptyTabMessage,
-          locale: locale,
-          routePrefix: routePrefix,
-          i18n: i18n,
-          pagination: pagination,
-          organisationType: organisationType,
-          activeTab: activeTab,
-          showAssignedTo: true,
           hasSelectableItems: hasSelectableItems
         }) }}
       {% endif %}

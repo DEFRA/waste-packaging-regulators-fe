@@ -1,10 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import * as cheerio from 'cheerio'
+import { http, HttpResponse } from 'msw'
 
 import { config } from '#config/config.js'
 import { MOCK_AUTH_USER_OIDS } from '#mocks/mock-auth-users.js'
+import { getMockServer } from '#mocks/server.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
-import { givenCases, makeCaseRecord } from '#test-helpers/cases-list.js'
+import {
+  followRedirect,
+  givenCases,
+  makeCaseRecord
+} from '#test-helpers/cases-list.js'
 
 describe('Assigned to team tab', () => {
   const app = setupRegulatorsApp()
@@ -82,6 +88,13 @@ describe('Assigned to team tab', () => {
       expect(response.payload).toContain(
         `href="/cases/CSoC/${colleagueCases[0].id}?type=${type}&amp;tab=assigned-to-team"`
       )
+      expect(
+        $(
+          `form[action="/cases/unassign?type=${type}&tab=assigned-to-team"] button[type="submit"]`
+        )
+          .text()
+          .trim()
+      ).toBe('Unassign')
     }
   )
 
@@ -210,5 +223,202 @@ describe('Assigned to team tab', () => {
     expect(response.payload).toContain(
       '<th scope="col" class="govuk-table__header">Assigned to</th>'
     )
+  })
+
+  it.each([
+    ['direct-producers', 'DIRECT_PRODUCER'],
+    ['compliance-schemes', 'COMPLIANCE_SCHEME']
+  ])(
+    'unassigns a colleague’s %s case and stays on Assigned to team',
+    async (type, producerType) => {
+      // Arrange
+      const colleague = randomUUID()
+      const target = makeCaseRecord(1, {
+        producerType,
+        assignedToId: colleague,
+        assignedToName: 'Test Colleague A'
+      })
+      const remaining = makeCaseRecord(2, {
+        producerType,
+        assignedToId: colleague,
+        assignedToName: 'Test Colleague A'
+      })
+      const alreadyUnassigned = makeCaseRecord(3, { producerType })
+      const store = givenCases([target, remaining, alreadyUnassigned])
+      const unassignRequests = []
+      getMockServer().use(
+        http.post(
+          `${config.get('caseManagementApi.baseUrl')}/cases/unassign`,
+          async ({ request }) => {
+            const body = await request.json()
+            unassignRequests.push(body)
+            const result = store.unassignCases(body, {
+              userId: request.headers.get('x-cdp-user-id'),
+              nation: request.headers.get('x-cdp-user-nation')
+            })
+            return HttpResponse.json({
+              unassigned: result.unassigned,
+              failed: result.failed
+            })
+          }
+        )
+      )
+      const cookie = await app.signIn()
+
+      // Act
+      const postRes = await app.post(
+        `/cases/unassign?type=${type}&tab=assigned-to-team`,
+        `type=${type}&page=1&caseIds=${target.id}`,
+        cookie
+      )
+      givenCases([
+        { ...target, assignedToId: null, assignedToName: null },
+        remaining,
+        alreadyUnassigned
+      ])
+      const { response: listRes, cookie: listCookie } = await followRedirect(
+        app,
+        postRes,
+        cookie
+      )
+      const unassignedTabRes = await app.get(
+        `/cases?type=${type}&tab=unassigned`,
+        listCookie
+      )
+
+      // Assert
+      expect(unassignRequests).toEqual([
+        { caseIds: [target.id], actorName: 'James Walker' }
+      ])
+      expect(postRes.statusCode).toBe(302)
+      expect(postRes.headers.location).toBe(
+        `/cases?type=${type}&tab=assigned-to-team`
+      )
+      expect(listRes.payload).toContain('1 submission unassigned')
+      expect(listRes.payload).toContain('Unassigned (2)')
+      expect(listRes.payload).toContain(
+        'aria-current="page">Assigned to team (1)'
+      )
+      const $list = cheerio.load(listRes.payload)
+      expect(
+        $list('input[name="caseIds"]')
+          .map((_, input) => $list(input).val())
+          .get()
+      ).toEqual([remaining.id])
+      const $unassigned = cheerio.load(unassignedTabRes.payload)
+      expect(
+        $unassigned('input[name="caseIds"]')
+          .map((_, input) => $unassigned(input).val())
+          .get()
+      ).toEqual([target.id, alreadyUnassigned.id])
+    }
+  )
+
+  it('asks me to select a submission when I unassign with none selected', async () => {
+    // Arrange
+    const target = makeCaseRecord(1, {
+      assignedToId: randomUUID(),
+      assignedToName: 'Test Colleague A'
+    })
+    givenCases([target])
+    let unassignCalled = false
+    getMockServer().use(
+      http.post(
+        `${config.get('caseManagementApi.baseUrl')}/cases/unassign`,
+        () => {
+          unassignCalled = true
+          return HttpResponse.json({ unassigned: [], failed: [] })
+        }
+      )
+    )
+    const cookie = await app.signIn()
+
+    // Act
+    const postRes = await app.post(
+      '/cases/unassign?type=direct-producers&tab=assigned-to-team',
+      'type=direct-producers&page=1',
+      cookie
+    )
+    const { response: errorRes } = await followRedirect(app, postRes, cookie)
+
+    // Assert
+    expect(unassignCalled).toBe(false)
+    expect(postRes.headers.location).toBe(
+      '/cases?type=direct-producers&tab=assigned-to-team'
+    )
+    expect(errorRes.payload).toContain('There is a problem')
+    expect(errorRes.payload).toContain(
+      `<a href="#select-${target.id}">Select a submission to unassign</a>`
+    )
+    expect(errorRes.payload).toContain(
+      '<span class="govuk-visually-hidden">Error: </span>Select a submission to unassign'
+    )
+    expect(errorRes.payload).toContain(
+      'aria-current="page">Assigned to team (1)'
+    )
+  })
+
+  it('shows the unassign error and banner in Welsh on Assigned to team', async () => {
+    // Arrange
+    const target = makeCaseRecord(1, {
+      assignedToId: randomUUID(),
+      assignedToName: 'Test Colleague A'
+    })
+    givenCases([target])
+    const cookie = await app.signIn()
+
+    // Act
+    const errorPost = await app.post(
+      '/cases/unassign?type=direct-producers&tab=assigned-to-team&lang=cy',
+      'type=direct-producers&page=1',
+      cookie
+    )
+    const { response: errorRes, cookie: errorCookie } = await followRedirect(
+      app,
+      errorPost,
+      cookie
+    )
+    const unassignPost = await app.post(
+      '/cases/unassign?type=direct-producers&tab=assigned-to-team&lang=cy',
+      `type=direct-producers&page=1&caseIds=${target.id}`,
+      errorCookie
+    )
+    const { response: listRes } = await followRedirect(
+      app,
+      unassignPost,
+      errorCookie
+    )
+
+    // Assert
+    expect(errorPost.headers.location).toBe(
+      '/cases?type=direct-producers&tab=assigned-to-team&lang=cy'
+    )
+    expect(errorRes.payload).toContain('Mae problem')
+    expect(errorRes.payload).toContain(
+      'Gwall: </span>Dewiswch gyflwyniad i&#39;w heb ei neilltuo'
+    )
+    expect(unassignPost.headers.location).toBe(
+      '/cases?type=direct-producers&tab=assigned-to-team&lang=cy'
+    )
+    expect(listRes.payload).toContain('Llwyddiant')
+    expect(listRes.payload).toContain('1 cyflwyniad heb ei neilltuo')
+  })
+
+  it('rejects unassigning to a tab that has no Unassign button', async () => {
+    // Arrange
+    givenCases([])
+
+    // Act
+    const postRes = await app.post(
+      '/cases/unassign?type=direct-producers&tab=completed',
+      'type=direct-producers&page=1'
+    )
+    const getRes = await app.get(
+      '/cases/unassign?type=direct-producers&tab=unassigned'
+    )
+
+    // Assert
+    expect(postRes.statusCode).toBe(400)
+    expect(getRes.statusCode).toBe(400)
   })
 })
