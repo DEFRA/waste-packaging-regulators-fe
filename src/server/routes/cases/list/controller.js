@@ -237,6 +237,7 @@ async function renderCasesListView(
       routePrefix,
       organisationType: type,
       activeTab: tab,
+      showAssignButton: config.get('caseManagement.assignEnabled'),
       bulkActionUrl,
       actorToken: bulkActionUrl ? createActorToken(sessionUser.id) : null,
       errors,

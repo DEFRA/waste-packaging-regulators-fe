@@ -26,10 +26,12 @@ describe('#casesList', () => {
 
   beforeEach(() => {
     config.set('caseManagement.enabled', true)
+    config.set('caseManagement.assignEnabled', false)
   })
 
   afterEach(() => {
     config.set('caseManagement.enabled', false)
+    config.set('caseManagement.assignEnabled', false)
   })
 
   it('is not found when the case management flag is off', async () => {
@@ -192,7 +194,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to me (0)')
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('Completed (0)')
-    expect(response.payload).toContain('>\n  Assign\n</a>')
+    expect(response.payload).not.toContain('>\n  Assign\n</a>')
     expect(response.payload).toContain('Assign to me\n</button>')
     const $ = cheerio.load(response.payload)
     expect(
@@ -330,7 +332,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to me (0)')
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('Completed (0)')
-    expect(response.payload).toContain('>\n  Assign\n</a>')
+    expect(response.payload).not.toContain('>\n  Assign\n</a>')
     expect(response.payload).toContain('Assign to me\n</button>')
     expect(response.payload).toContain(
       'action="/cases/assign-to-me?type=compliance-schemes"'
@@ -373,6 +375,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('aria-current="page">Completed (0)')
     expect(response.payload).toContain('No completed submissions')
+    expect(response.payload).not.toContain('>\n  Assign\n</a>')
     expect(response.payload).toContain('Assign to me\n</a>')
     expect(response.payload).toContain('href="#todo" role="button"')
     expect(response.payload).not.toContain('/cases/assign-to-me')
@@ -488,6 +491,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('aria-current="page">Completed (0)')
     expect(response.payload).toContain('No completed submissions')
+    expect(response.payload).not.toContain('>\n  Assign\n</a>')
     expect(response.payload).toContain('Assign to me\n</a>')
     expect(response.payload).toContain('href="#todo" role="button"')
     expect(response.payload).not.toContain('/cases/assign-to-me')
@@ -589,4 +593,35 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Jamie Walker')
     expect(response.payload).toContain('Pat Taylor')
   })
+
+  it.each([
+    ['direct-producers', 'unassigned'],
+    ['direct-producers', 'completed'],
+    ['compliance-schemes', 'unassigned'],
+    ['compliance-schemes', 'completed']
+  ])(
+    'shows the Assign button on %s %s tab when caseManagement.assignEnabled is true',
+    async (type, tab) => {
+      config.set('caseManagement.assignEnabled', true)
+      givenCases([])
+
+      const response = await app.get(`/cases?type=${type}&tab=${tab}`)
+
+      expect(response.statusCode).toBe(200)
+      expect(response.payload).toContain('>\n  Assign\n</a>')
+    }
+  )
+
+  it.each(['assigned-to-me', 'assigned-to-team'])(
+    'does not show the Assign button on %s tab even when caseManagement.assignEnabled is true',
+    async (tab) => {
+      config.set('caseManagement.assignEnabled', true)
+      givenCases([])
+
+      const response = await app.get(`/cases?type=direct-producers&tab=${tab}`)
+
+      expect(response.statusCode).toBe(200)
+      expect(response.payload).not.toContain('>\n  Assign\n</a>')
+    }
+  )
 })

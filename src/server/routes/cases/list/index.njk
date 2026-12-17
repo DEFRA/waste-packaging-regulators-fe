@@ -179,7 +179,9 @@
             {% endif %}
             <div class="govuk-button-group govuk-!-margin-bottom-4">
               {% if activeTab == 'unassigned' %}
-                {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
+                {% if showAssignButton %}
+                  {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
+                {% endif %}
                 {{ govukButton({ text: i18n.t('assignToMe'), type: 'submit', classes: 'govuk-button--secondary', preventDoubleClick: true }) }}
               {% else %}
                 {{ govukButton({ text: i18n.t('unassign'), type: 'submit', classes: 'govuk-button--secondary', preventDoubleClick: true }) }}
@@ -202,7 +204,9 @@
       {% elif activeTab == 'completed' %}
         <p class="govuk-body">{{ i18n.t('completedIntro', { complianceYear: complianceYear }) }}</p>
         <div class="govuk-button-group govuk-!-margin-bottom-4">
-          {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
+          {% if showAssignButton %}
+            {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
+          {% endif %}
           {{ govukButton({ text: i18n.t('assignToMe'), href: '#todo', classes: 'govuk-button--secondary' }) }}
         </div>
         {{ casesTable({
