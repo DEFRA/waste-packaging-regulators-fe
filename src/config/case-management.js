@@ -7,6 +7,12 @@ export const caseManagementConfig = {
       format: Boolean,
       default: false,
       env: 'CASE_MANAGEMENT_ENABLED'
+    },
+    assignEnabled: {
+      doc: 'Show the Assign button on the case management list page',
+      format: Boolean,
+      default: false,
+      env: 'CASE_MANAGEMENT_ASSIGN_ENABLED'
     }
   },
   caseManagementApi: {
