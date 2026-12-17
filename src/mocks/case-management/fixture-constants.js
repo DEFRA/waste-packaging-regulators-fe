@@ -11,6 +11,7 @@ export const MOCK_JASON_SMITH_NAME = 'Jason Smith'
 export const ASHFIELD_ORGANISATION_REFERENCE = '440921'
 export const BEACON_ORGANISATION_REFERENCE = '221105'
 export const DECLARATION_ID_DP_CANCELLED = 'decl-dp-cancelled'
+export const DECLARATION_ID_CS_CANCELLED = 'decl-cs-cancelled'
 export const DECLARATION_ID_ECOPACK_ACCEPTED = 'decl-ecopack-accepted'
 
 export const PRODUCER_TYPE_DIRECT = 'DIRECT_PRODUCER'
@@ -25,6 +26,11 @@ export const MY_ASSIGNED_DIRECT_PRODUCER_BULK_COUNT = 22
 export const MY_ASSIGNED_DIRECT_PRODUCER_BULK_START = 4
 export const MY_ASSIGNED_COMPLIANCE_SCHEME_BULK_COUNT = 22
 export const MY_ASSIGNED_COMPLIANCE_SCHEME_BULK_START = 4
+
+export const COMPLETED_DIRECT_PRODUCER_BULK_COUNT = 24
+export const COMPLETED_DIRECT_PRODUCER_BULK_START = 2
+export const COMPLETED_COMPLIANCE_SCHEME_BULK_COUNT = 24
+export const COMPLETED_COMPLIANCE_SCHEME_BULK_START = 2
 
 export const MY_ASSIGNED_SUBMITTED_HOURS_AGO = {
   dp01: 2,
@@ -56,4 +62,9 @@ export const MY_NATION_FIXTURE_HOURS_AGO = {
   scotlandScheme: 6,
   ulsterDp: 5,
   ulsterScheme: 6
+}
+
+export const COMPLETED_NATION_FIXTURE_HOURS_AGO = {
+  accepted: 12,
+  cancelled: 18
 }

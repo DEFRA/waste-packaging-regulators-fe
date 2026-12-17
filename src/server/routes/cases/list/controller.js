@@ -22,6 +22,7 @@ import {
 import { formatDate } from '#server/routes/certificatesOfCompliance/common/dates.js'
 import {
   CASE_LIST_TABS as TABS,
+  CM_CASE_STATE_CANCELLED,
   CM_SUBMISSION_STATUS_BY_STATE
 } from '../common/constants.js'
 import {
@@ -184,6 +185,9 @@ function buildSelectionErrors(i18n, selectionErrorKey, items) {
 function mapCaseRowsForView(items, locale) {
   return items.map((item) => ({
     ...item,
+    isSelectable:
+      String(item.submissionStatus ?? '').toUpperCase() !==
+      CM_CASE_STATE_CANCELLED,
     dateSubmitted: formatDate(item.dateSubmitted, locale),
     submissionStatus:
       CM_SUBMISSION_STATUS_BY_STATE[item.submissionStatus] ??
@@ -227,6 +231,8 @@ async function renderCasesListView(
     page: currentPage
   })
 
+  const viewItems = mapCaseRowsForView(items, locale)
+
   return h
     .view('cases/list/index', {
       pageTitle,
@@ -260,7 +266,8 @@ async function renderCasesListView(
         totalPages,
         baseUrl: url(`${routePrefix}/cases?type=${type}&tab=${tab}`)
       },
-      items: mapCaseRowsForView(items, locale)
+      items: viewItems,
+      hasSelectableItems: viewItems.some((item) => item.isSelectable)
     })
     .header('Cache-Control', 'no-cache, no-store, must-revalidate')
 }

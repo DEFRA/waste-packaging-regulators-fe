@@ -80,7 +80,36 @@ describe('caseManagementRecords default fixtures', () => {
             r.assignedToId === MOCK_AUTH_USER_OIDS.en
         )
       ).toBe(true)
+      for (const stateId of ['ACCEPTED', 'CANCELLED']) {
+        expect(
+          caseManagementRecords.some(
+            (r) =>
+              r.nation === 'ENGLAND' &&
+              r.producerType === producerType &&
+              r.isTerminal &&
+              r.stateId === stateId
+          )
+        ).toBe(true)
+      }
     }
+    for (const nation of ['ENGLAND', 'WALES', 'SCOTLAND', 'N_IRELAND']) {
+      for (const stateId of ['ACCEPTED', 'CANCELLED']) {
+        expect(
+          caseManagementRecords.some(
+            (r) => r.nation === nation && r.isTerminal && r.stateId === stateId
+          )
+        ).toBe(true)
+      }
+    }
+    const terminalRecords = caseManagementRecords.filter((r) => r.isTerminal)
+    expect(
+      terminalRecords.every((r) => Boolean(r.closedByName ?? r.assignedToName))
+    ).toBe(true)
+    expect(
+      terminalRecords
+        .filter((r) => r.stateId === 'CANCELLED')
+        .every((r) => Boolean(r.decision?.reason))
+    ).toBe(true)
   })
 })
 
