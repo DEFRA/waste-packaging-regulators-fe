@@ -178,6 +178,25 @@ describe('router plugin', () => {
       expect(connectCall[0].options.middleware).toEqual(['vite-middlewares'])
     })
 
+    it('closes the vite server when hapi stops', async () => {
+      configSpy = spyConfig()
+      const close = vi.fn().mockResolvedValue()
+      mockViteCreateServer.mockResolvedValue({
+        middlewares: 'vite-middlewares',
+        close
+      })
+      const server = makeServer()
+      await router.plugin.register(server)
+
+      const stopCall = server.events.on.mock.calls.find(
+        ([event]) => event === 'stop'
+      )
+      expect(stopCall).toBeDefined()
+      stopCall[1]()
+
+      expect(close).toHaveBeenCalled()
+    })
+
     it('does not start a vite server in the test environment', async () => {
       configSpy = spyConfig({ isTest: true })
       const server = makeServer()

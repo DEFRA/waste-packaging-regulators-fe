@@ -109,4 +109,81 @@ describe('#startServer', () => {
       )
     })
   })
+
+  describe('shutdown signals', () => {
+    let onceSpy
+    let exitSpy
+    let server
+    let shutdownPort = 4100
+
+    beforeEach(() => {
+      vi.stubEnv('PORT', String(shutdownPort++))
+      onceSpy = vi.spyOn(process, 'once')
+      exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {})
+    })
+
+    afterEach(async () => {
+      onceSpy.mockRestore()
+      exitSpy.mockRestore()
+      if (server) {
+        await server.stop({ timeout: 0 })
+        server = undefined
+      }
+    })
+
+    function signalHandler(signal) {
+      const call = onceSpy.mock.calls.find(([name]) => name === signal)
+      expect(call).toBeDefined()
+      return call[1]
+    }
+
+    test('registers SIGINT and SIGTERM handlers on start', async () => {
+      server = await startServerImport.startServer()
+
+      expect(onceSpy).toHaveBeenCalledWith('SIGINT', expect.any(Function))
+      expect(onceSpy).toHaveBeenCalledWith('SIGTERM', expect.any(Function))
+    })
+
+    test('SIGINT stops the server and exits with code 0', async () => {
+      server = await startServerImport.startServer()
+      const stopSpy = vi.spyOn(server, 'stop')
+
+      signalHandler('SIGINT')()
+
+      await vi.waitFor(() => {
+        expect(stopSpy).toHaveBeenCalledWith({ timeout: 5000 })
+        expect(exitSpy).toHaveBeenCalledWith(0)
+      })
+      server = undefined
+    })
+
+    test('SIGTERM stops the server and exits with code 0', async () => {
+      server = await startServerImport.startServer()
+      const stopSpy = vi.spyOn(server, 'stop')
+
+      signalHandler('SIGTERM')()
+
+      await vi.waitFor(() => {
+        expect(stopSpy).toHaveBeenCalledWith({ timeout: 5000 })
+        expect(exitSpy).toHaveBeenCalledWith(0)
+      })
+      server = undefined
+    })
+
+    test('SIGINT exits with code 1 when stop fails', async () => {
+      server = await startServerImport.startServer()
+      const originalStop = server.stop.bind(server)
+      vi.spyOn(server, 'stop').mockRejectedValue(new Error('stop failed'))
+
+      signalHandler('SIGINT')()
+
+      await vi.waitFor(() => {
+        expect(exitSpy).toHaveBeenCalledWith(1)
+      })
+
+      server.stop.mockRestore()
+      await originalStop({ timeout: 0 })
+      server = undefined
+    })
+  })
 })
