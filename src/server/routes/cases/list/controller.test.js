@@ -257,7 +257,9 @@ describe('#casesList', () => {
     )
     expect(response.payload).toContain('100010')
     expect(response.payload).toContain('15 December 2026')
-    expect(response.payload).toContain('govuk-tag--blue">Pending')
+    expect(response.payload).toContain(
+      'govuk-tag--blue govuk-!-font-size-16">Pending'
+    )
     expect(response.payload).toContain('id="select-all" data-case-select-all')
     expect(response.payload).not.toContain('id="select-all" data-todo')
     expect(response.payload).toContain(
@@ -307,7 +309,9 @@ describe('#casesList', () => {
     )
     expect(response.payload).toContain('200001')
     expect(response.payload).toContain('15 December 2026')
-    expect(response.payload).toContain('govuk-tag--blue">Pending')
+    expect(response.payload).toContain(
+      'govuk-tag--blue govuk-!-font-size-16">Pending'
+    )
     expect(response.payload).toContain('id="select-all" data-case-select-all')
     expect(response.payload).toContain(
       `name="caseIds" value="${schemeCase.id}" data-case-select-item`
@@ -538,7 +542,9 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Actioned by')
     expect(response.payload).toContain('Cancelled Producer Ltd')
     expect(response.payload).toContain('Alex Regulator')
-    expect(response.payload).toContain('govuk-tag--yellow">Cancelled')
+    expect(response.payload).toContain(
+      'govuk-tag--yellow govuk-!-font-size-16">Cancelled'
+    )
     expect(response.payload).toContain(
       `href="/cases/CSoC/${completedCaseId}?type=direct-producers&amp;tab=completed"`
     )
@@ -584,8 +590,12 @@ describe('#casesList', () => {
     )
     expect(response.payload).toContain('Accepted Scheme Ltd')
     expect(response.payload).toContain('Cancelled Scheme Ltd')
-    expect(response.payload).toContain('govuk-tag--green">Accepted')
-    expect(response.payload).toContain('govuk-tag--yellow">Cancelled')
+    expect(response.payload).toContain(
+      'govuk-tag--green govuk-!-font-size-16">Accepted'
+    )
+    expect(response.payload).toContain(
+      'govuk-tag--yellow govuk-!-font-size-16">Cancelled'
+    )
     expect(response.payload).toContain('Jamie Walker')
     expect(response.payload).toContain('Pat Taylor')
   })
