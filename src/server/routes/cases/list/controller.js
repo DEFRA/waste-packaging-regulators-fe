@@ -63,6 +63,7 @@ const PAGE_QUERY_PATTERN = /^-?[A-Za-z0-9]+$/
 const MAX_CASE_PAGE = 1000
 const MAX_CASE_ID_LENGTH = 128
 const MAX_BULK_ACTION_COUNT = 100
+const INVALID_SORT_ERROR = 'Invalid sort'
 
 const isSortableTab = (tab) => Object.hasOwn(SORT_COLUMNS_BY_TAB, tab)
 
@@ -149,7 +150,7 @@ function validateCasesListQuery(query) {
   validateCasesActionQuery(query)
   assertOptionalAllowedValue(query.tab, TABS, 'tab')
   if (isUnsortableColumnForTab(query.sort, query.tab ?? TAB_UNASSIGNED)) {
-    throw new Error('Invalid sort')
+    throw new Error(INVALID_SORT_ERROR)
   }
   return query
 }
@@ -190,10 +191,10 @@ function parseBulkCaseActionPayload(request, { actionVerb, tab }) {
       allowEmpty: true
     })
   } catch {
-    throw Boom.badRequest('Invalid sort')
+    throw Boom.badRequest(INVALID_SORT_ERROR)
   }
   if (isUnsortableColumnForTab(rawSort, tab)) {
-    throw Boom.badRequest('Invalid sort')
+    throw Boom.badRequest(INVALID_SORT_ERROR)
   }
 
   const page = parsePageNumber(rawPage)
@@ -242,6 +243,52 @@ function mapCaseRowsForView(items, locale) {
   }))
 }
 
+function buildTabs(i18n, url, { routePrefix, type, tab, counts }) {
+  return TABS.map((id) => ({
+    id,
+    text: i18n.t(`tabs.${id}`, { count: counts[id] }),
+    href: url(`${routePrefix}/cases?type=${type}&tab=${id}`),
+    current: id === tab
+  }))
+}
+
+function buildTabText(i18n, { type, tab, count }) {
+  const i18nKeyPrefix = casesListI18nKeyPrefix(type)
+  return {
+    tabCount: count,
+    tabSummaryText: pluralise(i18n, `${i18nKeyPrefix}tabSummary.${tab}`, count),
+    emptyTabMessage: i18n.t(`${i18nKeyPrefix}emptyTab.${tab}`)
+  }
+}
+
+// `sort` is the order the list is shown in, including the tab's default;
+// `chosenSort` is only what the regulator picked, so the default stays out of
+// the page links and the form.
+function buildListNavigation(
+  url,
+  { routePrefix, type, tab, sort, chosenSort, currentPage, totalPages }
+) {
+  const tabListPath = `${routePrefix}/cases?type=${type}&tab=${tab}`
+  const sortQuery = formatCaseSortQuery(chosenSort)
+  const paginationPath = sortQuery
+    ? `${tabListPath}&sort=${sortQuery}`
+    : tabListPath
+  return {
+    pagination: {
+      currentPage,
+      totalPages,
+      baseUrl: url(paginationPath)
+    },
+    sort: {
+      column: sort?.column ?? null,
+      direction: sort?.direction ?? null,
+      baseUrl: url(tabListPath)
+    },
+    sortable: isSortableTab(tab),
+    sortQuery
+  }
+}
+
 async function renderCasesListView(
   request,
   h,
@@ -275,12 +322,6 @@ async function renderCasesListView(
   const heading = i18n.t('heading')
   const errorPrefix = translate(locale, 'common.errorPrefix').trim()
   const pageTitle = errors ? `${errorPrefix} ${heading}` : heading
-  const i18nKeyPrefix = casesListI18nKeyPrefix(type)
-  const tabListPath = `${routePrefix}/cases?type=${type}&tab=${tab}`
-  const sortQuery = formatCaseSortQuery(chosenSort)
-  const paginationPath = sortQuery
-    ? `${tabListPath}&sort=${sortQuery}`
-    : tabListPath
   const bulkActionUrl = buildBulkActionUrl(routePrefix, url, {
     tab,
     type,
@@ -302,31 +343,17 @@ async function renderCasesListView(
       actorToken: bulkActionUrl ? createActorToken(sessionUser.id) : null,
       errors,
       banners,
-      tabs: TABS.map((id) => ({
-        id,
-        text: i18n.t(`tabs.${id}`, { count: counts[id] }),
-        href: url(`${routePrefix}/cases?type=${type}&tab=${id}`),
-        current: id === tab
-      })),
-      tabCount: counts[tab],
-      tabSummaryText: pluralise(
-        i18n,
-        `${i18nKeyPrefix}tabSummary.${tab}`,
-        counts[tab]
-      ),
-      emptyTabMessage: i18n.t(`${i18nKeyPrefix}emptyTab.${tab}`),
-      pagination: {
+      tabs: buildTabs(i18n, url, { routePrefix, type, tab, counts }),
+      ...buildTabText(i18n, { type, tab, count: counts[tab] }),
+      ...buildListNavigation(url, {
+        routePrefix,
+        type,
+        tab,
+        sort,
+        chosenSort,
         currentPage,
-        totalPages,
-        baseUrl: url(paginationPath)
-      },
-      sort: {
-        column: sort?.column ?? null,
-        direction: sort?.direction ?? null,
-        baseUrl: url(tabListPath)
-      },
-      sortable: isSortableTab(tab),
-      sortQuery,
+        totalPages
+      }),
       items: mapCaseRowsForView(items, locale)
     })
     .header('Cache-Control', 'no-cache, no-store, must-revalidate')
