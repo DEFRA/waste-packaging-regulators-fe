@@ -39,6 +39,7 @@ Agents and new contributors: see [AGENTS.md](./AGENTS.md) for layout and convent
   - [Case Management API (local)](#case-management-api-local)
   - [Country-specific mock data](#country-specific-mock-data)
   - [Alternate backend API profiles](#alternate-backend-api-profiles)
+    - [Run against regulator-tooling-stack](#run-against-regulator-tooling-stack)
   - [HTTPS for local development](#https-for-local-development)
   - [Production](#production)
   - [Npm scripts](#npm-scripts)
@@ -242,6 +243,8 @@ npm run dev
 
 This uses mock API responses and a stub auth strategy (no backends required, no B2C round-trip). Routes that check for a signed-in user see a mock regulator automatically — by default an Environment Agency user. See [Country-specific mock data](#country-specific-mock-data) to sign in as NRW, SEPA, or NIEA instead.
 
+In development the app embeds Vite for frontend assets. Vite opens a **WebSocket on port 24678** for hot module reload. If startup logs `WebSocket server error: Port 24678 is already in use`, another `npm run dev` (or a stuck process from a prior run) is still holding that port — stop it, or set `VITE_HMR_PORT` to a free port (or `VITE_HMR=false`) in `.env`.
+
 ### Welsh / English (i18n)
 
 Locale support follows the same approach as [waste-obligations-frontend](https://github.com/DEFRA/waste-obligations-frontend): translations live in `src/server/locales/en.json` and `cy.json`, resolved via `getLocale(request)` (`?lang=` query param, then OAuth session `authLocale`, then `Accept-Language`, default `en`).
@@ -381,6 +384,30 @@ npm run dev:docker-backends
 ```
 
 API auth secrets are not set by the script; inject them separately if the docker backends require them.
+
+#### Run against [regulator-tooling-stack](https://github.com/DEFRA/waste-packaging-regulator-tests/tree/main/regulator-tooling-stack)
+
+WireMock stubs and seeded case management from the regulator-tooling team, with B2C mock sign-in, served at **https://localhost:3000** through `regulators-waste-proxy` (same path layout as CDP).
+
+From `waste-packaging-regulator-tests/regulator-tooling-stack`:
+
+```bash
+docker compose -f compose.yml -f compose.host-npm-dev.yml up -d --wait
+```
+
+Trust the stack root CA in your browser (`certs/README.md` in the tooling-stack folder). Sign-in uses the stack's **B2C mock** at `https://localhost:8443` (not `MOCK_AUTH`).
+
+In this repo:
+
+```bash
+npm run dev:tooling-stack
+```
+
+That runs `setup:tooling-stack-env` (`.env` from `.env.tooling-stack.example` plus `TRUSTSTORE_EPR_LOCAL_ROOT_CA` so Node trusts the mock's HTTPS for the token exchange) and starts the app.
+
+The app listens on **http://localhost:3010**; use **https://localhost:3000/certificates-of-compliance/** in the browser. B2C users are in the stack's `b2c-mock/users.json` (e.g. Regulator Admin England).
+
+If you use an HTTP proxy locally, add `NO_PROXY=localhost,127.0.0.1` to `.env` so token calls to the mock are not proxied.
 
 #### Mock AzureB2C auth
 
