@@ -1,4 +1,4 @@
-// The Case Management feature flag and API client settings, kept apart so
+// The Case Management feature flags and API client settings, kept apart so
 // config.js stays a readable size.
 export const caseManagementConfig = {
   caseManagement: {

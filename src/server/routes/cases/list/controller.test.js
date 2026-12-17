@@ -26,6 +26,7 @@ describe('#casesList', () => {
 
   beforeEach(() => {
     config.set('caseManagement.enabled', true)
+    config.set('caseManagement.assignEnabled', false)
   })
 
   afterEach(() => {
@@ -611,15 +612,16 @@ describe('#casesList', () => {
     }
   )
 
-  it('does not show the Assign button on assigned-to-me tab even when caseManagement.assignEnabled is true', async () => {
-    config.set('caseManagement.assignEnabled', true)
-    givenCases([])
+  it.each(['assigned-to-me', 'assigned-to-team'])(
+    'does not show the Assign button on %s tab even when caseManagement.assignEnabled is true',
+    async (tab) => {
+      config.set('caseManagement.assignEnabled', true)
+      givenCases([])
 
-    const response = await app.get(
-      '/cases?type=direct-producers&tab=assigned-to-me'
-    )
+      const response = await app.get(`/cases?type=direct-producers&tab=${tab}`)
 
-    expect(response.statusCode).toBe(200)
-    expect(response.payload).not.toContain('>\n  Assign\n</a>')
-  })
+      expect(response.statusCode).toBe(200)
+      expect(response.payload).not.toContain('>\n  Assign\n</a>')
+    }
+  )
 })
