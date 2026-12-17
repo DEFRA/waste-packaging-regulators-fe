@@ -17,6 +17,9 @@ const srcAssets = path.join(
 )
 const dest = path.join(dirname, 'src', 'client', 'static', 'assets')
 const outDir = '.public'
+/** Default Vite HMR WebSocket port when `VITE_HMR_PORT` is unset. */
+const DEFAULT_VITE_HMR_PORT = 24678
+const IE_MEDIA_HACK_MIN_WIDTH = String.raw`0\0`
 const wrcImagesDir = path.join(
   path.dirname(
     require.resolve('@defra/waste-regulator-components-fe/package.json')
@@ -79,7 +82,7 @@ const stripIeMediaHackPlugin = {
   postcssPlugin: 'strip-ie-media-hack',
   AtRule: {
     media(atRule) {
-      if (atRule.params.includes('0\\0')) {
+      if (atRule.params.includes(IE_MEDIA_HACK_MIN_WIDTH)) {
         atRule.remove()
       }
     }
@@ -124,6 +127,16 @@ export default defineConfig({
       }
     }
   },
-  // Dev server
-  server: {}
+  // Dev server (middleware mode in router.js). Vite uses a separate WebSocket
+  // for HMR — set VITE_HMR_PORT or VITE_HMR=false in .env.
+  server: {
+    hmr:
+      process.env.VITE_HMR === 'false'
+        ? false
+        : {
+            port: process.env.VITE_HMR_PORT
+              ? Number(process.env.VITE_HMR_PORT)
+              : DEFAULT_VITE_HMR_PORT
+          }
+  }
 })

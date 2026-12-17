@@ -62,6 +62,10 @@ export const router = {
             appType: 'custom'
           })
 
+          server.events.on('stop', () => {
+            vite.close().catch(() => {})
+          })
+
           await server.register({
             plugin: (await import('@defra/hapi-connect')).default,
             options: {

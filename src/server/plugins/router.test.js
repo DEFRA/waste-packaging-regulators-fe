@@ -21,7 +21,11 @@ vi.mock('vite', () => ({ createServer: mockViteCreateServer }))
 vi.mock('@defra/hapi-connect', () => ({ default: mockHapiConnect }))
 
 function makeServer() {
-  return { register: vi.fn(), ext: vi.fn() }
+  return {
+    register: vi.fn(),
+    ext: vi.fn(),
+    events: { on: vi.fn() }
+  }
 }
 
 /**
@@ -135,7 +139,8 @@ describe('router plugin', () => {
     it('does not register serveStaticFiles in development', async () => {
       configSpy = spyConfig()
       mockViteCreateServer.mockResolvedValue({
-        middlewares: 'vite-middlewares'
+        middlewares: 'vite-middlewares',
+        close: vi.fn()
       })
       const server = makeServer()
       await router.plugin.register(server)
@@ -145,7 +150,8 @@ describe('router plugin', () => {
     it('registers @defra/hapi-connect at /public in development', async () => {
       configSpy = spyConfig()
       mockViteCreateServer.mockResolvedValue({
-        middlewares: 'vite-middlewares'
+        middlewares: 'vite-middlewares',
+        close: vi.fn()
       })
       const server = makeServer()
       await router.plugin.register(server)
@@ -160,7 +166,8 @@ describe('router plugin', () => {
     it('passes vite middlewares to @defra/hapi-connect in development', async () => {
       configSpy = spyConfig()
       mockViteCreateServer.mockResolvedValue({
-        middlewares: 'vite-middlewares'
+        middlewares: 'vite-middlewares',
+        close: vi.fn()
       })
       const server = makeServer()
       await router.plugin.register(server)
