@@ -32,12 +32,12 @@ function isSupportedTab(tab) {
   )
 }
 
-function buildTabFilter(tab, sessionUser) {
+function buildTabFilter(tab) {
   if (tab === TAB_UNASSIGNED) {
-    return { unassigned: true, isTerminal: false }
+    return { assignedTo: ['nobody'], isTerminal: false }
   }
   if (tab === TAB_ASSIGNED_TO_ME) {
-    return { assigneeId: sessionUser.id, isTerminal: false }
+    return { assignedTo: ['self'], isTerminal: false }
   }
   if (tab === TAB_COMPLETED) {
     return { isTerminal: true }
@@ -81,7 +81,7 @@ export async function fetchCsocCases(
     api
   } = {}
 ) {
-  const tabFilter = buildTabFilter(tab, sessionUser)
+  const tabFilter = buildTabFilter(tab)
   if (!tabFilter) {
     return { items: [], totalCount: 0, page, pageSize }
   }

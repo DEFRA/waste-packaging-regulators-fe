@@ -131,7 +131,7 @@ describe('fetchCsocCases', () => {
       {
         caseType: 'CSoC',
         producerType: 'DIRECT_PRODUCER',
-        unassigned: true,
+        assignedTo: ['nobody'],
         isTerminal: false,
         page: 1,
         pageSize: 20
@@ -142,7 +142,7 @@ describe('fetchCsocCases', () => {
     expect(result.totalCount).toBe(244)
   })
 
-  test('asks for open assigned-to-me cases by assigneeId', async () => {
+  test('asks for open cases assigned to the caller', async () => {
     const listCases = vi.fn().mockResolvedValue({
       items: [
         {
@@ -175,7 +175,7 @@ describe('fetchCsocCases', () => {
       {
         caseType: 'CSoC',
         producerType: 'COMPLIANCE_SCHEME',
-        assigneeId: 'user-9',
+        assignedTo: ['self'],
         isTerminal: false,
         page: 1,
         pageSize: 20
@@ -280,7 +280,11 @@ describe('fetchCsocCases', () => {
     })
 
     expect(listCases).toHaveBeenCalledWith(
-      expect.objectContaining({ unassigned: true, page: 1, pageSize: 20 }),
+      expect.objectContaining({
+        assignedTo: ['nobody'],
+        page: 1,
+        pageSize: 20
+      }),
       'trace-5'
     )
   })
@@ -297,7 +301,7 @@ describe('fetchCasesListData', () => {
           totalCount: 2
         })
       }
-      if (params.unassigned) {
+      if (params.assignedTo?.includes('nobody')) {
         return Promise.resolve({
           items: [{ id: 'case-u-1', displayData: {} }],
           totalCount: 25
@@ -327,7 +331,7 @@ describe('fetchCasesListData', () => {
     expect(listCases).toHaveBeenCalledWith(
       expect.objectContaining({
         producerType: 'COMPLIANCE_SCHEME',
-        unassigned: true,
+        assignedTo: ['nobody'],
         page: 1,
         pageSize: 20
       }),
@@ -336,7 +340,7 @@ describe('fetchCasesListData', () => {
     expect(listCases).toHaveBeenCalledWith(
       expect.objectContaining({
         producerType: 'COMPLIANCE_SCHEME',
-        assigneeId: 'user-1',
+        assignedTo: ['self'],
         page: 1,
         pageSize: 1
       }),
@@ -364,7 +368,7 @@ describe('fetchCasesListData', () => {
 
   test('clamps to the last valid page when requested page exceeds total pages', async () => {
     const listCases = vi.fn().mockImplementation((params) => {
-      if (params.assigneeId) {
+      if (params.assignedTo?.includes('self')) {
         return Promise.resolve({ items: [], totalCount: 0 })
       }
       if (params.page === 3) {
