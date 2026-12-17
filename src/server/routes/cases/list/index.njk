@@ -24,6 +24,7 @@
   {% set hasSelectionError = params.hasSelectionError %}
   {% set showActionedBy = params.showActionedBy %}
   {% set hasSelectableItems = params.hasSelectableItems %}
+  {% set showAssignedTo = params.showAssignedTo %}
   {% if items.length > 0 %}
     <div class="moj-scrollable-pane" role="region" aria-label="{{ tabSummaryText | capitalize }}" tabindex="0">
       <table class="govuk-table v3-compact-table app-cases-table">
@@ -48,6 +49,9 @@
             <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.submissionStatus') }}</th>
             {% if showActionedBy %}
               <th scope="col" class="govuk-table__header">{{ i18n.t('columns.actionedBy') }}</th>
+            {% endif %}
+            {% if showAssignedTo %}
+              <th scope="col" class="govuk-table__header">{{ i18n.t('columns.assignedTo') }}</th>
             {% endif %}
           </tr>
         </thead>
@@ -74,6 +78,9 @@
               <td class="govuk-table__cell">{{ wrcSubmissionStatusTag({ status: item.submissionStatus, locale: locale }) }}</td>
               {% if showActionedBy %}
                 <td class="govuk-table__cell">{{ item.actionedBy }}</td>
+              {% endif %}
+              {% if showAssignedTo %}
+                <td class="govuk-table__cell">{{ item.assignedTo }}</td>
               {% endif %}
             </tr>
           {% endfor %}
@@ -229,7 +236,19 @@
           hasSelectableItems: hasSelectableItems
         }) }}
       {% else %}
-        <p class="govuk-body">{{ emptyTabMessage }}</p>
+        {{ casesTable({
+          items: items,
+          tabSummaryText: tabSummaryText,
+          emptyTabMessage: emptyTabMessage,
+          locale: locale,
+          routePrefix: routePrefix,
+          i18n: i18n,
+          pagination: pagination,
+          organisationType: organisationType,
+          activeTab: activeTab,
+          showAssignedTo: true,
+          hasSelectableItems: hasSelectableItems
+        }) }}
       {% endif %}
     </div>
   </div>

@@ -34,7 +34,8 @@ describe('mapCaseListItemToRow', () => {
       dateSubmitted: '2026-11-10T10:30:00.000Z',
       submissionStatus: 'SUBMITTED',
       producerType: 'DIRECT_PRODUCER',
-      actionedBy: null
+      actionedBy: null,
+      assignedTo: null
     })
   })
 
@@ -68,7 +69,8 @@ describe('mapCaseListItemToRow', () => {
       dateSubmitted: null,
       submissionStatus: null,
       producerType: null,
-      actionedBy: null
+      actionedBy: null,
+      assignedTo: null
     })
   })
 
@@ -86,6 +88,16 @@ describe('mapCaseListItemToRow', () => {
     expect(
       mapCaseListItemToRow({ id: 'case-6', assignedToName: 'Alex Regulator' })
         .actionedBy
+    ).toBe('Alex Regulator')
+  })
+
+  test('shows the assignee as assigned to, not who closed the case', () => {
+    expect(
+      mapCaseListItemToRow({
+        id: 'case-7',
+        closedByName: 'Casey Closer',
+        assignedToName: 'Alex Regulator'
+      }).assignedTo
     ).toBe('Alex Regulator')
   })
 
@@ -233,8 +245,23 @@ describe('fetchCsocCases', () => {
     expect(result.totalCount).toBe(3)
   })
 
-  test('returns an empty page without calling the API for unsupported tabs', async () => {
-    const listCases = vi.fn()
+  test('asks for cases assigned to others, open or completed', async () => {
+    const listCases = vi.fn().mockResolvedValue({
+      items: [
+        {
+          id: 'team-1',
+          orgId: '100010',
+          stateId: 'SUBMITTED',
+          assignedToName: 'Test Colleague A',
+          submittedAt: '2026-01-01T00:00:00.000Z',
+          producerType: 'DIRECT_PRODUCER',
+          displayData: {}
+        }
+      ],
+      totalCount: 60,
+      page: 1,
+      pageSize: 20
+    })
     createCaseManagementApiService.mockReturnValue({ listCases })
 
     const result = await fetchCsocCases(
@@ -248,8 +275,22 @@ describe('fetchCsocCases', () => {
       }
     )
 
-    expect(listCases).not.toHaveBeenCalled()
-    expect(result).toEqual({ items: [], totalCount: 0, page: 1, pageSize: 20 })
+    expect(listCases).toHaveBeenCalledWith(
+      {
+        caseType: 'CSoC',
+        producerType: 'DIRECT_PRODUCER',
+        assignedTo: ['others'],
+        isTerminal: false,
+        page: 1,
+        pageSize: 20
+      },
+      'trace-3b'
+    )
+    expect(result.items[0]).toMatchObject({
+      caseId: 'team-1',
+      assignedTo: 'Test Colleague A'
+    })
+    expect(result.totalCount).toBe(60)
   })
 
   test('uses the requested paging and no cases when the response leaves them out', async () => {
@@ -307,6 +348,12 @@ describe('fetchCasesListData', () => {
           totalCount: 25
         })
       }
+      if (params.assignedTo?.includes('others')) {
+        return Promise.resolve({
+          items: [{ id: 'case-t-1', displayData: {} }],
+          totalCount: 7
+        })
+      }
       return Promise.resolve({
         items: [{ id: 'case-m-1', displayData: {} }],
         totalCount: 4
@@ -349,6 +396,15 @@ describe('fetchCasesListData', () => {
     expect(listCases).toHaveBeenCalledWith(
       expect.objectContaining({
         producerType: 'COMPLIANCE_SCHEME',
+        assignedTo: ['others'],
+        page: 1,
+        pageSize: 1
+      }),
+      'trace-list-1'
+    )
+    expect(listCases).toHaveBeenCalledWith(
+      expect.objectContaining({
+        producerType: 'COMPLIANCE_SCHEME',
         isTerminal: true,
         page: 1,
         pageSize: 1
@@ -358,7 +414,7 @@ describe('fetchCasesListData', () => {
     expect(result.counts).toEqual({
       unassigned: 25,
       'assigned-to-me': 4,
-      'assigned-to-team': 0,
+      'assigned-to-team': 7,
       completed: 2
     })
     expect(result.currentPage).toBe(1)
