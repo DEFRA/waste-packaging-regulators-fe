@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 
 import { config } from '#config/config.js'
 import { VALID_ORGANISATION_TYPES } from '#server/routes/certificatesOfCompliance/common/constants.js'
+import { CASE_SORT_QUERY_PATTERN } from './case-list-sort.js'
 
 export const PENDING_CASE_ACTION_SESSION_KEY = 'cases-pending-action'
 export const PENDING_ACTION_TTL_MS = 120_000
@@ -77,13 +78,14 @@ export function verifyActorToken(token, now = Date.now()) {
 
 export function storePendingCaseAction(
   request,
-  { action, type, page, caseIds, expectedUserId },
+  { action, type, page, sort = null, caseIds, expectedUserId },
   now = Date.now()
 ) {
   request.yar.set(PENDING_CASE_ACTION_SESSION_KEY, {
     action,
     type,
     page,
+    sort,
     caseIds,
     expectedUserId,
     expiresAt: now + PENDING_ACTION_TTL_MS
@@ -105,6 +107,7 @@ function hasValidPendingTarget(pending) {
     VALID_ORGANISATION_TYPES.includes(pending.type) &&
     Number.isInteger(pending.page) &&
     pending.page >= 1 &&
+    (pending.sort == null || CASE_SORT_QUERY_PATTERN.test(pending.sort)) &&
     Array.isArray(pending.caseIds)
   )
 }

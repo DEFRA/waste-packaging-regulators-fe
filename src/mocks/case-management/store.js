@@ -109,10 +109,57 @@ function caseMatchesListFilters(item, filters) {
   return true
 }
 
+function submittedTime(item) {
+  return item.submittedAt ? Date.parse(item.submittedAt) : 0
+}
+
 function compareSubmittedDesc(a, b) {
-  const aTime = a.submittedAt ? Date.parse(a.submittedAt) : 0
-  const bTime = b.submittedAt ? Date.parse(b.submittedAt) : 0
-  return bTime - aTime
+  return submittedTime(b) - submittedTime(a)
+}
+
+// Ascending status-sort order of the CSoC states, by the status a regulator
+// sees: Accepted, Cancelled, then Pending (SUBMITTED). Any other state sorts
+// after them.
+const STATUS_SORT_RANK = ['ACCEPTED', 'CANCELLED', 'SUBMITTED']
+
+function statusRank(item) {
+  const rank = STATUS_SORT_RANK.indexOf(String(item.stateId).toUpperCase())
+  return rank === -1 ? STATUS_SORT_RANK.length : rank
+}
+
+function organisationNameOf(item) {
+  const field = item.displayData?.organisationName
+  const value = field && typeof field === 'object' ? field.value : field
+  return value == null ? '' : String(value)
+}
+
+function assigneeNameOf(item) {
+  return item.assignedToName == null ? '' : String(item.assignedToName)
+}
+
+const SORT_COMPARATORS = {
+  name: (a, b) =>
+    organisationNameOf(a).localeCompare(organisationNameOf(b), 'en', {
+      sensitivity: 'base'
+    }),
+  date: (a, b) => submittedTime(a) - submittedTime(b),
+  status: (a, b) => statusRank(a) - statusRank(b),
+  assignee: (a, b) =>
+    assigneeNameOf(a).localeCompare(assigneeNameOf(b), 'en', {
+      sensitivity: 'base'
+    })
+}
+
+// Mirrors the API: `sort` is name, date, status or assignee and `dir` is asc or desc
+// (ascending when absent). Ties, and an absent or unknown sort, fall back to
+// newest submitted first, then id, so paging is stable.
+function compareForSort(sort, dir) {
+  const primary = SORT_COMPARATORS[String(sort ?? '').toLowerCase()]
+  const direction = String(dir ?? '').toLowerCase() === 'desc' ? -1 : 1
+  return (a, b) =>
+    (primary ? direction * primary(a, b) : 0) ||
+    compareSubmittedDesc(a, b) ||
+    String(a.id).localeCompare(String(b.id))
 }
 
 function paginateItems(items, page, pageSize) {
@@ -325,7 +372,7 @@ export function createCaseManagementStore(records = []) {
   function listCases(filters = {}) {
     const filtered = cases
       .filter((item) => caseMatchesListFilters(item, filters))
-      .sort(compareSubmittedDesc)
+      .sort(compareForSort(filters.sort, filters.dir))
     return paginateItems(filtered, filters.page, filters.pageSize)
   }
 
