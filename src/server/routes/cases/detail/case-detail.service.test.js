@@ -188,6 +188,7 @@ describe('getCaseDetailViewModel', () => {
           companyName: 'BIQET LTD',
           declarationStatus: 'Cancelled',
           reviewStatus: CANCELLED_SUBMISSION_STATUS,
+          submissionStatus: CANCELLED_SUBMISSION_STATUS,
           submissionI18n: { t: (key) => key },
           previousYears: []
         }
@@ -205,6 +206,7 @@ describe('getCaseDetailViewModel', () => {
 
     expect(vm.declarationStatus).toBe('Cancelled')
     expect(vm.reviewStatus).toBe(CANCELLED_SUBMISSION_STATUS)
+    expect(vm.submissionStatus).toBe(CANCELLED_SUBMISSION_STATUS)
     expect(vm.caseSubmissionStatusTag).toBeUndefined()
     expect(vm.showAssignee).toBe(true)
   })
