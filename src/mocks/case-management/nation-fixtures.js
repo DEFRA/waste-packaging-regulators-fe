@@ -1,4 +1,5 @@
 import { orgs } from '#mocks/identities.js'
+import { CANONICAL_CANCEL_REASON_LABELS } from '#server/routes/certificatesOfCompliance/cancel/canonical-reason-labels.js'
 import {
   MOCK_AUTH_USER_OIDS,
   mockNorthernIrelandRegulatorAuditUser,
@@ -6,6 +7,9 @@ import {
   mockWelshRegulatorAuditUser
 } from '#mocks/mock-auth-users.js'
 import {
+  CM_CASE_STATE_ACCEPTED,
+  CM_CASE_STATE_CANCELLED,
+  COMPLETED_NATION_FIXTURE_HOURS_AGO,
   MY_NATION_FIXTURE_HOURS_AGO,
   NATION_FIXTURE_HOURS_AGO,
   PRODUCER_TYPE_COMPLIANCE_SCHEME,
@@ -13,6 +17,7 @@ import {
 } from './fixture-constants.js'
 import {
   DEFAULT_ASSIGNED_AT,
+  buildCompletedCsocCase,
   buildCsocCase,
   buildMyAssignedCase,
   isoHoursBefore
@@ -146,7 +151,93 @@ const myNationCaseSpecs = [
   }
 ]
 
+const completedNationCaseSpecs = [
+  {
+    id: '01JBR0WALESACCEPTED01',
+    nation: 'WALES',
+    producerType: PRODUCER_TYPE_DIRECT,
+    org: orgs.cwmniPacio,
+    sourceSystemId: 'decl-401583',
+    stateId: CM_CASE_STATE_ACCEPTED,
+    submittedAt: isoHoursBefore(COMPLETED_NATION_FIXTURE_HOURS_AGO.accepted),
+    closedAt: '2026-11-28T10:00:00.000Z',
+    closedById: MOCK_AUTH_USER_OIDS.cy,
+    closedByName: mockWelshRegulatorAuditUser.name
+  },
+  {
+    id: '01JBR0WALESCANCELLED01',
+    nation: 'WALES',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
+    org: orgs.cymruScheme,
+    sourceSystemId: 'decl-cymru-scheme-01',
+    stateId: CM_CASE_STATE_CANCELLED,
+    submittedAt: isoHoursBefore(COMPLETED_NATION_FIXTURE_HOURS_AGO.cancelled),
+    closedAt: '2026-11-27T15:30:00.000Z',
+    closedById: MOCK_AUTH_USER_OIDS.cy,
+    closedByName: mockWelshRegulatorAuditUser.name,
+    decision: {
+      reason:
+        CANONICAL_CANCEL_REASON_LABELS.COMPLIANCE_SCHEME_REQUESTED_TO_CANCEL
+    }
+  },
+  {
+    id: '01JBR0SCOTLANDACCEPTED01',
+    nation: 'SCOTLAND',
+    producerType: PRODUCER_TYPE_DIRECT,
+    org: orgs.highlandPack,
+    sourceSystemId: 'decl-502692',
+    stateId: CM_CASE_STATE_ACCEPTED,
+    submittedAt: isoHoursBefore(COMPLETED_NATION_FIXTURE_HOURS_AGO.accepted),
+    closedAt: '2026-11-28T11:15:00.000Z',
+    closedById: MOCK_AUTH_USER_OIDS.sct,
+    closedByName: mockScottishRegulatorAuditUser.name
+  },
+  {
+    id: '01JBR0SCOTLANDCANCELLED01',
+    nation: 'SCOTLAND',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
+    org: orgs.caledoniaScheme,
+    sourceSystemId: 'decl-caledonia-scheme-01',
+    stateId: CM_CASE_STATE_CANCELLED,
+    submittedAt: isoHoursBefore(COMPLETED_NATION_FIXTURE_HOURS_AGO.cancelled),
+    closedAt: '2026-11-27T16:45:00.000Z',
+    closedById: MOCK_AUTH_USER_OIDS.sct,
+    closedByName: mockScottishRegulatorAuditUser.name,
+    decision: {
+      reason: CANONICAL_CANCEL_REASON_LABELS.RECYCLING_OBLIGATIONS_CHANGED
+    }
+  },
+  {
+    id: '01JBR0NIRELANDACCEPTED01',
+    nation: 'N_IRELAND',
+    producerType: PRODUCER_TYPE_DIRECT,
+    org: orgs.belfastPack,
+    sourceSystemId: 'decl-603715',
+    stateId: CM_CASE_STATE_ACCEPTED,
+    submittedAt: isoHoursBefore(COMPLETED_NATION_FIXTURE_HOURS_AGO.accepted),
+    closedAt: '2026-11-28T12:30:00.000Z',
+    closedById: MOCK_AUTH_USER_OIDS.nir,
+    closedByName: mockNorthernIrelandRegulatorAuditUser.name
+  },
+  {
+    id: '01JBR0NIRELANDCANCELLED01',
+    nation: 'N_IRELAND',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
+    org: orgs.ulsterScheme,
+    sourceSystemId: 'decl-ulster-scheme-01',
+    stateId: CM_CASE_STATE_CANCELLED,
+    submittedAt: isoHoursBefore(COMPLETED_NATION_FIXTURE_HOURS_AGO.cancelled),
+    closedAt: '2026-11-27T17:00:00.000Z',
+    closedById: MOCK_AUTH_USER_OIDS.nir,
+    closedByName: mockNorthernIrelandRegulatorAuditUser.name,
+    decision: {
+      reason: CANONICAL_CANCEL_REASON_LABELS.NOT_SIGNED_BY_CORRECT_PERSON
+    }
+  }
+]
+
 export const nationCaseRecords = [
   ...nationCaseSpecs.map(buildCsocCase),
-  ...myNationCaseSpecs.map(buildMyAssignedCase)
+  ...myNationCaseSpecs.map(buildMyAssignedCase),
+  ...completedNationCaseSpecs.map(buildCompletedCsocCase)
 ]

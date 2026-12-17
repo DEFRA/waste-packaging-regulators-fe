@@ -21,6 +21,16 @@ vi.mock(
   }
 )
 
+function expectEmptySelectionCell($, caseId) {
+  expect($(`input#select-${caseId}`)).toHaveLength(0)
+  const firstCell = $(`a[href*="/cases/CSoC/${caseId}"]`)
+    .closest('tr')
+    .children('td')
+    .first()
+  expect(firstCell.text().trim()).toBe('')
+  expect(firstCell.children()).toHaveLength(0)
+}
+
 describe('#casesList', () => {
   const app = setupRegulatorsApp()
 
@@ -169,6 +179,16 @@ describe('#casesList', () => {
 
     // Assert
     expect(response.payload).toContain('UNDER_REVIEW')
+  })
+
+  it('renders a selection checkbox when stateId is missing', async () => {
+    const caseId = randomUUID()
+    givenCases([makeCaseRecord(1, { id: caseId, stateId: null })])
+
+    const response = await app.get('/cases')
+
+    const $ = cheerio.load(response.payload)
+    expect($(`input#select-${caseId}[name="caseIds"]`)).toHaveLength(1)
   })
 
   it('shows the page layout', async () => {
@@ -550,6 +570,9 @@ describe('#casesList', () => {
     expect(response.payload).not.toContain('Open Producer Ltd')
     expect(response.payload).toContain('Assign to me\n</a>')
     expect(response.payload).not.toContain('/cases/assign-to-me')
+    const $ = cheerio.load(response.payload)
+    expect($('#select-all')).toHaveLength(0)
+    expectEmptySelectionCell($, completedCaseId)
   })
 
   it('lists completed compliance scheme cases with accepted and cancelled tags', async () => {
@@ -592,6 +615,10 @@ describe('#casesList', () => {
     expect(response.payload).toContain('govuk-tag--yellow">Cancelled')
     expect(response.payload).toContain('Jamie Walker')
     expect(response.payload).toContain('Pat Taylor')
+    const $ = cheerio.load(response.payload)
+    expect($('#select-all')).toHaveLength(1)
+    expect($(`input#select-${acceptedId}[name="caseIds"]`)).toHaveLength(1)
+    expectEmptySelectionCell($, cancelledId)
   })
 
   it.each([

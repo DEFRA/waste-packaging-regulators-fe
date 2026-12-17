@@ -9,6 +9,11 @@ import {
   BEACON_ORGANISATION_REFERENCE,
   CM_CASE_STATE_ACCEPTED,
   CM_CASE_STATE_CANCELLED,
+  COMPLETED_COMPLIANCE_SCHEME_BULK_COUNT,
+  COMPLETED_COMPLIANCE_SCHEME_BULK_START,
+  COMPLETED_DIRECT_PRODUCER_BULK_COUNT,
+  COMPLETED_DIRECT_PRODUCER_BULK_START,
+  DECLARATION_ID_CS_CANCELLED,
   DECLARATION_ID_DP_CANCELLED,
   DECLARATION_ID_ECOPACK_ACCEPTED,
   MOCK_CASE_WORKER_ONE_ID,
@@ -30,6 +35,7 @@ import {
 import {
   DEFAULT_ASSIGNED_AT,
   assignedTimelineEntry,
+  buildCompletedOrgCases,
   buildCsocCase,
   buildMyAssignedCase,
   buildMyAssignedOrgCases,
@@ -76,7 +82,40 @@ const unassignedComplianceSchemeOrgs = [
   {
     org: orgs.beacon,
     orgReference: BEACON_ORGANISATION_REFERENCE,
-    sourceSystemId: 'decl-cs-cancelled'
+    sourceSystemId: DECLARATION_ID_CS_CANCELLED
+  }
+]
+
+const completedDirectProducerAcceptedOrgs = [
+  { org: orgs.acme, sourceSystemId: 'decl-309145' },
+  { org: orgs.bluesky, sourceSystemId: 'decl-412067' },
+  { org: orgs.hill, sourceSystemId: 'decl-accepted-only' }
+]
+
+const completedDirectProducerCancelledOrgs = [
+  {
+    org: orgs.ashfield,
+    orgReference: ASHFIELD_ORGANISATION_REFERENCE,
+    sourceSystemId: DECLARATION_ID_DP_CANCELLED
+  },
+  { org: orgs.riverdale, sourceSystemId: 'decl-cancelled-only' }
+]
+
+const completedComplianceSchemeAcceptedOrgs = [
+  { org: orgs.nationwide, sourceSystemId: 'decl-cs-101' },
+  { org: orgs.riverside, sourceSystemId: 'decl-cs-102' },
+  { org: orgs.ashcroft, sourceSystemId: 'decl-cs-103' },
+  { org: orgs.bramble, sourceSystemId: 'decl-cs-104' },
+  { org: orgs.caldera, sourceSystemId: 'decl-cs-105' },
+  { org: orgs.dovetail, sourceSystemId: 'decl-cs-106' },
+  { org: orgs.ecopack, sourceSystemId: DECLARATION_ID_ECOPACK_ACCEPTED }
+]
+
+const completedComplianceSchemeCancelledOrgs = [
+  {
+    org: orgs.beacon,
+    orgReference: BEACON_ORGANISATION_REFERENCE,
+    sourceSystemId: DECLARATION_ID_CS_CANCELLED
   }
 ]
 
@@ -368,6 +407,23 @@ export const caseManagementRecords = [
       },
       createdTimelineEntry('2026-11-08T09:00:00.000Z')
     ]
+  }),
+
+  ...buildCompletedOrgCases({
+    acceptedEntries: completedDirectProducerAcceptedOrgs,
+    cancelledEntries: completedDirectProducerCancelledOrgs,
+    count: COMPLETED_DIRECT_PRODUCER_BULK_COUNT,
+    producerType: PRODUCER_TYPE_DIRECT,
+    idPrefix: '01JBR0COMPLETEDDP',
+    startNumber: COMPLETED_DIRECT_PRODUCER_BULK_START
+  }),
+  ...buildCompletedOrgCases({
+    acceptedEntries: completedComplianceSchemeAcceptedOrgs,
+    cancelledEntries: completedComplianceSchemeCancelledOrgs,
+    count: COMPLETED_COMPLIANCE_SCHEME_BULK_COUNT,
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
+    idPrefix: '01JBR0COMPLETEDSCHEME',
+    startNumber: COMPLETED_COMPLIANCE_SCHEME_BULK_START
   }),
 
   ...nationCaseRecords

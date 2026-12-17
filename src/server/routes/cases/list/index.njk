@@ -23,6 +23,7 @@
   {% set activeTab = params.activeTab %}
   {% set hasSelectionError = params.hasSelectionError %}
   {% set showActionedBy = params.showActionedBy %}
+  {% set hasSelectableItems = params.hasSelectableItems %}
   {% if items.length > 0 %}
     <div class="moj-scrollable-pane" role="region" aria-label="{{ tabSummaryText | capitalize }}" tabindex="0">
       <table class="govuk-table v3-compact-table app-cases-table">
@@ -30,6 +31,7 @@
         <thead class="govuk-table__head">
           <tr class="govuk-table__row">
             <th scope="col" class="govuk-table__header">
+              {% if hasSelectableItems %}
               <div class="govuk-checkboxes govuk-checkboxes--small">
                 <div class="govuk-checkboxes__item">
                   <input class="govuk-checkboxes__input" type="checkbox" id="select-all" data-case-select-all>
@@ -38,6 +40,7 @@
                   </label>
                 </div>
               </div>
+              {% endif %}
             </th>
             <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationName') }}</th>
             <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationId') }}</th>
@@ -52,6 +55,7 @@
           {% for item in items %}
             <tr class="govuk-table__row">
               <td class="govuk-table__cell">
+                {% if item.isSelectable %}
                 <div class="govuk-checkboxes govuk-checkboxes--small">
                   <div class="govuk-checkboxes__item">
                     <input class="govuk-checkboxes__input" type="checkbox" id="select-{{ item.caseId }}" name="caseIds" value="{{ item.caseId }}" data-case-select-item{% if hasSelectionError %} aria-describedby="case-selection-error"{% endif %}>
@@ -60,6 +64,7 @@
                     </label>
                   </div>
                 </div>
+                {% endif %}
               </td>
               <td class="govuk-table__cell">
                 <a class="govuk-link" href="{{ localeUrl(routePrefix ~ '/cases/CSoC/' ~ (item.caseId | urlencode) ~ '?type=' ~ organisationType ~ '&tab=' ~ activeTab) }}">{{ item.organisationName }}</a>
@@ -197,7 +202,8 @@
               pagination: pagination,
               organisationType: organisationType,
               activeTab: activeTab,
-              hasSelectionError: errors and errors.selection
+              hasSelectionError: errors and errors.selection,
+              hasSelectableItems: hasSelectableItems
             }) }}
           </div>
         </form>
@@ -219,7 +225,8 @@
           pagination: pagination,
           organisationType: organisationType,
           activeTab: activeTab,
-          showActionedBy: true
+          showActionedBy: true,
+          hasSelectableItems: hasSelectableItems
         }) }}
       {% else %}
         <p class="govuk-body">{{ emptyTabMessage }}</p>
