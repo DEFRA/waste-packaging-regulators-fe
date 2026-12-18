@@ -11,6 +11,11 @@ describe('cases/sources/index', () => {
     expect(typeof source.fetchSubmission).toBe('function')
   })
 
+  test('resolves CSoCCancelledAfterAcceptance with the CSoC submission source', () => {
+    const source = getCaseTypeSource('CSoCCancelledAfterAcceptance')
+    expect(source).toBe(getCaseTypeSource('CSoC'))
+  })
+
   test('returns null for an unknown case type', () => {
     expect(getCaseTypeSource('Other')).toBeNull()
     expect(getCaseTypeSource(null)).toBeNull()

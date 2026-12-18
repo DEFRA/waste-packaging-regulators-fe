@@ -1,3 +1,13 @@
+/** Case Management case types shown on the certificates-of-compliance case list. */
+export const CM_CASE_TYPE_CSOC = 'CSoC'
+export const CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE =
+  'CSoCCancelledAfterAcceptance'
+
+export const CSOC_LIST_CASE_TYPES = [
+  CM_CASE_TYPE_CSOC,
+  CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE
+]
+
 /** Case Management CSoC lifecycle states (API `stateId` values). */
 export const CM_CASE_STATE_SUBMITTED = 'SUBMITTED'
 export const CM_CASE_STATE_ACCEPTED = 'ACCEPTED'

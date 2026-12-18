@@ -67,7 +67,7 @@
                 {% endif %}
               </td>
               <td class="govuk-table__cell">
-                <a class="govuk-link" href="{{ localeUrl(routePrefix ~ '/cases/CSoC/' ~ (item.caseId | urlencode) ~ '?type=' ~ organisationType ~ '&tab=' ~ activeTab) }}">{{ item.organisationName }}</a>
+                <a class="govuk-link" href="{{ localeUrl(routePrefix ~ '/cases/' ~ (item.caseType | default('CSoC') | urlencode) ~ '/' ~ (item.caseId | urlencode) ~ '?type=' ~ organisationType ~ '&tab=' ~ activeTab) }}">{{ item.organisationName }}</a>
               </td>
               <td class="govuk-table__cell">{{ item.organisationId }}</td>
               <td class="govuk-table__cell">{{ item.dateSubmitted }}</td>

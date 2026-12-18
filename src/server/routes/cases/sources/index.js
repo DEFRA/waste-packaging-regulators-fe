@@ -1,13 +1,13 @@
 import { fetchCsocSubmission, CSOC_SUBMISSION_PARTIAL } from './csoc.js'
 
+const csocSubmissionSource = {
+  fetchSubmission: fetchCsocSubmission,
+  submissionPartial: CSOC_SUBMISSION_PARTIAL
+}
+
 const SOURCES_BY_CASE_TYPE = new Map([
-  [
-    'CSOC',
-    {
-      fetchSubmission: fetchCsocSubmission,
-      submissionPartial: CSOC_SUBMISSION_PARTIAL
-    }
-  ]
+  ['CSOC', csocSubmissionSource],
+  ['CSOCCANCELLEDAFTERACCEPTANCE', csocSubmissionSource]
 ])
 
 export function getCaseTypeSource(caseType) {

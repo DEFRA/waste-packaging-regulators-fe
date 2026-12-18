@@ -4,6 +4,11 @@ vi.mock('#services/case-management-api.service.js', () => ({
   createCaseManagementApiService: vi.fn()
 }))
 
+import {
+  CM_CASE_TYPE_CSOC,
+  CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE,
+  CSOC_LIST_CASE_TYPES
+} from '#server/routes/cases/common/constants.js'
 import { createCaseManagementApiService } from '#services/case-management-api.service.js'
 import {
   assignCsocCasesToMe,
@@ -29,6 +34,7 @@ describe('mapCaseListItemToRow', () => {
       })
     ).toEqual({
       caseId: 'case-1',
+      caseType: null,
       organisationName: 'Acme Ltd',
       organisationId: '100010',
       dateSubmitted: '2026-11-10T10:30:00.000Z',
@@ -63,6 +69,7 @@ describe('mapCaseListItemToRow', () => {
       })
     ).toEqual({
       caseId: 'case-2',
+      caseType: null,
       organisationName: 'Plain Ltd',
       organisationId: '100020',
       dateSubmitted: null,
@@ -129,7 +136,7 @@ describe('fetchCsocCases', () => {
 
     expect(listCases).toHaveBeenCalledWith(
       {
-        caseType: 'CSoC',
+        caseType: CM_CASE_TYPE_CSOC,
         producerType: 'DIRECT_PRODUCER',
         unassigned: true,
         isTerminal: false,
@@ -173,7 +180,7 @@ describe('fetchCsocCases', () => {
 
     expect(listCases).toHaveBeenCalledWith(
       {
-        caseType: 'CSoC',
+        caseType: CSOC_LIST_CASE_TYPES,
         producerType: 'COMPLIANCE_SCHEME',
         assigneeId: 'user-9',
         isTerminal: false,
@@ -218,7 +225,7 @@ describe('fetchCsocCases', () => {
 
     expect(listCases).toHaveBeenCalledWith(
       {
-        caseType: 'CSoC',
+        caseType: CSOC_LIST_CASE_TYPES,
         producerType: 'DIRECT_PRODUCER',
         isTerminal: true,
         page: 1,
@@ -231,6 +238,152 @@ describe('fetchCsocCases', () => {
       actionedBy: 'Alex Regulator'
     })
     expect(result.totalCount).toBe(3)
+  })
+
+  test('puts unassigned cancelled-after-acceptance cases on the unassigned tab', async () => {
+    const listCases = vi.fn().mockImplementation((params) => {
+      if (params.caseType === CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE) {
+        return Promise.resolve({
+          items: [
+            {
+              id: 'caa-unassigned',
+              caseType: CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE,
+              stateId: 'CANCELLED',
+              isTerminal: true,
+              displayData: {
+                organisationName: {
+                  value: 'Example Producer England 100126 Ltd',
+                  type: 'string'
+                },
+                organisationReference: { value: '100126', type: 'string' }
+              }
+            },
+            {
+              id: 'caa-completed',
+              caseType: CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE,
+              stateId: 'CANCELLED',
+              isTerminal: true,
+              closedById: 'user-1',
+              closedByName: 'Regulator Admin England',
+              displayData: {
+                organisationName: {
+                  value: 'Example Producer England 100036 Ltd',
+                  type: 'string'
+                },
+                organisationReference: { value: '100036', type: 'string' }
+              }
+            }
+          ],
+          totalCount: 2,
+          page: 1,
+          pageSize: 100
+        })
+      }
+      return Promise.resolve({
+        items: [
+          {
+            id: 'open-1',
+            caseType: CM_CASE_TYPE_CSOC,
+            stateId: 'SUBMITTED',
+            displayData: {}
+          }
+        ],
+        totalCount: 29,
+        page: 1,
+        pageSize: 20
+      })
+    })
+    createCaseManagementApiService.mockReturnValue({ listCases })
+
+    const result = await fetchCsocCases(
+      { id: 'user-1', nationId: 1 },
+      'trace-caa-unassigned',
+      {
+        producerType: 'DIRECT_PRODUCER',
+        tab: 'unassigned',
+        page: 1,
+        pageSize: 20
+      }
+    )
+
+    expect(result.totalCount).toBe(30)
+    expect(result.items.map((item) => item.caseId)).toEqual([
+      'caa-unassigned',
+      'open-1'
+    ])
+    expect(result.items[0]).toMatchObject({
+      caseType: CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE,
+      organisationId: '100126',
+      submissionStatus: 'CANCELLED'
+    })
+  })
+
+  test('keeps cancelled-after-acceptance cases with a closer on the completed tab', async () => {
+    const listCases = vi.fn().mockImplementation((params) => {
+      if (params.caseType === CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE) {
+        return Promise.resolve({
+          items: [
+            {
+              id: 'caa-unassigned',
+              caseType: CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE,
+              assignedToId: null,
+              closedByName: null,
+              displayData: {}
+            },
+            {
+              id: 'caa-completed',
+              caseType: CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE,
+              closedById: 'user-1',
+              closedByName: 'Regulator Admin England',
+              displayData: {}
+            }
+          ],
+          totalCount: 2
+        })
+      }
+      return Promise.resolve({
+        items: [
+          {
+            id: 'caa-unassigned',
+            caseType: CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE,
+            displayData: {}
+          },
+          {
+            id: 'caa-completed',
+            caseType: CM_CASE_TYPE_CSOC_CANCELLED_AFTER_ACCEPTANCE,
+            closedByName: 'Regulator Admin England',
+            displayData: {}
+          },
+          {
+            id: 'done-csoc',
+            caseType: CM_CASE_TYPE_CSOC,
+            assignedToName: 'Alex Regulator',
+            displayData: {}
+          }
+        ],
+        totalCount: 31,
+        page: 1,
+        pageSize: 20
+      })
+    })
+    createCaseManagementApiService.mockReturnValue({ listCases })
+
+    const result = await fetchCsocCases(
+      { id: 'user-1', nationId: 1 },
+      'trace-caa-completed',
+      {
+        producerType: 'DIRECT_PRODUCER',
+        tab: 'completed',
+        page: 1,
+        pageSize: 20
+      }
+    )
+
+    expect(result.totalCount).toBe(30)
+    expect(result.items.map((item) => item.caseId)).toEqual([
+      'caa-completed',
+      'done-csoc'
+    ])
   })
 
   test('returns an empty page without calling the API for unsupported tabs', async () => {
