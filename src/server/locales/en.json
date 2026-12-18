@@ -502,7 +502,8 @@
       "selectCase": "Select {{organisationName}}",
       "completedIntro": "These are completed submissions for the {{complianceYear}} relevant year.",
       "columns": {
-        "actionedBy": "Actioned by"
+        "actionedBy": "Actioned by",
+        "assignedTo": "Assigned to"
       },
       "errors": {
         "selectSubmission": "Select a submission to assign",

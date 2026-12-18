@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { config } from '#config/config.js'
 import { dataHandler } from '#mocks/http.js'
 import { trimTrailingSlash } from '#services/apiBaseClient/trim-trailing.slash.js'
-import { MAX_LIST_PAGE } from './store.js'
+import { ASSIGNED_TO_VALUES, MAX_LIST_PAGE } from './store.js'
 
 function problemResponse(status, title, detail) {
   return HttpResponse.json(
@@ -86,7 +86,20 @@ export function caseManagementHandlers(store) {
         const url = new URL(request.url)
         const caseTypes = url.searchParams.getAll('caseType')
         const stateIds = url.searchParams.getAll('stateId')
-        const unassigned = url.searchParams.get('unassigned') === 'true'
+        const assignedTo = url.searchParams.getAll('assignedTo')
+        const unknownAssignedTo = assignedTo.find(
+          (value) => !ASSIGNED_TO_VALUES.includes(value)
+        )
+        if (unknownAssignedTo !== undefined) {
+          return problemResponse(
+            400,
+            'Invalid filter',
+            `Unknown 'assignedTo' value '${unknownAssignedTo}'.`
+          )
+        }
+        const callerUserId = normaliseQueryToken(
+          request.headers.get('x-cdp-user-id')
+        )
         const isTerminal = url.searchParams.get('isTerminal')
         const producerTypes = url.searchParams.getAll('producerType')
         const page = Number.parseInt(url.searchParams.get('page') ?? '1', 10)
@@ -106,8 +119,8 @@ export function caseManagementHandlers(store) {
           nation,
           caseTypes,
           stateIds,
-          assigneeId: normaliseQueryToken(url.searchParams.get('assigneeId')),
-          unassignedOnly: unassigned,
+          assignedTo,
+          callerUserId,
           isTerminal: isTerminal == null ? null : isTerminal === 'true',
           orgId: normaliseQueryToken(url.searchParams.get('orgId')),
           producerTypes,

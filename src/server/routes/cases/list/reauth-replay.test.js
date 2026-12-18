@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import * as cheerio from 'cheerio'
 import { http, HttpResponse } from 'msw'
 
@@ -30,11 +31,24 @@ function dropSessionCookie(cookieHeader) {
     .join('; ')
 }
 
+function assigneeForTab(tab) {
+  switch (tab) {
+    case 'unassigned':
+      return {}
+    case 'assigned-to-me':
+      return {
+        assignedToId: MOCK_AUTH_USER_OIDS.en,
+        assignedToName: 'James Walker'
+      }
+    case 'assigned-to-team':
+      return { assignedToId: randomUUID(), assignedToName: 'Test Colleague A' }
+    default:
+      throw new Error(`No assignee for tab '${tab}'`)
+  }
+}
+
 function makeCasesForTab(producerType, tab, count = 21) {
-  const assignee =
-    tab === 'assigned-to-me'
-      ? { assignedToId: MOCK_AUTH_USER_OIDS.en, assignedToName: 'James Walker' }
-      : {}
+  const assignee = assigneeForTab(tab)
   return Array.from({ length: count }, (_, index) =>
     makeCaseRecord(index + 1, { producerType, ...assignee })
   )
@@ -115,6 +129,7 @@ describe('POST /cases bulk action replay after B2C re-authentication', () => {
       name: 'assign-to-me',
       tab: 'unassigned',
       actionPrefix: '/cases/assign-to-me',
+      actionTabParam: '',
       apiPath: '/cases/assign',
       storeMethod: 'assignCases',
       expectedBanner: '1 submission assigned to you'
@@ -123,13 +138,30 @@ describe('POST /cases bulk action replay after B2C re-authentication', () => {
       name: 'unassign',
       tab: 'assigned-to-me',
       actionPrefix: '/cases/unassign',
+      actionTabParam: '&tab=assigned-to-me',
+      apiPath: '/cases/unassign',
+      storeMethod: 'unassignCases',
+      expectedBanner: '1 submission unassigned'
+    },
+    {
+      name: 'unassign from Assigned to team',
+      tab: 'assigned-to-team',
+      actionPrefix: '/cases/unassign',
+      actionTabParam: '&tab=assigned-to-team',
       apiPath: '/cases/unassign',
       storeMethod: 'unassignCases',
       expectedBanner: '1 submission unassigned'
     }
   ])(
     'auto-executes $name once after expired-session re-authentication and falls back on reload',
-    async ({ tab, actionPrefix, apiPath, storeMethod, expectedBanner }) => {
+    async ({
+      tab,
+      actionPrefix,
+      actionTabParam,
+      apiPath,
+      storeMethod,
+      expectedBanner
+    }) => {
       for (const [type, producerType] of [
         ['direct-producers', 'DIRECT_PRODUCER'],
         ['compliance-schemes', 'COMPLIANCE_SCHEME']
@@ -146,7 +178,9 @@ describe('POST /cases bulk action replay after B2C re-authentication', () => {
             actionPrefix
           )
 
-        expect(action).toBe(`${actionPrefix}?type=${type}&page=2`)
+        expect(action).toBe(
+          `${actionPrefix}?type=${type}${actionTabParam}&page=2`
+        )
         expect(actorToken).toBeTruthy()
 
         const { actionGetRes, signedInCookie } = await submitPostThroughSignin(
@@ -195,6 +229,13 @@ describe('POST /cases bulk action replay after B2C re-authentication', () => {
     },
     {
       tab: 'assigned-to-me',
+      actionPrefix: '/cases/unassign',
+      apiPath: '/cases/unassign',
+      storeMethod: 'unassignCases',
+      expectedError: 'Select a submission to unassign'
+    },
+    {
+      tab: 'assigned-to-team',
       actionPrefix: '/cases/unassign',
       apiPath: '/cases/unassign',
       storeMethod: 'unassignCases',

@@ -40,13 +40,13 @@ describe('CaseManagementApiService', () => {
 
     await service.listCases({
       caseType: 'CSoC',
-      unassigned: true,
+      assignedTo: ['nobody'],
       page: 2,
       pageSize: 10
     })
 
     expect(fetchImpl).toHaveBeenCalledWith(
-      'http://localhost:8085/cases?caseType=CSoC&unassigned=true&page=2&pageSize=10',
+      'http://localhost:8085/cases?caseType=CSoC&assignedTo=nobody&page=2&pageSize=10',
       expect.objectContaining({ method: 'GET' })
     )
   })
@@ -102,7 +102,7 @@ describe('CaseManagementApiService', () => {
     await service.listCases({
       stateId: ['SUBMITTED', '', null],
       isTerminal: false,
-      assigneeId: 'user-2',
+      assignedTo: ['self', 'nobody'],
       orgId: '100010',
       search: 'Acme',
       sort: 'submittedAt',
@@ -110,7 +110,7 @@ describe('CaseManagementApiService', () => {
     })
 
     expect(fetchImpl).toHaveBeenCalledWith(
-      'http://localhost:8085/cases?stateId=SUBMITTED&isTerminal=false&assigneeId=user-2&orgId=100010&search=Acme&sort=submittedAt&dir=desc',
+      'http://localhost:8085/cases?stateId=SUBMITTED&isTerminal=false&assignedTo=self&assignedTo=nobody&orgId=100010&search=Acme&sort=submittedAt&dir=desc',
       expect.any(Object)
     )
   })

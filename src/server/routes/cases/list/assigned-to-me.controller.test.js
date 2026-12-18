@@ -79,7 +79,7 @@ describe('Assigned to me tab', () => {
       const $ = cheerio.load(response.payload)
       expect(
         $(
-          `form[action="/cases/unassign?type=${type}"] button[type="submit"]`
+          `form[action="/cases/unassign?type=${type}&tab=assigned-to-me"] button[type="submit"]`
         ).attr('data-prevent-double-click')
       ).toBe('true')
       expect(response.payload).toContain('name="CSRFToken"')
@@ -129,7 +129,7 @@ describe('Assigned to me tab', () => {
     expect($page2('input[name="caseIds"]')).toHaveLength(5)
     expect(
       $page2(
-        'form[action="/cases/unassign?type=direct-producers&page=2"] button[type="submit"]'
+        'form[action="/cases/unassign?type=direct-producers&tab=assigned-to-me&page=2"] button[type="submit"]'
       )
     ).toHaveLength(1)
     expect(page2.payload).toContain('Producer 021 Ltd')

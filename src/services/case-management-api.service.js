@@ -37,8 +37,7 @@ export class CaseManagementApiService extends BaseApiService {
       caseType,
       stateId,
       isTerminal,
-      assigneeId,
-      unassigned,
+      assignedTo,
       orgId,
       producerType,
       search,
@@ -55,12 +54,7 @@ export class CaseManagementApiService extends BaseApiService {
     if (isTerminal != null) {
       params.set('isTerminal', String(isTerminal))
     }
-    if (assigneeId != null) {
-      params.set('assigneeId', assigneeId)
-    }
-    if (unassigned != null) {
-      params.set('unassigned', String(unassigned))
-    }
+    appendQueryValues(params, 'assignedTo', assignedTo)
     if (orgId != null) {
       params.set('orgId', orgId)
     }

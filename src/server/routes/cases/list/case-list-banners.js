@@ -1,5 +1,6 @@
 export const TAB_UNASSIGNED = 'unassigned'
 export const TAB_ASSIGNED_TO_ME = 'assigned-to-me'
+export const TAB_ASSIGNED_TO_TEAM = 'assigned-to-team'
 
 export const CASES_ASSIGN_RESULT_SESSION_KEY = 'cases-assign-result'
 export const CASES_ASSIGN_ERROR_SESSION_KEY = 'cases-assign-error'
@@ -12,6 +13,10 @@ const SELECTION_ERROR_BY_TAB = {
     errorKey: 'errors.selectSubmission'
   },
   [TAB_ASSIGNED_TO_ME]: {
+    sessionKey: CASES_UNASSIGN_ERROR_SESSION_KEY,
+    errorKey: 'errors.selectSubmissionToUnassign'
+  },
+  [TAB_ASSIGNED_TO_TEAM]: {
     sessionKey: CASES_UNASSIGN_ERROR_SESSION_KEY,
     errorKey: 'errors.selectSubmissionToUnassign'
   }
@@ -67,6 +72,11 @@ const ACTION_BANNERS_BY_TAB = {
     buildBanners: buildAssignBanners
   },
   [TAB_ASSIGNED_TO_ME]: {
+    sessionKey: CASES_UNASSIGN_RESULT_SESSION_KEY,
+    sessionExpiredKey: 'banners.unassignSessionExpired',
+    buildBanners: buildUnassignBanners
+  },
+  [TAB_ASSIGNED_TO_TEAM]: {
     sessionKey: CASES_UNASSIGN_RESULT_SESSION_KEY,
     sessionExpiredKey: 'banners.unassignSessionExpired',
     buildBanners: buildUnassignBanners

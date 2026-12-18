@@ -95,11 +95,14 @@ describe('createCaseManagementStore unassignCases', () => {
     }
 
     expect(
-      store.listCases({ nation: 'ENGLAND', assigneeId: ACTOR.userId })
-        .totalCount
+      store.listCases({
+        nation: 'ENGLAND',
+        assignedTo: ['self'],
+        callerUserId: ACTOR.userId
+      }).totalCount
     ).toBe(3)
     expect(
-      store.listCases({ nation: 'ENGLAND', unassignedOnly: true }).totalCount
+      store.listCases({ nation: 'ENGLAND', assignedTo: ['nobody'] }).totalCount
     ).toBe(0)
 
     const detail = store.getCaseById(c1.id, 'ENGLAND')

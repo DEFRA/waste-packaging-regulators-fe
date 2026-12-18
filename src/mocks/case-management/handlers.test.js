@@ -119,9 +119,9 @@ describe('caseManagementHandlers', () => {
     server.close()
   })
 
-  it('lists cases filtered by assigneeId, unassigned and producerType for both workflows', async () => {
+  it('lists cases filtered by assignedTo relative to the caller and producerType for both workflows', async () => {
     const mineRes = await fetch(
-      `${BASE_URL}/cases?assigneeId=${MOCK_AUTH_USER_OIDS.en}&producerType=COMPLIANCE_SCHEME`,
+      `${BASE_URL}/cases?assignedTo=self&producerType=COMPLIANCE_SCHEME`,
       { headers: HEADERS }
     )
     expect(mineRes.status).toBe(200)
@@ -136,14 +136,41 @@ describe('caseManagementHandlers', () => {
       )
     ).toBe(true)
 
+    const othersRes = await fetch(`${BASE_URL}/cases?assignedTo=others`, {
+      headers: HEADERS
+    })
+    expect(othersRes.status).toBe(200)
+    const others = await othersRes.json()
+    expect(others.items.map((item) => item.id)).toEqual([
+      'case-assigned-dp-01',
+      'case-cancelled-dp-01'
+    ])
+
     const unassignedDpRes = await fetch(
-      `${BASE_URL}/cases?unassigned=true&producerType=DIRECT_PRODUCER&page=2&pageSize=20`,
+      `${BASE_URL}/cases?assignedTo=nobody&producerType=DIRECT_PRODUCER&page=2&pageSize=20`,
       { headers: HEADERS }
     )
     expect(unassignedDpRes.status).toBe(200)
     const unassignedDp = await unassignedDpRes.json()
     expect(unassignedDp.totalCount).toBe(25)
     expect(unassignedDp.items).toHaveLength(5)
+
+    const mineOrUnassignedRes = await fetch(
+      `${BASE_URL}/cases?assignedTo=self&assignedTo=nobody&producerType=COMPLIANCE_SCHEME`,
+      { headers: HEADERS }
+    )
+    expect(mineOrUnassignedRes.status).toBe(200)
+    expect((await mineOrUnassignedRes.json()).totalCount).toBe(4)
+
+    const unknownAssignedToRes = await fetch(
+      `${BASE_URL}/cases?assignedTo=everyone`,
+      { headers: HEADERS }
+    )
+    expect(unknownAssignedToRes.status).toBe(400)
+    expect(await unknownAssignedToRes.json()).toMatchObject({
+      title: 'Invalid filter',
+      detail: "Unknown 'assignedTo' value 'everyone'."
+    })
 
     const overMaxPageRes = await fetch(`${BASE_URL}/cases?page=1001`, {
       headers: HEADERS
