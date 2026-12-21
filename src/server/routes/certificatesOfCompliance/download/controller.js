@@ -2,24 +2,27 @@ import { config } from '#config/config.js'
 import { getSessionUser } from '#server/common/helpers/get-session-user.js'
 import { getRegulatorCountryCode } from '#server/common/helpers/regulator-country-code.js'
 import { getLocale } from '#server/common/helpers/i18n/get-locale.js'
+import { assertOptionalLang } from '#server/common/helpers/query-validation.js'
+import { VALID_ORGANISATION_TYPES } from '../common/constants.js'
 import { getComplianceReport } from './report.service.js'
-import Boom from '@hapi/boom'
 
-const VALID_ORGANISATION_TYPES = new Set([
-  'direct-producers',
-  'compliance-schemes'
-])
+function validateDownloadQuery(query) {
+  if (!VALID_ORGANISATION_TYPES.includes(query.organisation_type)) {
+    throw new Error('Invalid organisation_type')
+  }
+  assertOptionalLang(query.lang)
+  return query
+}
 
 export const XLSX_CONTENT_TYPE =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 export const certificatesOfComplianceDownloadController = {
+  validate: {
+    query: validateDownloadQuery
+  },
   async handler(request, h) {
     const { organisation_type: organisationType } = request.query
-
-    if (!VALID_ORGANISATION_TYPES.has(organisationType)) {
-      throw Boom.badRequest(`Invalid organisation_type: ${organisationType}`)
-    }
 
     const traceId = request.headers[config.get('tracing.header')]
     const sessionUser = getSessionUser(request)

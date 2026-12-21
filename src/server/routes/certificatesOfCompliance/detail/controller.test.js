@@ -207,12 +207,12 @@ describe('#certificatesOfComplianceDetailController', () => {
 
   describe('Backlink', () => {
     it.each([
-      { type: 'directProducer', tab: 'pending' },
-      { type: 'directProducer', tab: 'accepted' },
-      { type: 'directProducer', tab: 'notSubmitted' },
-      { type: 'complianceScheme', tab: 'pending' },
-      { type: 'complianceScheme', tab: 'accepted' },
-      { type: 'complianceScheme', tab: 'notSubmitted' }
+      { type: 'direct-producers', tab: 'pending' },
+      { type: 'direct-producers', tab: 'accepted' },
+      { type: 'direct-producers', tab: 'not-submitted' },
+      { type: 'compliance-schemes', tab: 'pending' },
+      { type: 'compliance-schemes', tab: 'accepted' },
+      { type: 'compliance-schemes', tab: 'not-submitted' }
     ])(
       'should preserve type=$type and tab=$tab in the backlink',
       async ({ type, tab }) => {
@@ -262,20 +262,66 @@ describe('#certificatesOfComplianceDetailController', () => {
       spy.mockRestore()
     })
 
-    it('passes undefined obligationYear when id is missing but query is invalid', async () => {
+    it('returns 400 and does not call the service when obligationYear is invalid', async () => {
       const spy = vi.spyOn(
         detailService,
         'getCertificateOfComplianceDetailViewModel'
       )
       const path = notSubmitted.detailPath.split('?')[0]
-      await app.get(`${path}?obligationYear=abc`)
-      expect(spy).toHaveBeenCalledWith(
-        expect.any(String),
-        undefined, // id
-        expect.objectContaining({ obligationYear: undefined })
-      )
+      const response = await app.get(`${path}?obligationYear=abc`)
+      expect(response.statusCode).toBe(400)
+      expect(spy).not.toHaveBeenCalled()
       spy.mockRestore()
     })
+  })
+
+  describe('query validation', () => {
+    const SQLI_PAYLOAD = encodeURIComponent(
+      'case randomblob(10000000) when not null then 1 else 1 end'
+    )
+
+    it.each([
+      ['SQLi type on detail', (p) => `${p.decl}?type=${SQLI_PAYLOAD}`],
+      ['unknown type on detail', (p) => `${p.decl}?type=everyone`],
+      ['SQLi tab on detail', (p) => `${p.decl}?tab=${SQLI_PAYLOAD}`],
+      ['unknown tab on detail', (p) => `${p.decl}?tab=cancelled`],
+      [
+        'SQLi obligationYear on detail',
+        (p) => `${p.decl}?obligationYear=${SQLI_PAYLOAD}`
+      ],
+      ['SQLi lang on detail', (p) => `${p.decl}?lang=en-GB'%20OR%201%3D1`],
+      [
+        'repeated type on detail',
+        (p) => `${p.decl}?type=direct-producers&type=compliance-schemes`
+      ],
+      ['SQLi type on unsubmitted', (p) => `${p.org}?type=${SQLI_PAYLOAD}`],
+      [
+        'SQLi obligationYear on unsubmitted',
+        (p) => `${p.org}?obligationYear=${SQLI_PAYLOAD}`
+      ],
+      [
+        'short obligationYear on unsubmitted',
+        (p) => `${p.org}?obligationYear=26`
+      ],
+      ['unknown tab on unsubmitted', (p) => `${p.org}?tab=everything`],
+      ['invalid lang on unsubmitted', (p) => `${p.org}?lang=bad!lang`]
+    ])(
+      'returns 400 for %s without calling the service',
+      async (_label, buildUrl) => {
+        const spy = vi.spyOn(
+          detailService,
+          'getCertificateOfComplianceDetailViewModel'
+        )
+        const paths = {
+          decl: pendingDp.detailPath,
+          org: notSubmitted.detailPath.split('?')[0]
+        }
+        const response = await app.get(buildUrl(paths))
+        expect(response.statusCode).toBe(400)
+        expect(spy).not.toHaveBeenCalled()
+        spy.mockRestore()
+      }
+    )
   })
 
   it.each([

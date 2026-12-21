@@ -83,12 +83,12 @@ describe('#certificatesOfComplianceAcceptController', () => {
     it('preserves type and tab query parameters in the backlink', async () => {
       const cookie = await app.signIn()
       const response = await app.get(
-        `${acceptUrlFor(DP_ITEM)}?type=directProducer&tab=pending`,
+        `${acceptUrlFor(DP_ITEM)}?type=direct-producers&tab=pending`,
         cookie
       )
       expect(response.statusCode).toBe(statusCodes.ok)
       expect(response.payload).toContain(
-        `${detailUrlFor(DP_ITEM)}?type=directProducer&amp;tab=pending`
+        `${detailUrlFor(DP_ITEM)}?type=direct-producers&amp;tab=pending`
       )
     })
 
@@ -164,13 +164,13 @@ describe('#certificatesOfComplianceAcceptController', () => {
     it('redirects to the detail page preserving type and tab query parameters when "no" is chosen', async () => {
       const cookie = await app.signIn()
       const noResponse = await app.post(
-        `${acceptUrlFor(DP_ITEM)}?type=directProducer&tab=pending`,
+        `${acceptUrlFor(DP_ITEM)}?type=direct-producers&tab=pending`,
         'confirm-accept=no',
         cookie
       )
       expect(noResponse.statusCode).toBe(302)
       expect(noResponse.headers.location).toBe(
-        `${detailUrlFor(DP_ITEM)}?type=directProducer&tab=pending`
+        `${detailUrlFor(DP_ITEM)}?type=direct-producers&tab=pending`
       )
     })
 
@@ -196,13 +196,13 @@ describe('#certificatesOfComplianceAcceptController', () => {
     it('redirects to the detail page preserving type and tab query parameters when "yes" is chosen', async () => {
       const cookie = await app.signIn()
       const yesResponse = await app.post(
-        `${acceptUrlFor(DP_ITEM)}?type=complianceScheme&tab=notSubmitted`,
+        `${acceptUrlFor(DP_ITEM)}?type=compliance-schemes&tab=not-submitted`,
         'confirm-accept=yes',
         cookie
       )
       expect(yesResponse.statusCode).toBe(302)
       expect(yesResponse.headers.location).toBe(
-        `${detailUrlFor(DP_ITEM)}?type=complianceScheme&tab=notSubmitted`
+        `${detailUrlFor(DP_ITEM)}?type=compliance-schemes&tab=not-submitted`
       )
     })
 
@@ -263,6 +263,35 @@ describe('#certificatesOfComplianceAcceptController', () => {
       )
 
       expect(response.statusCode).toBe(statusCodes.internalServerError)
+    })
+  })
+
+  describe('query validation', () => {
+    const SQLI_PAYLOAD = encodeURIComponent(
+      'case randomblob(10000000) when not null then 1 else 1 end'
+    )
+
+    it.each([
+      ['type', `?type=${SQLI_PAYLOAD}`],
+      ['repeated type', '?type=direct-producers&type=compliance-schemes'],
+      ['tab', '?tab=invalid'],
+      ['lang', '?lang=bad!lang']
+    ])('returns 400 on GET and POST for invalid %s', async (_name, qs) => {
+      const approveSpy = vi.spyOn(
+        approveService,
+        'approveComplianceDeclaration'
+      )
+      const cookie = await app.signIn()
+      const getResponse = await app.get(`${acceptUrlFor(DP_ITEM)}${qs}`, cookie)
+      const postResponse = await app.post(
+        `${acceptUrlFor(DP_ITEM)}${qs}`,
+        'confirm-accept=yes',
+        cookie
+      )
+
+      expect(getResponse.statusCode).toBe(statusCodes.badRequest)
+      expect(postResponse.statusCode).toBe(statusCodes.badRequest)
+      expect(approveSpy).not.toHaveBeenCalled()
     })
   })
 })
