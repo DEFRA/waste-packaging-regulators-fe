@@ -5,6 +5,7 @@ import {
   getDeclarationSessionKey,
   readAndClearCertificateActionBannerFlags
 } from '../actions/session.service.js'
+import { validateDetailQuery } from '../common/query.js'
 import { getCertificateOfComplianceDetailViewModel } from './detail.service.js'
 
 function parseObligationYearQuery(value) {
@@ -12,11 +13,13 @@ function parseObligationYearQuery(value) {
     return undefined
   }
 
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : undefined
+  return Number(value)
 }
 
 export const certificatesOfComplianceDetailController = {
+  validate: {
+    query: validateDetailQuery
+  },
   async handler(request, h) {
     const { organisationId, id } = request.params
     const traceId = request.headers[config.get('tracing.header')]

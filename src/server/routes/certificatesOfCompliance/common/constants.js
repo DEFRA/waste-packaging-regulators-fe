@@ -62,6 +62,11 @@ export const UNKNOWN_ORGANISATION = 'Unknown organisation'
 export const COMPLIANCE_SCHEMES = 'compliance-schemes'
 export const DIRECT_PRODUCERS = 'direct-producers'
 export const VALID_ORGANISATION_TYPES = [DIRECT_PRODUCERS, COMPLIANCE_SCHEMES]
+export const VALID_SUBMISSION_STATUSES = [
+  'pending',
+  'accepted',
+  'not-submitted'
+]
 export const COMPLIANCE_YEAR = 2026
 
 export const emptyTabMessages = {

@@ -9,7 +9,10 @@ import {
   getDeclarationSessionKey
 } from '../actions/session.service.js'
 import { canApproveComplianceDeclaration } from '../actions/status.js'
-import { getBaseQueryString } from '../common/query.js'
+import {
+  getBaseQueryString,
+  validateBaseListContextQuery
+} from '../common/query.js'
 import { getCertificateOfComplianceDetailViewModel } from '../detail/detail.service.js'
 import { cocPageI18n, translateCoc } from '../common/locale-strings.js'
 
@@ -124,6 +127,9 @@ async function approveDeclaration(request, h, locale) {
 }
 
 export const certificatesOfComplianceAcceptGetController = {
+  validate: {
+    query: validateBaseListContextQuery
+  },
   async handler(request, h) {
     const locale = getLocale(request)
     const { organisationId, id, documentType } = request.params
@@ -145,6 +151,9 @@ export const certificatesOfComplianceAcceptGetController = {
 }
 
 export const certificatesOfComplianceAcceptPostController = {
+  validate: {
+    query: validateBaseListContextQuery
+  },
   async handler(request, h) {
     const locale = getLocale(request)
     const choice = request.payload?.['confirm-accept']
