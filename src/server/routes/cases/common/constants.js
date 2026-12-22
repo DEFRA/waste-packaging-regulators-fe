@@ -1,3 +1,6 @@
+/** Case type for certificates / statements of compliance in Case Management. */
+export const CM_CASE_TYPE_CSOC = 'CSoC'
+
 /** Case Management CSoC lifecycle states (API `stateId` values). */
 export const CM_CASE_STATE_SUBMITTED = 'SUBMITTED'
 export const CM_CASE_STATE_ACCEPTED = 'ACCEPTED'
@@ -17,6 +20,14 @@ export const CASE_LIST_TABS = [
   'assigned-to-team',
   'completed'
 ]
+
+export const CM_SESSION_USER_NATION_FORBIDDEN_MESSAGE =
+  'Session user has no mapped Case Management nation'
+
+/** Case Management `GET /cases/search` sort token (declaration date submitted). */
+export const CM_SEARCH_SORT_DATE_SUBMITTED = 'dateSubmitted'
+
+export const CM_SEARCH_SORT_DIR_DESC = 'desc'
 
 export function isPendingCmCase(caseRecord) {
   return (

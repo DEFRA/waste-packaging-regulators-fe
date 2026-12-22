@@ -3,6 +3,7 @@ import * as cheerio from 'cheerio'
 import { http, HttpResponse } from 'msw'
 
 import { config } from '#config/config.js'
+import { MOCK_AUTH_USER_OIDS } from '#mocks/mock-auth-users.js'
 import { getMockServer } from '#mocks/server.js'
 import { setupRegulatorsApp } from '#test-helpers/msw/harness.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
@@ -573,6 +574,144 @@ describe('#casesList', () => {
     const $ = cheerio.load(response.payload)
     expect($('#select-all')).toHaveLength(0)
     expectEmptySelectionCell($, completedCaseId)
+  })
+
+  it('searches cases via GET /cases/search without the not-implemented placeholder', async () => {
+    const caseId = randomUUID()
+    givenCases([
+      makeCaseRecord(1, {
+        id: caseId,
+        displayData: {
+          organisationName: {
+            value: 'Cases List Search Ltd',
+            type: 'string'
+          },
+          organisationReference: { value: '100811', type: 'string' }
+        }
+      })
+    ])
+
+    const response = await app.get(
+      '/certificates-of-compliance/cases?type=direct-producers&tab=unassigned&search=Cases%20List'
+    )
+
+    expect(response.statusCode).toBe(200)
+    expect(response.payload).not.toContain('action="#todo"')
+    expect(response.payload).toContain('Cases List Search Ltd')
+    expect(response.payload).toContain('Date submitted')
+    expect(response.payload).toContain(`/cases/CSoC/${caseId}`)
+    expect(response.payload).toContain('tab=unassigned')
+  })
+
+  it('shows search validation errors without styling the bulk-action form as errored', async () => {
+    givenCases([])
+
+    const response = await app.get(
+      '/certificates-of-compliance/cases?type=direct-producers&tab=unassigned&search=a'
+    )
+
+    expect(response.statusCode).toBe(200)
+    const $ = cheerio.load(response.payload)
+    expect($('.govuk-error-summary a[href="#search"]').text()).toContain(
+      'Enter at least 3 characters'
+    )
+    const bulkForm = $('form[action*="/cases/assign-to-me"]').first()
+    expect(bulkForm.find('.govuk-form-group--error')).toHaveLength(0)
+    expect($('#search-results')).toHaveLength(0)
+  })
+
+  it('shows an error when search is empty whitespace', async () => {
+    givenCases([])
+
+    const response = await app.get(
+      '/cases?type=direct-producers&tab=unassigned&search=%20%20'
+    )
+
+    expect(response.statusCode).toBe(200)
+    const $ = cheerio.load(response.payload)
+    expect($('.govuk-error-summary a[href="#search"]').text()).toContain(
+      'Enter an organisation name or ID'
+    )
+  })
+
+  it('returns zero search results when the search API responds with 403 Forbidden', async () => {
+    givenCases([])
+    getMockServer().use(
+      http.get(
+        `${config.get('caseManagementApi.baseUrl')}/cases/search`,
+        () => new HttpResponse(null, { status: 403 })
+      )
+    )
+
+    const response = await app.get(
+      '/cases?type=direct-producers&tab=unassigned&search=ValidTerm'
+    )
+
+    expect(response.statusCode).toBe(200)
+    const $ = cheerio.load(response.payload)
+    expect($('.govuk-error-summary')).toHaveLength(0)
+    expect($('#search-results')).toHaveLength(1)
+    expect($('#search-results').text()).toContain('0 results for')
+  })
+
+  it('links search results assigned to the signed-in user with tab=assigned-to-me', async () => {
+    const caseId = randomUUID()
+    givenCases([
+      makeCaseRecord(1, {
+        id: caseId,
+        assignedToId: MOCK_AUTH_USER_OIDS.en,
+        assignedToName: 'James Walker',
+        displayData: {
+          organisationName: {
+            value: 'My Assigned Search Ltd',
+            type: 'string'
+          },
+          organisationReference: { value: '100812', type: 'string' }
+        }
+      })
+    ])
+
+    const response = await app.get(
+      '/cases?type=direct-producers&tab=unassigned&search=My%20Assigned'
+    )
+
+    expect(response.statusCode).toBe(200)
+    expect(response.payload).toContain('My Assigned Search Ltd')
+    expect(response.payload).toContain(
+      `href="/cases/CSoC/${caseId}?type=direct-producers&amp;tab=assigned-to-me"`
+    )
+  })
+
+  it('shows combined search and selection errors on GET after unassign validation', async () => {
+    givenCases([
+      makeCaseRecord(1, {
+        assignedToId: MOCK_AUTH_USER_OIDS.en,
+        assignedToName: 'James Walker'
+      })
+    ])
+    const cookie = await app.signIn()
+
+    const postRes = await app.post(
+      '/cases/unassign',
+      'type=direct-producers&page=1',
+      cookie
+    )
+    expect(postRes.statusCode).toBe(302)
+    const listCookie = app.nextCookie(postRes, cookie)
+    const response = await app.get(
+      `${postRes.headers.location}&search=a`,
+      listCookie
+    )
+
+    expect(response.statusCode).toBe(200)
+    const $ = cheerio.load(response.payload)
+    expect($('.govuk-error-summary a[href="#search"]').text()).toContain(
+      'Enter at least 3 characters'
+    )
+    expect($('.govuk-error-summary a[href^="#select-"]').text()).toContain(
+      'Select a submission to unassign'
+    )
+    expect($('#case-selection-error')).toHaveLength(1)
   })
 
   it('lists completed compliance scheme cases with accepted and cancelled tags', async () => {

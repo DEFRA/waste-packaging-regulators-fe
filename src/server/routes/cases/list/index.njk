@@ -142,12 +142,21 @@
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
       {{ wrcSearch({
-        action: '#todo',
+        action: localeUrl(listPath),
         locale: locale,
-        label: i18n.t('searchLabel')
+        hiddenFields: {
+          type: organisationType,
+          tab: activeTab
+        },
+        label: i18n.t('searchLabel'),
+        searchTerm: searchTerm,
+        errorMessage: errors.search if errors
       }) }}
     </div>
   </div>
+  {% if isSearch %}
+    {% include "certificatesOfCompliance/partials/search-results.njk" %}
+  {% endif %}
 
   {{ wrcSubnavigation({
     ariaLabel: i18n.t('producerTypeNavAriaLabel'),
@@ -188,7 +197,7 @@
           {% if sortQuery %}
             <input type="hidden" name="sort" value="{{ sortQuery }}">
           {% endif %}
-          <div class="govuk-form-group{% if errors %} govuk-form-group--error{% endif %}">
+          <div class="govuk-form-group{% if errors and errors.selection %} govuk-form-group--error{% endif %}">
             {% if errors and errors.selection %}
               <p id="case-selection-error" class="govuk-error-message" tabindex="-1">
                 <span class="govuk-visually-hidden">{{ t(locale, 'common.errorPrefix') | trim }} </span>{{ errors.selection.text }}

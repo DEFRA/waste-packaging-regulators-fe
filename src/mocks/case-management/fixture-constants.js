@@ -1,7 +1,17 @@
 export {
   CM_CASE_STATE_ACCEPTED,
-  CM_CASE_STATE_CANCELLED
+  CM_CASE_STATE_CANCELLED,
+  CM_CASE_STATE_SUBMITTED,
+  CM_CASE_TYPE_CSOC
 } from '#server/routes/cases/common/constants.js'
+
+export const MOCK_DISPLAY_FIELD_STRING = 'string'
+export const MOCK_DISPLAY_FIELD_NUMBER = 'number'
+export const MOCK_DISPLAY_FIELD_DATE = 'date'
+export const MOCK_CASE_INTAKE_SERVICE_ID = 'service:case-intake-processor'
+export const MOCK_CASE_INTAKE_SERVICE_NAME = 'case-intake-processor'
+export const MOCK_TIMELINE_ID_SUFFIX_LENGTH = 14
+export const MOCK_OBLIGATION_YEAR = '2026'
 
 export const MOCK_CASE_WORKER_ONE_ID = 'caseworker-1'
 export const MOCK_CASE_WORKER_TWO_ID = 'caseworker-2'
@@ -13,6 +23,12 @@ export const BEACON_ORGANISATION_REFERENCE = '221105'
 export const DECLARATION_ID_DP_CANCELLED = 'decl-dp-cancelled'
 export const DECLARATION_ID_CS_CANCELLED = 'decl-cs-cancelled'
 export const DECLARATION_ID_ECOPACK_ACCEPTED = 'decl-ecopack-accepted'
+export const DECLARATION_ID_ACME = 'decl-309145'
+export const DECLARATION_ID_BLUESKY = 'decl-412067'
+export const DECLARATION_ID_CS_NATIONWIDE = 'decl-cs-101'
+export const DECLARATION_ID_CS_RIVERSIDE = 'decl-cs-102'
+
+export const MOCK_DEFAULT_SUBMITTED_AT_ISO = '2026-11-10T10:30:00.000Z'
 
 export const PRODUCER_TYPE_DIRECT = 'DIRECT_PRODUCER'
 export const PRODUCER_TYPE_COMPLIANCE_SCHEME = 'COMPLIANCE_SCHEME'

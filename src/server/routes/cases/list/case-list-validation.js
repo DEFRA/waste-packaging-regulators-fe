@@ -3,7 +3,8 @@ import { config } from '#config/config.js'
 import {
   assertOptionalAllowedValue,
   assertOptionalLang,
-  assertOptionalPattern
+  assertOptionalPattern,
+  assertOptionalString
 } from '#server/common/helpers/query-validation.js'
 import { VALID_ORGANISATION_TYPES } from '#server/routes/certificatesOfCompliance/common/constants.js'
 import { CASE_LIST_TABS as TABS } from '../common/constants.js'
@@ -19,6 +20,7 @@ export const INVALID_SORT_ERROR = 'Invalid sort'
 export function validateCasesListQuery(query) {
   validateCasesActionQuery(query)
   assertOptionalAllowedValue(query.tab, TABS, 'tab')
+  assertOptionalString(query.search, 'search')
   if (isUnsortableColumnForTab(query.sort, query.tab ?? TAB_UNASSIGNED)) {
     throw new Error(INVALID_SORT_ERROR)
   }

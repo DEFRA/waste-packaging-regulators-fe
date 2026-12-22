@@ -9,11 +9,19 @@ import {
   BEACON_ORGANISATION_REFERENCE,
   CM_CASE_STATE_ACCEPTED,
   CM_CASE_STATE_CANCELLED,
+  CM_CASE_STATE_SUBMITTED,
+  CM_CASE_TYPE_CSOC,
+  MOCK_DISPLAY_FIELD_NUMBER,
+  MOCK_DISPLAY_FIELD_STRING,
   COMPLETED_COMPLIANCE_SCHEME_BULK_COUNT,
   COMPLETED_COMPLIANCE_SCHEME_BULK_START,
   COMPLETED_DIRECT_PRODUCER_BULK_COUNT,
   COMPLETED_DIRECT_PRODUCER_BULK_START,
+  DECLARATION_ID_ACME,
+  DECLARATION_ID_BLUESKY,
   DECLARATION_ID_CS_CANCELLED,
+  DECLARATION_ID_CS_NATIONWIDE,
+  DECLARATION_ID_CS_RIVERSIDE,
   DECLARATION_ID_DP_CANCELLED,
   DECLARATION_ID_ECOPACK_ACCEPTED,
   MOCK_CASE_WORKER_ONE_ID,
@@ -49,8 +57,8 @@ import { nationCaseRecords } from './nation-fixtures.js'
 
 const unassignedDirectProducerOrgs = [
   { org: orgs.greenfield, sourceSystemId: 'decl-204872' },
-  { org: orgs.acme, sourceSystemId: 'decl-309145' },
-  { org: orgs.bluesky, sourceSystemId: 'decl-412067' },
+  { org: orgs.acme, sourceSystemId: DECLARATION_ID_ACME },
+  { org: orgs.bluesky, sourceSystemId: DECLARATION_ID_BLUESKY },
   { org: orgs.redwood, sourceSystemId: 'decl-redwood-unassigned' },
   { org: orgs.meridian, sourceSystemId: 'decl-meridian-unassigned' },
   { org: orgs.coastal, sourceSystemId: 'decl-coastal-unassigned' },
@@ -70,8 +78,8 @@ const unassignedComplianceSchemeOrgs = [
   { org: orgs.ecopack, sourceSystemId: 'decl-cs-001' },
   { org: orgs.kestrel, sourceSystemId: 'decl-cs-003' },
   { org: orgs.larchwood, sourceSystemId: 'decl-cs-004' },
-  { org: orgs.nationwide, sourceSystemId: 'decl-cs-101' },
-  { org: orgs.riverside, sourceSystemId: 'decl-cs-102' },
+  { org: orgs.nationwide, sourceSystemId: DECLARATION_ID_CS_NATIONWIDE },
+  { org: orgs.riverside, sourceSystemId: DECLARATION_ID_CS_RIVERSIDE },
   { org: orgs.ashcroft, sourceSystemId: 'decl-cs-103' },
   { org: orgs.bramble, sourceSystemId: 'decl-cs-104' },
   { org: orgs.caldera, sourceSystemId: 'decl-cs-105' },
@@ -87,8 +95,8 @@ const unassignedComplianceSchemeOrgs = [
 ]
 
 const completedDirectProducerAcceptedOrgs = [
-  { org: orgs.acme, sourceSystemId: 'decl-309145' },
-  { org: orgs.bluesky, sourceSystemId: 'decl-412067' },
+  { org: orgs.acme, sourceSystemId: DECLARATION_ID_ACME },
+  { org: orgs.bluesky, sourceSystemId: DECLARATION_ID_BLUESKY },
   { org: orgs.hill, sourceSystemId: 'decl-accepted-only' }
 ]
 
@@ -102,8 +110,8 @@ const completedDirectProducerCancelledOrgs = [
 ]
 
 const completedComplianceSchemeAcceptedOrgs = [
-  { org: orgs.nationwide, sourceSystemId: 'decl-cs-101' },
-  { org: orgs.riverside, sourceSystemId: 'decl-cs-102' },
+  { org: orgs.nationwide, sourceSystemId: DECLARATION_ID_CS_NATIONWIDE },
+  { org: orgs.riverside, sourceSystemId: DECLARATION_ID_CS_RIVERSIDE },
   { org: orgs.ashcroft, sourceSystemId: 'decl-cs-103' },
   { org: orgs.bramble, sourceSystemId: 'decl-cs-104' },
   { org: orgs.caldera, sourceSystemId: 'decl-cs-105' },
@@ -132,7 +140,7 @@ const myAssignedCaseSpecs = [
     id: '01JBR0MYDP02',
     producerType: PRODUCER_TYPE_DIRECT,
     org: orgs.acme,
-    sourceSystemId: 'decl-309145',
+    sourceSystemId: DECLARATION_ID_ACME,
     submittedAt: isoHoursBefore(MY_ASSIGNED_SUBMITTED_HOURS_AGO.dp02),
     assignedAt: '2026-11-11T11:30:00.000Z'
   },
@@ -140,7 +148,7 @@ const myAssignedCaseSpecs = [
     id: '01JBR0MYDP03',
     producerType: PRODUCER_TYPE_DIRECT,
     org: orgs.bluesky,
-    sourceSystemId: 'decl-412067',
+    sourceSystemId: DECLARATION_ID_BLUESKY,
     submittedAt: isoHoursBefore(MY_ASSIGNED_SUBMITTED_HOURS_AGO.dp03),
     assignedAt: '2026-11-12T08:45:00.000Z'
   },
@@ -262,7 +270,7 @@ export const caseManagementRecords = [
   }),
   {
     id: '01JBR0CANCELLEDDP01',
-    caseType: 'CSoC',
+    caseType: CM_CASE_TYPE_CSOC,
     stateId: CM_CASE_STATE_CANCELLED,
     isTerminal: true,
     submittedAt: '2026-11-10T10:30:00.000Z',
@@ -281,7 +289,7 @@ export const caseManagementRecords = [
         actionDisplayName: 'Cancelled',
         details: {
           actionId: 'cancel',
-          fromStateId: 'SUBMITTED',
+          fromStateId: CM_CASE_STATE_SUBMITTED,
           toStateId: CM_CASE_STATE_CANCELLED,
           reason: 'Submitted against the wrong obligation year.'
         },
@@ -293,11 +301,15 @@ export const caseManagementRecords = [
       ...howcoTimeline
     ],
     displayData: {
-      organisationName: { value: orgs.ashfield.name, type: 'string' },
+      organisationName: {
+        value: orgs.ashfield.name,
+        type: MOCK_DISPLAY_FIELD_STRING
+      },
       organisationReference: {
         value: ASHFIELD_ORGANISATION_REFERENCE,
-        type: 'string'
-      }
+        type: MOCK_DISPLAY_FIELD_STRING
+      },
+      obligationYear: { value: '2026', type: MOCK_DISPLAY_FIELD_NUMBER }
     }
   },
 
@@ -355,7 +367,7 @@ export const caseManagementRecords = [
     orgId: orgs.nationwide.id,
     orgName: orgs.nationwide.name,
     orgReference: orgs.nationwide.reference,
-    sourceSystemId: 'decl-cs-101',
+    sourceSystemId: DECLARATION_ID_CS_NATIONWIDE,
     submittedAt: isoHoursBefore(ASSIGNED_SUBMITTED_HOURS_AGO.scheme01),
     assignedToId: MOCK_CASE_WORKER_ONE_ID,
     assignedToName: MOCK_CASE_WORKER_ONE_NAME,
@@ -368,7 +380,7 @@ export const caseManagementRecords = [
     orgId: orgs.riverside.id,
     orgName: orgs.riverside.name,
     orgReference: orgs.riverside.reference,
-    sourceSystemId: 'decl-cs-102',
+    sourceSystemId: DECLARATION_ID_CS_RIVERSIDE,
     submittedAt: isoHoursBefore(ASSIGNED_SUBMITTED_HOURS_AGO.scheme02),
     assignedToId: MOCK_CASE_WORKER_TWO_ID,
     assignedToName: MOCK_JASON_SMITH_NAME,
@@ -397,7 +409,7 @@ export const caseManagementRecords = [
         actionDisplayName: 'Accepted',
         details: {
           actionId: 'accept',
-          fromStateId: 'SUBMITTED',
+          fromStateId: CM_CASE_STATE_SUBMITTED,
           toStateId: CM_CASE_STATE_ACCEPTED
         },
         performedAt: '2026-11-12T15:00:00.000Z',
