@@ -19,7 +19,7 @@ export function makeCaseRecord(index, overrides = {}) {
   const orgNamePrefix =
     overrides.producerType === 'COMPLIANCE_SCHEME' ? 'Scheme' : 'Producer'
   const suffix = String(index).padStart(CASE_SUFFIX_PAD_LENGTH, '0')
-  return {
+  const record = {
     id: randomUUID(),
     caseType: 'CSoC',
     stateId: 'SUBMITTED',
@@ -36,7 +36,12 @@ export function makeCaseRecord(index, overrides = {}) {
       organisationName: {
         value: `${orgNamePrefix} ${suffix} Ltd`,
         type: 'string'
-      }
+      },
+      organisationReference: {
+        value: String(BASE_ORGANISATION_ID + index),
+        type: 'string'
+      },
+      obligationYear: { value: '2026', type: 'number' }
     },
     timeline: [
       {
@@ -50,6 +55,11 @@ export function makeCaseRecord(index, overrides = {}) {
     ],
     ...overrides
   }
+  record.displayData = {
+    obligationYear: { value: '2026', type: 'number' },
+    ...record.displayData
+  }
+  return record
 }
 
 export async function followRedirect(app, postRes, cookie) {

@@ -1,0 +1,13 @@
+{% from "wrc/components/submission-status-tag/macro.njk" import wrcSubmissionStatusTag %}
+<tr class="govuk-table__row">
+  <th scope="row" class="govuk-table__header govuk-!-width-one-quarter">
+    <a class="govuk-link" href="{{ localeUrl(routePrefix ~ '/cases/CSoC/' ~ (item.caseId | urlencode) ~ '?type=' ~ organisationType ~ '&tab=' ~ item.detailTab) }}">{{ item.organisationName }}</a>
+  </th>
+  <td class="govuk-table__cell">{{ item.organisationReferenceNumber }}</td>
+  <td class="govuk-table__cell">
+    {{ wrcSubmissionStatusTag({ status: item.submissionStatus, locale: locale }) }}
+  </td>
+  <td class="govuk-table__cell">{{ item.dateSubmitted }}</td>
+  <td class="govuk-table__cell">{{ item.assignedTo }}</td>
+  <td class="govuk-table__cell">{{ item.actionedBy }}</td>
+</tr>

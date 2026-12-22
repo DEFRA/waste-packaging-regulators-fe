@@ -1,4 +1,8 @@
+import { randomUUID } from 'node:crypto'
+
+import { config } from '#config/config.js'
 import { statusCodes } from '#server/common/constants/status-codes.js'
+import { givenCases, makeCaseRecord } from '#test-helpers/cases-list.js'
 import { translate } from '#server/common/helpers/i18n/translate.js'
 import * as getSessionUserModule from '#server/common/helpers/get-session-user.js'
 import { load } from 'cheerio'
@@ -13,7 +17,7 @@ import {
   obligationPresets,
   materialRow
 } from '#test-helpers/msw/obligations.js'
-import { emptyTabMessages } from '../common/constants.js'
+import { emptyTabMessages, NOT_APPLICABLE } from '../common/constants.js'
 
 // A small compliance world the value-asserting tests declare for themselves, so
 // the counts, rows and percentages they check trace back to this input rather
@@ -1747,7 +1751,8 @@ describe('#certificatesOfComplianceController', () => {
         'direct-producers',
         'Acme',
         undefined,
-        'GB-ENG'
+        'GB-ENG',
+        expect.objectContaining({ locale: 'en' })
       )
     })
 
@@ -1815,8 +1820,191 @@ describe('#certificatesOfComplianceController', () => {
         'direct-producers',
         'Acme',
         undefined,
-        null
+        null,
+        expect.objectContaining({ locale: 'en' })
       )
+    })
+  })
+
+  describe('Case management search', () => {
+    beforeEach(() => {
+      config.set('caseManagement.enabled', true)
+    })
+
+    afterEach(() => {
+      config.set('caseManagement.enabled', false)
+    })
+
+    const searchFor = (term, type = 'direct-producers') =>
+      inject(
+        `/certificates-of-compliance?type=${type}&search=${encodeURIComponent(term)}`
+      )
+
+    test('shows case management search columns and formatted date', async () => {
+      const caseId = randomUUID()
+      givenCases([
+        makeCaseRecord(1, {
+          id: caseId,
+          submittedAt: '2026-12-21T15:42:53.468Z',
+          displayData: {
+            organisationName: {
+              value: 'Searchable Producer Ltd',
+              type: 'string'
+            },
+            organisationReference: { value: '100501', type: 'string' },
+            dateSubmitted: {
+              value: '2026-12-15T10:30:00.000Z',
+              type: 'date'
+            }
+          }
+        })
+      ])
+
+      const { result } = await searchFor('Searchable')
+      const $ = load(result)
+
+      expect($('#search-results').text()).toContain('Date submitted')
+      expect($('#search-results').text()).toContain('Assigned to')
+      expect($('#search-results').text()).toContain('Actioned by')
+      expect($('#search-results').text()).not.toContain('Recycling obligations')
+      expect($('#search-results').text()).toContain('15 December 2026')
+      expect($('#search-results').text()).not.toContain('21 December 2026')
+      expect(
+        $(
+          `a[href="/certificates-of-compliance/cases/CSoC/${caseId}?type=direct-producers&tab=unassigned"]`
+        ).length
+      ).toBeGreaterThan(0)
+    })
+
+    test('filters by direct producers tab only', async () => {
+      givenCases([
+        makeCaseRecord(1, {
+          producerType: 'DIRECT_PRODUCER',
+          displayData: {
+            organisationName: {
+              value: 'Shared Name Direct Ltd',
+              type: 'string'
+            },
+            organisationReference: { value: '100601', type: 'string' }
+          }
+        }),
+        makeCaseRecord(2, {
+          producerType: 'COMPLIANCE_SCHEME',
+          displayData: {
+            organisationName: {
+              value: 'Shared Name Scheme Ltd',
+              type: 'string'
+            },
+            organisationReference: { value: '200601', type: 'string' }
+          }
+        })
+      ])
+
+      const { result } = await searchFor('Shared Name')
+      expect(result).toContain('Shared Name Direct Ltd')
+      expect(result).not.toContain('Shared Name Scheme Ltd')
+    })
+
+    test('filters by compliance schemes tab only', async () => {
+      givenCases([
+        makeCaseRecord(1, {
+          producerType: 'DIRECT_PRODUCER',
+          displayData: {
+            organisationName: {
+              value: 'Tab Split Direct Ltd',
+              type: 'string'
+            },
+            organisationReference: { value: '100602', type: 'string' }
+          }
+        }),
+        makeCaseRecord(2, {
+          producerType: 'COMPLIANCE_SCHEME',
+          displayData: {
+            organisationName: {
+              value: 'Tab Split Scheme Ltd',
+              type: 'string'
+            },
+            organisationReference: { value: '200602', type: 'string' }
+          }
+        })
+      ])
+
+      const { result } = await searchFor('Tab Split', 'compliance-schemes')
+      expect(result).toContain('Tab Split Scheme Ltd')
+      expect(result).not.toContain('Tab Split Direct Ltd')
+    })
+
+    test('does not show cases from another nation', async () => {
+      givenCases([
+        makeCaseRecord(1, {
+          nation: 'ENGLAND',
+          displayData: {
+            organisationName: { value: 'Nation Filter EA Ltd', type: 'string' },
+            organisationReference: { value: '100603', type: 'string' }
+          }
+        }),
+        makeCaseRecord(2, {
+          nation: 'SCOTLAND',
+          displayData: {
+            organisationName: {
+              value: 'Nation Filter SEPA Ltd',
+              type: 'string'
+            },
+            organisationReference: { value: '100604', type: 'string' }
+          }
+        })
+      ])
+
+      const { result } = await searchFor('Nation Filter')
+      expect(result).toContain('Nation Filter EA Ltd')
+      expect(result).not.toContain('Nation Filter SEPA Ltd')
+    })
+
+    test('shows assigned and actioned by per case state', async () => {
+      givenCases([
+        makeCaseRecord(1, {
+          displayData: {
+            organisationName: { value: 'Col Pending Ltd', type: 'string' },
+            organisationReference: { value: '100701', type: 'string' }
+          }
+        }),
+        makeCaseRecord(2, {
+          assignedToId: 'caseworker-1',
+          assignedToName: 'Jamie Walker',
+          displayData: {
+            organisationName: { value: 'Col Assigned Ltd', type: 'string' },
+            organisationReference: { value: '100702', type: 'string' }
+          }
+        }),
+        makeCaseRecord(3, {
+          stateId: 'ACCEPTED',
+          isTerminal: true,
+          closedByName: 'Alex Regulator',
+          displayData: {
+            organisationName: { value: 'Col Accepted Ltd', type: 'string' },
+            organisationReference: { value: '100703', type: 'string' }
+          }
+        }),
+        makeCaseRecord(4, {
+          stateId: 'CANCELLED',
+          isTerminal: true,
+          closedByName: 'Casey Closer',
+          displayData: {
+            organisationName: { value: 'Col Cancelled Ltd', type: 'string' },
+            organisationReference: { value: '100704', type: 'string' }
+          }
+        })
+      ])
+
+      const { result } = await searchFor('Col ')
+      const $ = load(result)
+      const body = $('#search-results').text()
+      expect(body).toContain('Unassigned')
+      expect(body).toContain('Jamie Walker')
+      expect(body).toContain('Alex Regulator')
+      expect(body).toContain('Casey Closer')
+      const notApplicablePattern = new RegExp(NOT_APPLICABLE, 'g')
+      expect(body.match(notApplicablePattern)?.length).toBeGreaterThanOrEqual(4)
     })
   })
 

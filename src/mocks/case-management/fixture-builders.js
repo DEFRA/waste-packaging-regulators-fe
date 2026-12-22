@@ -6,15 +6,25 @@ import { CANONICAL_CANCEL_REASON_LABELS } from '#server/routes/certificatesOfCom
 import {
   CM_CASE_STATE_ACCEPTED,
   CM_CASE_STATE_CANCELLED,
+  CM_CASE_STATE_SUBMITTED,
+  CM_CASE_TYPE_CSOC,
+  MOCK_CASE_INTAKE_SERVICE_ID,
+  MOCK_CASE_INTAKE_SERVICE_NAME,
   MOCK_CASE_WORKER_ONE_ID,
   MOCK_CASE_WORKER_ONE_NAME,
   MOCK_CASE_WORKER_TWO_ID,
+  MOCK_DEFAULT_SUBMITTED_AT_ISO,
+  MOCK_DISPLAY_FIELD_DATE,
+  MOCK_DISPLAY_FIELD_NUMBER,
+  MOCK_DISPLAY_FIELD_STRING,
   MOCK_JASON_SMITH_NAME,
+  MOCK_OBLIGATION_YEAR,
+  MOCK_TIMELINE_ID_SUFFIX_LENGTH,
   PRODUCER_TYPE_COMPLIANCE_SCHEME,
   PRODUCER_TYPE_DIRECT
 } from './fixture-constants.js'
 
-const BASE_SUBMITTED_AT = Date.parse('2026-11-10T10:30:00.000Z')
+const BASE_SUBMITTED_AT = Date.parse(MOCK_DEFAULT_SUBMITTED_AT_ISO)
 const BASE_COMPLETED_AT = Date.parse('2026-12-01T12:00:00.000Z')
 const MS_PER_HOUR = 3_600_000
 const COMPLETED_SUBMITTED_HOURS_OFFSET = 10
@@ -51,16 +61,23 @@ export function isoHoursBefore(hoursAgo, baseTimestamp = BASE_SUBMITTED_AT) {
   return new Date(baseTimestamp - hoursAgo * MS_PER_HOUR).toISOString()
 }
 
-export function createdTimelineEntry(timestamp = '2026-11-10T10:30:00.000Z') {
+function caseCreatedTimelineDetails() {
+  return { caseType: CM_CASE_TYPE_CSOC, stateId: CM_CASE_STATE_SUBMITTED }
+}
+
+export function createdTimelineEntry(
+  timestamp = MOCK_DEFAULT_SUBMITTED_AT_ISO
+) {
+  const numericTimestamp = timestamp.replaceAll(/\D/g, '')
   return {
-    id: `01JBR0TL-${timestamp.replaceAll(/[^0-9]/g, '').slice(0, 14)}`,
+    id: `01JBR0TL-${numericTimestamp.slice(0, MOCK_TIMELINE_ID_SUFFIX_LENGTH)}`,
     action: 'case-created',
     actionDisplayName: 'Case created',
-    details: { caseType: 'CSoC', stateId: 'SUBMITTED' },
+    details: caseCreatedTimelineDetails(),
     performedAt: timestamp,
-    performedById: 'service:case-intake-processor',
-    performedByName: 'case-intake-processor',
-    stateId: 'SUBMITTED'
+    performedById: MOCK_CASE_INTAKE_SERVICE_ID,
+    performedByName: MOCK_CASE_INTAKE_SERVICE_NAME,
+    stateId: CM_CASE_STATE_SUBMITTED
   }
 }
 
@@ -85,7 +102,7 @@ export function assignedTimelineEntry({
     performedAt,
     performedById: actorId,
     performedByName: actorName,
-    stateId: 'SUBMITTED'
+    stateId: CM_CASE_STATE_SUBMITTED
   }
 }
 
@@ -108,45 +125,41 @@ export function unassignedTimelineEntry({
     performedAt,
     performedById: actorId,
     performedByName: actorName,
-    stateId: 'SUBMITTED'
+    stateId: CM_CASE_STATE_SUBMITTED
   }
 }
 
 export const howcoTimeline = [
   {
-    id: '01JBR0HOWCO-TIMELINE02',
-    action: 'case-created',
-    actionDisplayName: 'Case created',
-    details: { caseType: 'CSoC', stateId: 'SUBMITTED' },
-    performedAt: '2026-11-10T10:30:00.000Z',
-    performedById: 'service:case-intake-processor',
-    performedByName: 'case-intake-processor',
-    stateId: 'SUBMITTED'
+    ...createdTimelineEntry(MOCK_DEFAULT_SUBMITTED_AT_ISO),
+    id: '01JBR0HOWCO-TIMELINE02'
   }
 ]
 
-export function buildCsocCase({
+function buildCsocDisplayData(orgName, orgReference, submittedAt) {
+  return {
+    organisationName: { value: orgName, type: MOCK_DISPLAY_FIELD_STRING },
+    organisationReference: {
+      value: orgReference,
+      type: MOCK_DISPLAY_FIELD_STRING
+    },
+    obligationYear: {
+      value: MOCK_OBLIGATION_YEAR,
+      type: MOCK_DISPLAY_FIELD_NUMBER
+    },
+    dateSubmitted: { value: submittedAt, type: MOCK_DISPLAY_FIELD_DATE }
+  }
+}
+
+function buildDefaultCsocTimeline({
   id,
-  nation = 'ENGLAND',
-  producerType,
-  orgId,
-  orgName,
-  orgReference,
-  sourceSystemId,
-  submittedAt = '2026-11-10T10:30:00.000Z',
-  stateId = 'SUBMITTED',
-  isTerminal = false,
-  assignedToId = null,
+  assignedToId,
   assignedToName,
-  assignedAt,
   assignedBy,
-  closedById,
-  closedByName,
-  closedAt,
-  decision,
-  timeline
+  assignedAt,
+  submittedAt
 }) {
-  const baseTimeline = timeline ?? [
+  return [
     ...(assignedToId
       ? [
           assignedTimelineEntry({
@@ -161,44 +174,87 @@ export function buildCsocCase({
       : []),
     createdTimelineEntry(submittedAt)
   ]
+}
 
-  const record = {
-    id,
-    caseType: 'CSoC',
-    stateId,
-    isTerminal,
-    submittedAt,
-    lastModifiedAt:
-      baseTimeline[0]?.performedAt ?? closedAt ?? assignedAt ?? submittedAt,
-    nation,
-    orgId,
-    sourceSystemId,
-    producerType,
-    assignedToId,
-    timeline: baseTimeline,
-    displayData: {
-      organisationName: { value: orgName, type: 'string' },
-      organisationReference: { value: orgReference, type: 'string' }
-    }
+function applyOptionalCsocFields(record, fields) {
+  if (fields.assignedToId) {
+    record.assignedToName = fields.assignedToName
+    record.assignedAt = fields.assignedAt ?? DEFAULT_ASSIGNED_AT
+    record.assignedBy = fields.assignedBy ?? fields.assignedToId
   }
-
-  if (assignedToId) {
-    record.assignedToName = assignedToName
-    record.assignedAt = assignedAt ?? DEFAULT_ASSIGNED_AT
-    record.assignedBy = assignedBy ?? assignedToId
+  if (fields.closedById) {
+    record.closedById = fields.closedById
+    record.closedByName = fields.closedByName
   }
-  if (closedById) {
-    record.closedById = closedById
-    record.closedByName = closedByName
+  if (fields.closedAt) {
+    record.closedAt = fields.closedAt
   }
-  if (closedAt) {
-    record.closedAt = closedAt
+  if (fields.decision) {
+    record.decision = fields.decision
   }
-  if (decision) {
-    record.decision = decision
-  }
-
   return record
+}
+
+export function buildCsocCase({
+  id,
+  nation = 'ENGLAND',
+  producerType,
+  orgId,
+  orgName,
+  orgReference,
+  sourceSystemId,
+  submittedAt = MOCK_DEFAULT_SUBMITTED_AT_ISO,
+  stateId = CM_CASE_STATE_SUBMITTED,
+  isTerminal = false,
+  assignedToId = null,
+  assignedToName,
+  assignedAt,
+  assignedBy,
+  closedById,
+  closedByName,
+  closedAt,
+  decision,
+  timeline
+}) {
+  const baseTimeline =
+    timeline ??
+    buildDefaultCsocTimeline({
+      id,
+      assignedToId,
+      assignedToName,
+      assignedBy,
+      assignedAt,
+      submittedAt
+    })
+
+  return applyOptionalCsocFields(
+    {
+      id,
+      caseType: CM_CASE_TYPE_CSOC,
+      stateId,
+      isTerminal,
+      submittedAt,
+      lastModifiedAt:
+        baseTimeline[0]?.performedAt ?? closedAt ?? assignedAt ?? submittedAt,
+      nation,
+      orgId,
+      sourceSystemId,
+      producerType,
+      assignedToId,
+      timeline: baseTimeline,
+      displayData: buildCsocDisplayData(orgName, orgReference, submittedAt)
+    },
+    {
+      assignedToId,
+      assignedToName,
+      assignedAt,
+      assignedBy,
+      closedById,
+      closedByName,
+      closedAt,
+      decision
+    }
+  )
 }
 
 export function buildUnassignedOrgCases({
@@ -272,7 +328,7 @@ export function buildCompletedCsocCase({
   orgReference,
   sourceSystemId,
   stateId,
-  submittedAt = '2026-11-10T10:30:00.000Z',
+  submittedAt = MOCK_DEFAULT_SUBMITTED_AT_ISO,
   closedAt,
   closedById,
   closedByName,
@@ -301,7 +357,7 @@ export function buildCompletedCsocCase({
         actionDisplayName: isCancelled ? 'Cancelled' : 'Accepted',
         details: {
           actionId: isCancelled ? 'cancel' : 'accept',
-          fromStateId: 'SUBMITTED',
+          fromStateId: CM_CASE_STATE_SUBMITTED,
           toStateId: stateId,
           ...(decision?.reason ? { reason: decision.reason } : {})
         },

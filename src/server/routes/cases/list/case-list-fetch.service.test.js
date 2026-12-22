@@ -5,6 +5,7 @@ vi.mock('#services/case-management-api.service.js', () => ({
 }))
 
 import { createCaseManagementApiService } from '#services/case-management-api.service.js'
+import { CM_CASE_TYPE_CSOC } from '../common/constants.js'
 import {
   assignCsocCasesToMe,
   fetchCasesListData,
@@ -24,14 +25,18 @@ describe('mapCaseListItemToRow', () => {
         producerType: 'DIRECT_PRODUCER',
         displayData: {
           organisationName: { value: 'Acme Ltd', type: 'string' },
-          organisationReference: { value: '100010', type: 'string' }
+          organisationReference: { value: '100010', type: 'string' },
+          dateSubmitted: {
+            value: '2026-11-08T09:00:00.000Z',
+            type: 'date'
+          }
         }
       })
     ).toEqual({
       caseId: 'case-1',
       organisationName: 'Acme Ltd',
       organisationId: '100010',
-      dateSubmitted: '2026-11-10T10:30:00.000Z',
+      dateSubmitted: '2026-11-08T09:00:00.000Z',
       submissionStatus: 'SUBMITTED',
       producerType: 'DIRECT_PRODUCER',
       actionedBy: null,
@@ -50,6 +55,20 @@ describe('mapCaseListItemToRow', () => {
       })
     ).toMatchObject({
       organisationId: null
+    })
+  })
+
+  test('falls back to submittedAt when displayData has no dateSubmitted', () => {
+    expect(
+      mapCaseListItemToRow({
+        id: 'case-date',
+        submittedAt: '2026-11-10T10:30:00.000Z',
+        displayData: {
+          organisationName: { value: 'Acme Ltd', type: 'string' }
+        }
+      })
+    ).toMatchObject({
+      dateSubmitted: '2026-11-10T10:30:00.000Z'
     })
   })
 
@@ -141,7 +160,7 @@ describe('fetchCsocCases', () => {
 
     expect(listCases).toHaveBeenCalledWith(
       {
-        caseType: 'CSoC',
+        caseType: CM_CASE_TYPE_CSOC,
         producerType: 'DIRECT_PRODUCER',
         assignedTo: ['nobody'],
         isTerminal: false,
@@ -185,7 +204,7 @@ describe('fetchCsocCases', () => {
 
     expect(listCases).toHaveBeenCalledWith(
       {
-        caseType: 'CSoC',
+        caseType: CM_CASE_TYPE_CSOC,
         producerType: 'COMPLIANCE_SCHEME',
         assignedTo: ['self'],
         isTerminal: false,
@@ -230,7 +249,7 @@ describe('fetchCsocCases', () => {
 
     expect(listCases).toHaveBeenCalledWith(
       {
-        caseType: 'CSoC',
+        caseType: CM_CASE_TYPE_CSOC,
         producerType: 'DIRECT_PRODUCER',
         isTerminal: true,
         page: 1,
@@ -277,7 +296,7 @@ describe('fetchCsocCases', () => {
 
     expect(listCases).toHaveBeenCalledWith(
       {
-        caseType: 'CSoC',
+        caseType: CM_CASE_TYPE_CSOC,
         producerType: 'DIRECT_PRODUCER',
         assignedTo: ['others'],
         isTerminal: false,

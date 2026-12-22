@@ -81,6 +81,47 @@ export class CaseManagementApiService extends BaseApiService {
     )
   }
 
+  async searchCases(
+    {
+      caseType,
+      producerType,
+      search,
+      relevantYear,
+      page,
+      pageSize,
+      sort,
+      dir
+    } = {},
+    traceId
+  ) {
+    const params = new URLSearchParams()
+    appendQueryValues(params, 'caseType', caseType)
+    appendQueryValues(params, 'producerType', producerType)
+    if (search) {
+      params.set('search', search)
+    }
+    if (relevantYear != null) {
+      params.set('relevantYear', String(relevantYear))
+    }
+    if (page != null) {
+      params.set('page', String(page))
+    }
+    if (pageSize != null) {
+      params.set('pageSize', String(pageSize))
+    }
+    if (sort != null) {
+      params.set('sort', sort)
+    }
+    if (dir != null) {
+      params.set('dir', dir)
+    }
+
+    return this.getJson(
+      buildPathWithQuery('/cases/search', params.toString()),
+      this.getTracingHeader(traceId)
+    )
+  }
+
   async getCase(caseId, traceId) {
     const encodedId = encodeURIComponent(String(caseId))
     return this.getJson(`/cases/${encodedId}`, this.getTracingHeader(traceId))

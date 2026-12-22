@@ -6,6 +6,7 @@ import { translate } from '#server/common/helpers/i18n/translate.js'
 import { getForwardedPrefix } from '#server/common/helpers/proxy/forwarded-prefix.js'
 import { getSessionUser } from '#server/common/helpers/get-session-user.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
+import { CM_SESSION_USER_NATION_FORBIDDEN_MESSAGE } from '../common/constants.js'
 import { takeCaseDecisionMessages } from '../common/decision-session.js'
 import { buildCaseDecisionMessages } from './case-decision.js'
 import { getCaseDetailViewModel } from './case-detail.service.js'
@@ -18,7 +19,7 @@ export const casesDetailController = {
 
     const sessionUser = getSessionUser(request)
     if (getRegulatorCaseManagementNation(sessionUser) == null) {
-      throw Boom.forbidden('Session user has no mapped Case Management nation')
+      throw Boom.forbidden(CM_SESSION_USER_NATION_FORBIDDEN_MESSAGE)
     }
 
     const { caseType, id } = request.params
