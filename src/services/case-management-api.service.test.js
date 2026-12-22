@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import { config } from '#config/config.js'
 import { ApiError } from './apiBaseClient/api-error.js'
+import { CM_CASE_TYPE_CSOC } from '#server/routes/cases/common/constants.js'
 import {
   CaseManagementApiService,
   createCaseManagementApiService,
@@ -111,6 +112,31 @@ describe('CaseManagementApiService', () => {
 
     expect(fetchImpl).toHaveBeenCalledWith(
       'http://localhost:8085/cases?stateId=SUBMITTED&isTerminal=false&assignedTo=self&assignedTo=nobody&orgId=100010&search=Acme&sort=submittedAt&dir=desc',
+      expect.any(Object)
+    )
+  })
+
+  test('searchCases calls GET /cases/search with producer type and relevant year', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(mockOkResponse({ items: [], totalCount: 0 }))
+    const service = new CaseManagementApiService({
+      baseUrl: 'http://localhost:8085',
+      authMode: 'none',
+      fetchImpl
+    })
+
+    await service.searchCases({
+      caseType: CM_CASE_TYPE_CSOC,
+      producerType: 'DIRECT_PRODUCER',
+      search: 'Acme',
+      relevantYear: 2026,
+      page: 1,
+      pageSize: 100
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      `http://localhost:8085/cases/search?caseType=${CM_CASE_TYPE_CSOC}&producerType=DIRECT_PRODUCER&search=Acme&relevantYear=2026&page=1&pageSize=100`,
       expect.any(Object)
     )
   })
