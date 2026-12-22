@@ -531,16 +531,73 @@ describe('createCaseManagementStore listCases sorting', () => {
     expect(idsFor(filters)).toEqual(expected)
   })
 
-  it('breaks ties newest submitted first', () => {
-    const tied = createCaseManagementStore([
-      makeCase({ id: 'older', submittedAt: '2026-11-10T10:00:00.000Z' }),
-      makeCase({ id: 'newer', submittedAt: '2026-11-11T10:00:00.000Z' })
-    ])
+  const idsFrom = (records, filters) =>
+    createCaseManagementStore(records.map(makeCase))
+      .listCases({ nation: 'ENGLAND', ...filters })
+      .items.map((c) => c.id)
 
-    expect(
-      tied
-        .listCases({ nation: 'ENGLAND', sort: 'status', dir: 'asc' })
-        .items.map((c) => c.id)
-    ).toEqual(['newer', 'older'])
+  describe.each(['name', 'status', 'assignee'])('ties under %s', (sort) => {
+    const tied = (isTerminal) => [
+      { id: 'middle', isTerminal, submittedAt: '2026-11-11T10:00:00.000Z' },
+      { id: 'newer', isTerminal, submittedAt: '2026-11-12T10:00:00.000Z' },
+      { id: 'older', isTerminal, submittedAt: '2026-11-10T10:00:00.000Z' }
+    ]
+
+    it.each(['asc', 'desc'])(
+      'go newest submitted first only when listing concluded cases (%s)',
+      (dir) => {
+        const newestFirst = ['newer', 'middle', 'older']
+        const oldestFirst = ['older', 'middle', 'newer']
+
+        expect(idsFrom(tied(true), { sort, dir, isTerminal: true })).toEqual(
+          newestFirst
+        )
+        expect(idsFrom(tied(false), { sort, dir, isTerminal: false })).toEqual(
+          oldestFirst
+        )
+        expect(idsFrom(tied(true), { sort, dir })).toEqual(oldestFirst)
+      }
+    )
   })
+
+  it.each([
+    [{}],
+    [{ sort: 'date', dir: 'asc' }],
+    [{ sort: 'date', dir: 'desc' }],
+    [{ sort: 'name', dir: 'desc' }]
+  ])('breaks submission time ties by ascending id for %o', (filters) => {
+    expect(idsFrom([{ id: 'case-2' }, { id: 'case-1' }], filters)).toEqual([
+      'case-1',
+      'case-2'
+    ])
+  })
+
+  it.each([
+    ['asc', ['assigned', 'closed-alex', 'closed-sam', 'closed-nameless']],
+    ['desc', ['assigned', 'closed-sam', 'closed-alex', 'closed-nameless']]
+  ])(
+    'breaks assignee ties by who closed the case, nameless last (%s)',
+    (dir, expected) => {
+      const records = [
+        { id: 'closed-nameless' },
+        { id: 'closed-sam', closedByName: 'Sam Jones' },
+        { id: 'assigned', assignedToName: 'Max Lee' },
+        { id: 'closed-alex', closedByName: 'alex Kerr' }
+      ]
+
+      expect(idsFrom(records, { sort: 'assignee', dir })).toEqual(expected)
+    }
+  )
+
+  it.each(['asc', 'desc'])(
+    'lists cases with no organisation name last (%s)',
+    (dir) => {
+      const records = [{ id: 'nameless', displayData: {} }, { id: 'named' }]
+
+      expect(idsFrom(records, { sort: 'name', dir })).toEqual([
+        'named',
+        'nameless'
+      ])
+    }
+  )
 })
