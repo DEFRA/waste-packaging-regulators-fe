@@ -11,7 +11,10 @@ import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulat
 import { translateCoc } from '#server/routes/certificatesOfCompliance/common/locale-strings.js'
 import { getCertificateOfComplianceDetailViewModel } from '#server/routes/certificatesOfCompliance/detail/detail.service.js'
 import { buildCaseUrl } from './case-url.js'
-import { isPendingCmCase } from './constants.js'
+import {
+  CM_SESSION_USER_NATION_FORBIDDEN_MESSAGE,
+  isPendingCmCase
+} from './constants.js'
 import { caseDecisionSessionKeys } from './decision-session.js'
 
 /**
@@ -42,7 +45,7 @@ export async function loadCaseForDecision(request) {
 
   const sessionUser = getSessionUser(request)
   if (getRegulatorCaseManagementNation(sessionUser) == null) {
-    throw Boom.forbidden('Session user has no mapped Case Management nation')
+    throw Boom.forbidden(CM_SESSION_USER_NATION_FORBIDDEN_MESSAGE)
   }
 
   const { caseType, id } = request.params
