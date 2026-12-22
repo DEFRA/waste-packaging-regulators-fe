@@ -4,9 +4,9 @@ import {
   MAX_ACTOR_NAME_LENGTH,
   MAX_ASSIGNEE_ID_LENGTH,
   MAX_BULK_ASSIGN_COUNT,
-  MAX_CASE_ID_LENGTH,
-  createCaseManagementStore
-} from './store.js'
+  MAX_CASE_ID_LENGTH
+} from './store-validation.js'
+import { createCaseManagementStore } from './store.js'
 import { MOCK_AUTH_USER_OIDS } from '#mocks/mock-auth-users.js'
 
 const ACTOR = { userId: MOCK_AUTH_USER_OIDS.en, nation: 'ENGLAND' }

@@ -7,11 +7,7 @@ import { getForwardedPrefix } from '#server/common/helpers/proxy/forwarded-prefi
 import { redirectToSignIn } from '#server/auth/session-user.js'
 import { getSessionUser } from '#server/common/helpers/get-session-user.js'
 import { getRegulatorCaseManagementNation } from '#server/common/helpers/regulator-case-management-nation.js'
-import {
-  assertOptionalAllowedValue,
-  assertOptionalLang,
-  assertOptionalPattern
-} from '#server/common/helpers/query-validation.js'
+import { assertOptionalPattern } from '#server/common/helpers/query-validation.js'
 import {
   COMPLIANCE_SCHEMES,
   COMPLIANCE_YEAR,
@@ -45,6 +41,12 @@ import {
   parseCaseSort
 } from './case-list-sort.js'
 import {
+  INVALID_SORT_ERROR,
+  PAGE_QUERY_PATTERN,
+  validateCasesActionQueryForTabs,
+  validateCasesListQuery
+} from './case-list-validation.js'
+import {
   assignCsocCasesToMe,
   fetchCasesListData,
   unassignCsocCases
@@ -57,11 +59,9 @@ import {
   verifyActorToken
 } from './pending-action.js'
 
-const PAGE_QUERY_PATTERN = /^-?[A-Za-z0-9]+$/
 const MAX_CASE_PAGE = 1000
 const MAX_CASE_ID_LENGTH = 128
 const MAX_BULK_ACTION_COUNT = 100
-const INVALID_SORT_ERROR = 'Invalid sort'
 
 // The sort a regulator chose for `tab`, or null when they chose none or the tab
 // can't be sorted by it.
@@ -148,38 +148,6 @@ function normaliseCaseIds(rawCaseIds) {
         .filter(Boolean)
     )
   ]
-}
-
-function validateCasesListQuery(query) {
-  validateCasesActionQuery(query)
-  assertOptionalAllowedValue(query.tab, TABS, 'tab')
-  if (isUnsortableColumnForTab(query.sort, query.tab ?? TAB_UNASSIGNED)) {
-    throw new Error(INVALID_SORT_ERROR)
-  }
-  return query
-}
-
-function validateCasesActionQuery(query) {
-  if (!config.get('caseManagement.enabled')) {
-    throw Boom.notFound()
-  }
-  assertOptionalAllowedValue(query.type, VALID_ORGANISATION_TYPES, 'type')
-  assertOptionalPattern(query.page, PAGE_QUERY_PATTERN, 'page', {
-    allowEmpty: true
-  })
-  assertOptionalPattern(query.sort, CASE_SORT_QUERY_PATTERN, 'sort', {
-    allowEmpty: true
-  })
-  assertOptionalLang(query.lang)
-  return query
-}
-
-function validateCasesActionQueryForTabs(tabs) {
-  return (query) => {
-    validateCasesActionQuery(query)
-    assertOptionalAllowedValue(query.tab, tabs, 'tab')
-    return query
-  }
 }
 
 function parseBulkCaseActionPayload(request, { actionVerb, tab }) {
