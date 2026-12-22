@@ -249,6 +249,56 @@ describe('createCaseManagementStore searchCases', () => {
     })
     expect(byRef.items.map((c) => c.id)).toEqual(['search-dp'])
   })
+
+  it('orders matches by display dateSubmitted descending, falling back to submittedAt', () => {
+    const store = createCaseManagementStore([
+      makeCase({
+        id: 'older-display',
+        producerType: 'DIRECT_PRODUCER',
+        submittedAt: '2026-12-21T10:00:00.000Z',
+        displayData: {
+          organisationName: { value: 'Sort Test Older', type: 'string' },
+          obligationYear: { value: '2026', type: 'number' },
+          dateSubmitted: { value: '2026-12-10T10:00:00.000Z', type: 'date' }
+        }
+      }),
+      makeCase({
+        id: 'newer-display',
+        producerType: 'DIRECT_PRODUCER',
+        submittedAt: '2026-12-01T10:00:00.000Z',
+        displayData: {
+          organisationName: { value: 'Sort Test Newer', type: 'string' },
+          obligationYear: { value: '2026', type: 'number' },
+          dateSubmitted: { value: '2026-12-20T10:00:00.000Z', type: 'date' }
+        }
+      }),
+      makeCase({
+        id: 'fallback-submitted',
+        producerType: 'DIRECT_PRODUCER',
+        submittedAt: '2026-12-22T10:00:00.000Z',
+        displayData: {
+          organisationName: { value: 'Sort Test Fallback', type: 'string' },
+          obligationYear: { value: '2026', type: 'number' }
+        }
+      })
+    ])
+
+    const result = store.searchCases({
+      nation: 'ENGLAND',
+      caseTypes: ['CSoC'],
+      producerTypes: ['DIRECT_PRODUCER'],
+      search: 'Sort Test',
+      relevantYear: 2026,
+      sort: 'dateSubmitted',
+      dir: 'desc'
+    })
+
+    expect(result.items.map((c) => c.id)).toEqual([
+      'fallback-submitted',
+      'newer-display',
+      'older-display'
+    ])
+  })
 })
 
 describe('createCaseManagementStore assignCases', () => {

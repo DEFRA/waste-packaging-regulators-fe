@@ -141,6 +141,28 @@ describe('CaseManagementApiService', () => {
     )
   })
 
+  test('searchCases sends sort and dir when provided', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(mockOkResponse({ items: [], totalCount: 0 }))
+    const service = new CaseManagementApiService({
+      baseUrl: 'http://localhost:8085',
+      authMode: 'none',
+      fetchImpl
+    })
+
+    await service.searchCases({
+      search: 'Acme',
+      sort: 'dateSubmitted',
+      dir: 'asc'
+    })
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8085/cases/search?search=Acme&sort=dateSubmitted&dir=asc',
+      expect.any(Object)
+    )
+  })
+
   test('getCase calls GET /cases/{id}', async () => {
     const fetchImpl = vi
       .fn()

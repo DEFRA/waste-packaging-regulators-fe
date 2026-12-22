@@ -80,6 +80,9 @@ function handleSearchCasesGet(store, request) {
       producerTypes: url.searchParams.getAll('producerType'),
       search,
       relevantYear: readOptionalRelevantYear(url),
+      sort:
+        normaliseQueryToken(url.searchParams.get('sort')) ?? 'dateSubmitted',
+      dir: normaliseQueryToken(url.searchParams.get('dir')) ?? 'desc',
       page,
       pageSize
     })

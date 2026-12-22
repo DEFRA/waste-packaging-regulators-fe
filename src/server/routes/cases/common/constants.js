@@ -24,6 +24,11 @@ export const CASE_LIST_TABS = [
 export const CM_SESSION_USER_NATION_FORBIDDEN_MESSAGE =
   'Session user has no mapped Case Management nation'
 
+/** Case Management `GET /cases/search` sort token (declaration date submitted). */
+export const CM_SEARCH_SORT_DATE_SUBMITTED = 'dateSubmitted'
+
+export const CM_SEARCH_SORT_DIR_DESC = 'desc'
+
 export function isPendingCmCase(caseRecord) {
   return (
     String(caseRecord.stateId).toUpperCase() === CM_CASE_STATE_SUBMITTED &&

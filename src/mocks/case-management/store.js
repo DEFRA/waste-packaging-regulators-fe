@@ -180,6 +180,34 @@ function compareSubmittedDesc(a, b) {
   return bTime - aTime
 }
 
+function dateSubmittedSortTime(item) {
+  const fromDisplay = displayFieldValue(item.displayData, 'dateSubmitted')
+  const displayTime = fromDisplay ? Date.parse(fromDisplay) : Number.NaN
+  if (Number.isFinite(displayTime)) {
+    return displayTime
+  }
+  return item.submittedAt ? Date.parse(item.submittedAt) : 0
+}
+
+function compareDateSubmittedDesc(a, b) {
+  const diff = dateSubmittedSortTime(b) - dateSubmittedSortTime(a)
+  if (diff !== 0) {
+    return diff
+  }
+  return compareSubmittedDesc(a, b)
+}
+
+function compareForSearchFilters(filters) {
+  const sort = filters.sort?.trim().toLowerCase()
+  const dir = filters.dir?.trim().toLowerCase()
+  if (sort === 'datesubmitted') {
+    return dir === 'asc'
+      ? (a, b) => -compareDateSubmittedDesc(a, b)
+      : compareDateSubmittedDesc
+  }
+  return compareDateSubmittedDesc
+}
+
 function paginateItems(items, page, pageSize) {
   const safePage = Number.isFinite(page) ? Math.max(1, page) : 1
   const safePageSize = Number.isFinite(pageSize)
@@ -208,7 +236,7 @@ export function createCaseManagementStore(records = []) {
   function searchCases(filters = {}) {
     const filtered = cases
       .filter((item) => caseMatchesSearchFilters(item, filters))
-      .sort(compareSubmittedDesc)
+      .sort(compareForSearchFilters(filters))
     return paginateItems(filtered, filters.page, filters.pageSize)
   }
 

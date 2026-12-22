@@ -531,7 +531,9 @@ describe('#getComplianceSearchResults', () => {
           search: 'CM Org',
           relevantYear: 2026,
           page: 1,
-          pageSize: 100
+          pageSize: 100,
+          sort: 'dateSubmitted',
+          dir: 'desc'
         },
         'trace-cm'
       )

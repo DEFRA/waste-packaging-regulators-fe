@@ -82,7 +82,16 @@ export class CaseManagementApiService extends BaseApiService {
   }
 
   async searchCases(
-    { caseType, producerType, search, relevantYear, page, pageSize } = {},
+    {
+      caseType,
+      producerType,
+      search,
+      relevantYear,
+      page,
+      pageSize,
+      sort,
+      dir
+    } = {},
     traceId
   ) {
     const params = new URLSearchParams()
@@ -99,6 +108,12 @@ export class CaseManagementApiService extends BaseApiService {
     }
     if (pageSize != null) {
       params.set('pageSize', String(pageSize))
+    }
+    if (sort != null) {
+      params.set('sort', sort)
+    }
+    if (dir != null) {
+      params.set('dir', dir)
     }
 
     return this.getJson(

@@ -5,6 +5,8 @@ import { createCaseManagementApiService } from '#services/case-management-api.se
 import { createWasteObligationsApiService } from '#services/waste-obligations-api.service.js'
 import {
   CM_CASE_TYPE_CSOC,
+  CM_SEARCH_SORT_DATE_SUBMITTED,
+  CM_SEARCH_SORT_DIR_DESC,
   CM_SESSION_USER_NATION_FORBIDDEN_MESSAGE
 } from '#server/routes/cases/common/constants.js'
 import { CASE_PRODUCER_TYPE_BY_ORGANISATION_TYPE } from '#server/routes/cases/list/case-list-fetch.service.js'
@@ -57,7 +59,9 @@ export async function getCaseManagementComplianceSearchResults(
       search: searchTerm,
       relevantYear: COMPLIANCE_YEAR,
       page: 1,
-      pageSize: SEARCH_RESULTS_PAGE_SIZE
+      pageSize: SEARCH_RESULTS_PAGE_SIZE,
+      sort: CM_SEARCH_SORT_DATE_SUBMITTED,
+      dir: CM_SEARCH_SORT_DIR_DESC
     },
     traceId
   )
