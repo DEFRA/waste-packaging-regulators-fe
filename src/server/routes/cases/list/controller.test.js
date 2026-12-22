@@ -575,6 +575,33 @@ describe('#casesList', () => {
     expectEmptySelectionCell($, completedCaseId)
   })
 
+  it('searches cases via GET /cases/search without the not-implemented placeholder', async () => {
+    const caseId = randomUUID()
+    givenCases([
+      makeCaseRecord(1, {
+        id: caseId,
+        displayData: {
+          organisationName: {
+            value: 'Cases List Search Ltd',
+            type: 'string'
+          },
+          organisationReference: { value: '100811', type: 'string' }
+        }
+      })
+    ])
+
+    const response = await app.get(
+      '/certificates-of-compliance/cases?type=direct-producers&tab=unassigned&search=Cases%20List'
+    )
+
+    expect(response.statusCode).toBe(200)
+    expect(response.payload).not.toContain('action="#todo"')
+    expect(response.payload).toContain('Cases List Search Ltd')
+    expect(response.payload).toContain('Date submitted')
+    expect(response.payload).toContain(`/cases/CSoC/${caseId}`)
+    expect(response.payload).toContain('tab=unassigned')
+  })
+
   it('lists completed compliance scheme cases with accepted and cancelled tags', async () => {
     const acceptedId = randomUUID()
     const cancelledId = randomUUID()

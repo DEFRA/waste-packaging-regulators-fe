@@ -3,6 +3,7 @@ import {
   DIRECT_PRODUCERS,
   PAGE_SIZE
 } from '#server/routes/certificatesOfCompliance/common/constants.js'
+import { CM_CASE_TYPE_CSOC } from '../common/constants.js'
 import { createCaseManagementApiService } from '#services/case-management-api.service.js'
 
 const TAB_UNASSIGNED = 'unassigned'
@@ -51,13 +52,23 @@ function displayFieldValue(displayData, fieldName) {
   return String(field)
 }
 
+// CSoC Date submitted is the declaration submission time stored on the case.
+// Case submittedAt is when intake created the case, which can be a later day.
+function caseDateSubmitted(item) {
+  return (
+    displayFieldValue(item.displayData, 'dateSubmitted') ??
+    item.submittedAt ??
+    null
+  )
+}
+
 export function mapCaseListItemToRow(item) {
   const displayData = item.displayData ?? {}
   return {
     caseId: item.id,
     organisationName: displayFieldValue(displayData, 'organisationName'),
     organisationId: displayFieldValue(displayData, 'organisationReference'),
-    dateSubmitted: item.submittedAt ?? null,
+    dateSubmitted: caseDateSubmitted(item),
     submissionStatus: item.stateId ?? null,
     producerType: item.producerType ?? null,
     // Cases closed before Case Management recorded who closed them keep their assignee.
@@ -81,7 +92,7 @@ export async function fetchCsocCases(
   const client = api ?? createCaseManagementApiService({ sessionUser })
   const response = await client.listCases(
     {
-      caseType: 'CSoC',
+      caseType: CM_CASE_TYPE_CSOC,
       producerType,
       ...tabFilter,
       page,
