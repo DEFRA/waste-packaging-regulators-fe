@@ -1,3 +1,5 @@
+import { actionOutcome } from './store-actions.js'
+
 const DEFAULT_LIST_PAGE_SIZE = 20
 const MAX_LIST_PAGE_SIZE = 100
 
@@ -7,6 +9,7 @@ export const MAX_BULK_UNASSIGN_COUNT = 100
 export const MAX_CASE_ID_LENGTH = 128
 export const MAX_ASSIGNEE_ID_LENGTH = 128
 export const MAX_ACTOR_NAME_LENGTH = 256
+export const ASSIGNED_TO_VALUES = ['self', 'others', 'nobody']
 
 function cloneCaseRecord(record) {
   return {
@@ -57,18 +60,26 @@ function stateIdsInclude(stateIds, itemStateId) {
   )
 }
 
-function matchesAssigneeFilter(item, assigneeId, unassignedOnly) {
-  const hasAssignee = Boolean(assigneeId)
-  if (hasAssignee && unassignedOnly) {
-    return item.assignedToId === assigneeId || !item.assignedToId
+function matchesAssignedTo(item, assignedTo, callerUserId) {
+  switch (assignedTo) {
+    case 'self':
+      return Boolean(item.assignedToId) && item.assignedToId === callerUserId
+    case 'others':
+      return Boolean(item.assignedToId) && item.assignedToId !== callerUserId
+    case 'nobody':
+      return !item.assignedToId
+    default:
+      throw new Error(`Unknown assignedTo value '${assignedTo}'`)
   }
-  if (hasAssignee) {
-    return item.assignedToId === assigneeId
+}
+
+function matchesAssignedToFilter(item, assignedTo, callerUserId) {
+  if (!assignedTo?.length) {
+    return true
   }
-  if (unassignedOnly) {
-    return !item.assignedToId
-  }
-  return true
+  return assignedTo.some((value) =>
+    matchesAssignedTo(item, value, callerUserId)
+  )
 }
 
 function caseMatchesListFilters(item, filters) {
@@ -82,7 +93,7 @@ function caseMatchesListFilters(item, filters) {
     return false
   }
   if (
-    !matchesAssigneeFilter(item, filters.assigneeId, filters.unassignedOnly)
+    !matchesAssignedToFilter(item, filters.assignedTo, filters.callerUserId)
   ) {
     return false
   }
@@ -501,5 +512,19 @@ export function createCaseManagementStore(records = []) {
     return { ok: true, unassigned, failed }
   }
 
-  return { listCases, getCaseById, assignCases, unassignCases }
+  // Mirrors Case Management (see store-actions.js). Like assign, it leaves the
+  // store unchanged.
+  function applyAction(caseId, actionId, body = {}, actor = {}) {
+    const found = cases.find((item) => item.id === caseId)
+    if (!found || found.nation !== actor.nation) {
+      return { ok: false, status: 404 }
+    }
+
+    const outcome = actionOutcome(found, actionId, body, actor)
+    return outcome.ok
+      ? { ok: true, case: cloneCaseRecord(outcome.case) }
+      : outcome
+  }
+
+  return { listCases, getCaseById, assignCases, unassignCases, applyAction }
 }

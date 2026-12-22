@@ -14,12 +14,14 @@
     "dev:debug": "cross-env AWS_EMF_ENVIRONMENT=Local npm run server:debug",
     "dev:docker-backends": "cross-env MOCK_API=false WASTE_ORGANISATIONS_API_BASE_URL=http://localhost:8006 WASTE_OBLIGATIONS_API_BASE_URL=http://localhost:8007 ACCOUNT_API_BASE_URL=http://localhost:8003 npm run dev",
     "dev:local-case-management": "cross-env MOCK_API=false CASE_MANAGEMENT_API_BASE_URL=http://localhost:8085 npm run dev",
+    "setup:tooling-stack-env": "node scripts/setup-tooling-stack-env.mjs",
+    "dev:tooling-stack": "npm run setup:tooling-stack-env && npm run dev",
     "dev:dev-backends": "cross-env MOCK_API=false MOCK_AUTH=false WASTE_ORGANISATIONS_API_BASE_URL=https://ephemeral-protected.api.dev.cdp-int.defra.cloud/waste-organisations/ WASTE_OBLIGATIONS_API_BASE_URL=https://ephemeral-protected.api.dev.cdp-int.defra.cloud/waste-obligations/ ACCOUNT_API_BASE_URL=https://devrwdwebwa9407.azurewebsites.net/ npm run dev",
     "docker:dev": "npm run dev",
     "format": "prettier --write \"src/**/*.js\" \"**/*.{js,cjs,md,json,config.js,test.js}\"",
     "format:check": "prettier --check \"src/**/*.js\" \"**/*.{js,cjs,md,json,config.js,test.js}\"",
     "git:pre-commit-hook": "npm run security-audit && npm run format:check && npm run lint && npm test",
-    "lint": "run-s lint:js lint:scss",
+    "lint": "npm run lint:js && npm run lint:scss",
     "lint:js": "eslint .",
     "lint:js:fix": "eslint . --fix",
     "lint:scss": "stylelint \"src/**/*.scss\" --cache --cache-location .cache/stylelint --cache-strategy content --color --ignore-path .gitignore",
@@ -46,7 +48,7 @@
     "@defra/cdp-metrics": "0.6.0",
     "@defra/hapi-secure-context": "0.4.0",
     "@defra/hapi-tracing": "1.30.0",
-    "@defra/waste-regulator-components-fe": "0.3.3",
+    "@defra/waste-regulator-components-fe": "0.4.0",
     "@elastic/ecs-pino-format": "1.5.0",
     "@hapi/bell": "13.1.0",
     "@hapi/catbox-memory": "6.0.2",
@@ -61,8 +63,6 @@
     "blankie": "5.0.0",
     "convict": "6.2.5",
     "convict-format-with-validator": "6.2.0",
-    "cssnano": "7.1.5",
-    "cssnano-preset-default": "7.0.13",
     "date-fns": "4.4.0",
     "exceljs": "4.4.0",
     "global-agent": "3.0.0",
@@ -79,7 +79,6 @@
     "p-map": "7.0.3",
     "pino": "10.3.1",
     "pino-pretty": "13.1.3",
-    "semver": "7.8.5",
     "undici": "7.30.2"
   },
   "devDependencies": {
@@ -92,7 +91,6 @@
     "husky": "9.1.7",
     "neostandard": "0.13.0",
     "nodemon": "3.1.14",
-    "npm-run-all": "4.1.5",
     "prettier": "3.8.4",
     "sass-embedded": "1.100.0",
     "stylelint": "16.26.1",
@@ -102,7 +100,9 @@
   },
   "overrides": {
     "@hapi/joi": "npm:joi@^17.13.9",
-    "cross-spawn": "^7.1.0",
+    "cheerio": {
+      "css-what": "^8.1.0"
+    },
     "exceljs": {
       "glob": "^15.0.0",
       "unzipper": "^0.12.5",

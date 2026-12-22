@@ -1,4 +1,6 @@
 import { translate } from '#server/common/helpers/i18n/translate.js'
+import { assertOptionalAllowedValue } from '#server/common/helpers/query-validation.js'
+import { validateBaseListContextQuery } from '../common/query.js'
 import {
   canonicalLabelToReasonKey,
   LEGACY_CANCEL_REASON_ALIASES
@@ -32,6 +34,14 @@ const cancelReasonKeys = {
   'obligations-changed': 'obligationsChanged',
   'submitted-early': 'submittedEarly',
   'producer-request': 'producerRequest'
+}
+
+const VALID_CANCEL_REASONS = Object.keys(cancelReasonKeys)
+
+export function validateCancelQuery(query) {
+  validateBaseListContextQuery(query)
+  assertOptionalAllowedValue(query.reason, VALID_CANCEL_REASONS, 'reason')
+  return query
 }
 
 export function isValidCancelReason(reason) {

@@ -80,12 +80,41 @@ describe('caseManagementRecords default fixtures', () => {
             r.assignedToId === MOCK_AUTH_USER_OIDS.en
         )
       ).toBe(true)
+      for (const stateId of ['ACCEPTED', 'CANCELLED']) {
+        expect(
+          caseManagementRecords.some(
+            (r) =>
+              r.nation === 'ENGLAND' &&
+              r.producerType === producerType &&
+              r.isTerminal &&
+              r.stateId === stateId
+          )
+        ).toBe(true)
+      }
     }
+    for (const nation of ['ENGLAND', 'WALES', 'SCOTLAND', 'N_IRELAND']) {
+      for (const stateId of ['ACCEPTED', 'CANCELLED']) {
+        expect(
+          caseManagementRecords.some(
+            (r) => r.nation === nation && r.isTerminal && r.stateId === stateId
+          )
+        ).toBe(true)
+      }
+    }
+    const terminalRecords = caseManagementRecords.filter((r) => r.isTerminal)
+    expect(
+      terminalRecords.every((r) => Boolean(r.closedByName ?? r.assignedToName))
+    ).toBe(true)
+    expect(
+      terminalRecords
+        .filter((r) => r.stateId === 'CANCELLED')
+        .every((r) => Boolean(r.decision?.reason))
+    ).toBe(true)
   })
 })
 
 describe('createCaseManagementStore listCases', () => {
-  it('filters by assigneeId, unassignedOnly, combined OR mode, stateIds, orgId, search and clamps pagination', () => {
+  it('filters by assignedTo relative to the caller, stateIds, orgId, search and clamps pagination', () => {
     const store = createCaseManagementStore([
       makeCase({
         id: '01A-UNASSIGNED',
@@ -112,15 +141,33 @@ describe('createCaseManagementStore listCases', () => {
       })
     ])
 
-    const mine = store.listCases({ nation: 'ENGLAND', assigneeId: 'alice-1' })
+    const mine = store.listCases({
+      nation: 'ENGLAND',
+      assignedTo: ['self'],
+      callerUserId: 'alice-1'
+    })
     expect(mine.items.map((c) => c.id)).toEqual(['01B-MINE'])
     expect(mine.items[0].timeline).toBeUndefined()
     expect(mine.items[0].decision).toBeUndefined()
 
+    const others = store.listCases({
+      nation: 'ENGLAND',
+      assignedTo: ['others'],
+      callerUserId: 'alice-1'
+    })
+    expect(others.items.map((c) => c.id)).toEqual(['01C-OTHER'])
+
+    const nobody = store.listCases({
+      nation: 'ENGLAND',
+      assignedTo: ['nobody'],
+      callerUserId: 'alice-1'
+    })
+    expect(nobody.items.map((c) => c.id)).toEqual(['01A-UNASSIGNED'])
+
     const mineOrUnassigned = store.listCases({
       nation: 'ENGLAND',
-      assigneeId: 'alice-1',
-      unassignedOnly: true
+      assignedTo: ['self', 'nobody'],
+      callerUserId: 'alice-1'
     })
     expect(mineOrUnassigned.items.map((c) => c.id)).toEqual([
       '01B-MINE',
@@ -190,11 +237,14 @@ describe('createCaseManagementStore assignCases', () => {
     }
 
     expect(
-      store.listCases({ nation: 'ENGLAND', unassignedOnly: true }).totalCount
+      store.listCases({ nation: 'ENGLAND', assignedTo: ['nobody'] }).totalCount
     ).toBe(3)
     expect(
-      store.listCases({ nation: 'ENGLAND', assigneeId: ACTOR.userId })
-        .totalCount
+      store.listCases({
+        nation: 'ENGLAND',
+        assignedTo: ['self'],
+        callerUserId: ACTOR.userId
+      }).totalCount
     ).toBe(0)
 
     const detail = store.getCaseById(c1.id, 'ENGLAND')

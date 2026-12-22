@@ -24,6 +24,8 @@
   {% set activeTab = params.activeTab %}
   {% set hasSelectionError = params.hasSelectionError %}
   {% set showActionedBy = params.showActionedBy %}
+  {% set hasSelectableItems = params.hasSelectableItems %}
+  {% set showAssignedTo = params.showAssignedTo %}
   {% set sort = params.sort %}
   {% set sortable = params.sortable %}
   {% if items.length > 0 %}
@@ -33,6 +35,7 @@
         <thead class="govuk-table__head">
           <tr class="govuk-table__row">
             <th scope="col" class="govuk-table__header">
+              {% if hasSelectableItems %}
               <div class="govuk-checkboxes govuk-checkboxes--small">
                 <div class="govuk-checkboxes__item">
                   <input class="govuk-checkboxes__input" type="checkbox" id="select-all" data-case-select-all>
@@ -41,6 +44,7 @@
                   </label>
                 </div>
               </div>
+              {% endif %}
             </th>
             {% if sortable %}
               {{ wrcSortingColumnHeader({ sort: sort, columnName: 'name', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.organisationName'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
@@ -60,12 +64,16 @@
                 <th scope="col" class="govuk-table__header">{{ i18n.t('columns.actionedBy') }}</th>
               {% endif %}
             {% endif %}
+            {% if showAssignedTo %}
+              <th scope="col" class="govuk-table__header">{{ i18n.t('columns.assignedTo') }}</th>
+            {% endif %}
           </tr>
         </thead>
         <tbody class="govuk-table__body">
           {% for item in items %}
             <tr class="govuk-table__row">
               <td class="govuk-table__cell">
+                {% if item.isSelectable %}
                 <div class="govuk-checkboxes govuk-checkboxes--small">
                   <div class="govuk-checkboxes__item">
                     <input class="govuk-checkboxes__input" type="checkbox" id="select-{{ item.caseId }}" name="caseIds" value="{{ item.caseId }}" data-case-select-item{% if hasSelectionError %} aria-describedby="case-selection-error"{% endif %}>
@@ -74,6 +82,7 @@
                     </label>
                   </div>
                 </div>
+                {% endif %}
               </td>
               <td class="govuk-table__cell">
                 <a class="govuk-link" href="{{ localeUrl(routePrefix ~ '/cases/CSoC/' ~ (item.caseId | urlencode) ~ '?type=' ~ organisationType ~ '&tab=' ~ activeTab) }}">{{ item.organisationName }}</a>
@@ -83,6 +92,9 @@
               <td class="govuk-table__cell">{{ wrcSubmissionStatusTag({ status: item.submissionStatus, locale: locale }) }}</td>
               {% if showActionedBy %}
                 <td class="govuk-table__cell">{{ item.actionedBy }}</td>
+              {% endif %}
+              {% if showAssignedTo %}
+                <td class="govuk-table__cell">{{ item.assignedTo }}</td>
               {% endif %}
             </tr>
           {% endfor %}
@@ -179,7 +191,7 @@
         <strong>{{ tabCount }}</strong>
         {{ tabSummaryText }}
       </p>
-      {% if activeTab == 'unassigned' or activeTab == 'assigned-to-me' %}
+      {% if activeTab == 'unassigned' or activeTab == 'assigned-to-me' or activeTab == 'assigned-to-team' %}
         <form method="post" action="{{ bulkActionUrl }}">
           {{ wrcCsrfField(CSRFToken) }}
           <input type="hidden" name="type" value="{{ organisationType }}">
@@ -196,7 +208,9 @@
             {% endif %}
             <div class="govuk-button-group govuk-!-margin-bottom-4">
               {% if activeTab == 'unassigned' %}
-                {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
+                {% if showAssignButton %}
+                  {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
+                {% endif %}
                 {{ govukButton({ text: i18n.t('assignToMe'), type: 'submit', classes: 'govuk-button--secondary', preventDoubleClick: true }) }}
               {% else %}
                 {{ govukButton({ text: i18n.t('unassign'), type: 'submit', classes: 'govuk-button--secondary', preventDoubleClick: true }) }}
@@ -213,6 +227,8 @@
               organisationType: organisationType,
               activeTab: activeTab,
               hasSelectionError: errors and errors.selection,
+              hasSelectableItems: hasSelectableItems,
+              showAssignedTo: activeTab == 'assigned-to-team',
               sortable: sortable,
               sort: sort
             }) }}
@@ -221,7 +237,9 @@
       {% elif activeTab == 'completed' %}
         <p class="govuk-body">{{ i18n.t('completedIntro', { complianceYear: complianceYear }) }}</p>
         <div class="govuk-button-group govuk-!-margin-bottom-4">
-          {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
+          {% if showAssignButton %}
+            {{ govukButton({ text: i18n.t('assign'), href: '#todo' }) }}
+          {% endif %}
           {{ govukButton({ text: i18n.t('assignToMe'), href: '#todo', classes: 'govuk-button--secondary' }) }}
         </div>
         {{ casesTable({
@@ -235,11 +253,10 @@
           organisationType: organisationType,
           activeTab: activeTab,
           showActionedBy: true,
+          hasSelectableItems: hasSelectableItems,
           sortable: sortable,
           sort: sort
         }) }}
-      {% else %}
-        <p class="govuk-body">{{ emptyTabMessage }}</p>
       {% endif %}
     </div>
   </div>

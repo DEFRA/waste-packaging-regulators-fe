@@ -28,7 +28,7 @@ const SORTABLE_TABS = [
   {
     tab: 'unassigned',
     caseOverrides: {},
-    isTabRequest: (url) => url.searchParams.get('unassigned') === 'true',
+    isTabRequest: (url) => url.searchParams.get('assignedTo') === 'nobody',
     columns: LIST_COLUMNS,
     defaultDirection: 'asc',
     defaultOrder: ['Alpha Ltd', 'charlie Ltd', 'Bravo Ltd']
@@ -36,8 +36,7 @@ const SORTABLE_TABS = [
   {
     tab: 'assigned-to-me',
     caseOverrides: ASSIGNED_TO_ME,
-    isTabRequest: (url) =>
-      url.searchParams.get('assigneeId') === MOCK_AUTH_USER_OIDS.en,
+    isTabRequest: (url) => url.searchParams.get('assignedTo') === 'self',
     columns: LIST_COLUMNS,
     defaultDirection: 'asc',
     defaultOrder: ['Alpha Ltd', 'charlie Ltd', 'Bravo Ltd']
@@ -57,12 +56,20 @@ const SORTABLE_TABS = [
 ]
 
 // The tabs with a bulk action form, which carries the sort through the action.
+// `formQuery` is what the form's action URL carries ahead of the sort: unassign
+// serves more than one tab, so it names the tab it was posted from.
 const BULK_ACTION_TABS = [
-  { tab: 'unassigned', caseOverrides: {}, action: '/cases/assign-to-me' },
+  {
+    tab: 'unassigned',
+    caseOverrides: {},
+    action: '/cases/assign-to-me',
+    formQuery: 'type=direct-producers'
+  },
   {
     tab: 'assigned-to-me',
     caseOverrides: ASSIGNED_TO_ME,
-    action: '/cases/unassign'
+    action: '/cases/unassign',
+    formQuery: 'type=direct-producers&tab=assigned-to-me'
   }
 ]
 
@@ -222,7 +229,7 @@ describe('#casesList sorting', () => {
 
         // Assert
         const others = capture.urls.filter((url) => !isTabRequest(url))
-        expect(others).toHaveLength(2)
+        expect(others).toHaveLength(3)
         for (const url of others) {
           expect(url.searchParams.has('sort')).toBe(false)
         }
@@ -325,7 +332,7 @@ describe('#casesList sorting', () => {
 
   describe.each(BULK_ACTION_TABS)(
     'the $tab tab bulk action',
-    ({ tab, caseOverrides, action }) => {
+    ({ tab, caseOverrides, action, formQuery }) => {
       const listPath = `/cases?type=direct-producers&tab=${tab}`
       const tabCase = (index, name) => namedCase(index, name, caseOverrides)
 
@@ -390,7 +397,7 @@ describe('#casesList sorting', () => {
           cheerio
             .load(response.payload)('form:has(input[name="actorToken"])')
             .attr('action')
-        ).toBe(`${action}?type=direct-producers&sort=date%5Bdesc%5D`)
+        ).toBe(`${action}?${formQuery}&sort=date%5Bdesc%5D`)
       })
 
       it('keeps the sort when the session had expired before the action', async () => {
@@ -534,5 +541,52 @@ describe('#casesList sorting', () => {
 
     // Assert
     expect(response.statusCode).toBe(400)
+  })
+
+  describe('on the assigned-to-team tab', () => {
+    const listPath = '/cases?type=direct-producers&tab=assigned-to-team'
+    const colleagueCase = (index, name) =>
+      namedCase(index, name, {
+        assignedToId: 'colleague-oid',
+        assignedToName: 'Test Colleague'
+      })
+
+    it('has no sortable columns and asks Case Management for no sort', async () => {
+      // Arrange
+      givenCases([colleagueCase(1, 'Acme Ltd')])
+
+      // Act
+      const response = await app.get(`${listPath}&sort=name[desc]`)
+
+      // Assert
+      expect(response.statusCode).toBe(200)
+      const $ = cheerio.load(response.payload)
+      expect($('thead th a')).toHaveLength(0)
+      expect($('thead th[aria-sort]')).toHaveLength(0)
+      expect($('form input[name="sort"]')).toHaveLength(0)
+      const tabRequest = capture.urls.find(
+        (url) => url.searchParams.get('assignedTo') === 'others'
+      )
+      expect(tabRequest.searchParams.has('sort')).toBe(false)
+      expect(tabRequest.searchParams.has('dir')).toBe(false)
+    })
+
+    it('returns to the unsorted list after unassigning', async () => {
+      // Arrange
+      const target = colleagueCase(1, 'Acme Ltd')
+      givenCases([target])
+      const cookie = await app.signIn()
+
+      // Act
+      const response = await app.post(
+        '/cases/unassign?type=direct-producers&tab=assigned-to-team',
+        `type=direct-producers&page=1&sort=${encodeURIComponent('name[desc]')}&caseIds=${target.id}`,
+        cookie
+      )
+
+      // Assert
+      expect(response.statusCode).toBe(302)
+      expect(response.headers.location).toBe(listPath)
+    })
   })
 })

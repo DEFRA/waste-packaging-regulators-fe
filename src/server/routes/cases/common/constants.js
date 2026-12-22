@@ -10,6 +10,14 @@ export const CM_SUBMISSION_STATUS_BY_STATE = {
   [CM_CASE_STATE_CANCELLED]: 'Cancelled'
 }
 
+/** The case list's tabs (the `tab` query parameter). */
+export const CASE_LIST_TABS = [
+  'unassigned',
+  'assigned-to-me',
+  'assigned-to-team',
+  'completed'
+]
+
 export function isPendingCmCase(caseRecord) {
   return (
     String(caseRecord.stateId).toUpperCase() === CM_CASE_STATE_SUBMITTED &&

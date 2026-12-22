@@ -15,7 +15,7 @@
         }) }}
       {% endif %}
 
-      <form method="post" action="{{ localeUrl(routePrefix ~ '/' ~ organisationId ~ '/' ~ documentType ~ '/' ~ id ~ '/cancel/reason' ~ (queryString | default(''))) }}" novalidate>
+      <form method="post" action="{{ formAction or localeUrl(routePrefix ~ '/' ~ organisationId ~ '/' ~ documentType ~ '/' ~ id ~ '/cancel/reason' ~ (queryString | default(''))) }}" novalidate>
         {{ wrcCsrfField(CSRFToken) }}
         {{ govukRadios({
           name: "cancel-reason",

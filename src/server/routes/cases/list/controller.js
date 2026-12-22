@@ -20,7 +20,11 @@ import {
   VALID_ORGANISATION_TYPES
 } from '#server/routes/certificatesOfCompliance/common/constants.js'
 import { formatDate } from '#server/routes/certificatesOfCompliance/common/dates.js'
-import { CM_SUBMISSION_STATUS_BY_STATE } from '../common/constants.js'
+import {
+  CASE_LIST_TABS as TABS,
+  CM_CASE_STATE_CANCELLED,
+  CM_SUBMISSION_STATUS_BY_STATE
+} from '../common/constants.js'
 import {
   CASES_ASSIGN_ERROR_SESSION_KEY,
   CASES_ASSIGN_RESULT_SESSION_KEY,
@@ -30,6 +34,7 @@ import {
   readAndClearActionBanners,
   readAndClearSelectionError,
   TAB_ASSIGNED_TO_ME,
+  TAB_ASSIGNED_TO_TEAM,
   TAB_UNASSIGNED
 } from './case-list-banners.js'
 import {
@@ -53,12 +58,6 @@ import {
   verifyActorToken
 } from './pending-action.js'
 
-const TABS = [
-  TAB_UNASSIGNED,
-  TAB_ASSIGNED_TO_ME,
-  'assigned-to-team',
-  'completed'
-]
 const PAGE_QUERY_PATTERN = /^-?[A-Za-z0-9]+$/
 const MAX_CASE_PAGE = 1000
 const MAX_CASE_ID_LENGTH = 128
@@ -117,12 +116,20 @@ function buildCasesListRedirectUrl(
 }
 
 function buildBulkActionUrl(routePrefix, url, { tab, type, page, sort }) {
-  if (tab !== TAB_UNASSIGNED && tab !== TAB_ASSIGNED_TO_ME) {
-    return null
-  }
-  const actionPath =
-    tab === TAB_ASSIGNED_TO_ME ? '/cases/unassign' : '/cases/assign-to-me'
   const params = new URLSearchParams({ type })
+  let actionPath
+  switch (tab) {
+    case TAB_UNASSIGNED:
+      actionPath = '/cases/assign-to-me'
+      break
+    case TAB_ASSIGNED_TO_ME:
+    case TAB_ASSIGNED_TO_TEAM:
+      actionPath = '/cases/unassign'
+      params.set('tab', tab)
+      break
+    default:
+      return null
+  }
   if (sort) {
     params.set('sort', formatCaseSortQuery(sort))
   }
@@ -168,6 +175,14 @@ function validateCasesActionQuery(query) {
   })
   assertOptionalLang(query.lang)
   return query
+}
+
+function validateCasesActionQueryForTabs(tabs) {
+  return (query) => {
+    validateCasesActionQuery(query)
+    assertOptionalAllowedValue(query.tab, tabs, 'tab')
+    return query
+  }
 }
 
 function parseBulkCaseActionPayload(request, { actionVerb, tab }) {
@@ -236,6 +251,8 @@ function buildSelectionErrors(i18n, selectionErrorKey, items) {
 function mapCaseRowsForView(items, locale) {
   return items.map((item) => ({
     ...item,
+    isSelectable:
+      String(item.submissionStatus).toUpperCase() !== CM_CASE_STATE_CANCELLED,
     dateSubmitted: formatDate(item.dateSubmitted, locale),
     submissionStatus:
       CM_SUBMISSION_STATUS_BY_STATE[item.submissionStatus] ??
@@ -329,6 +346,8 @@ async function renderCasesListView(
     sort: chosenSort
   })
 
+  const viewItems = mapCaseRowsForView(items, locale)
+
   return h
     .view('cases/list/index', {
       pageTitle,
@@ -339,6 +358,7 @@ async function renderCasesListView(
       routePrefix,
       organisationType: type,
       activeTab: tab,
+      showAssignButton: config.get('caseManagement.assignEnabled'),
       bulkActionUrl,
       actorToken: bulkActionUrl ? createActorToken(sessionUser.id) : null,
       errors,
@@ -354,7 +374,8 @@ async function renderCasesListView(
         currentPage,
         totalPages
       }),
-      items: mapCaseRowsForView(items, locale)
+      items: viewItems,
+      hasSelectableItems: viewItems.some((item) => item.isSelectable)
     })
     .header('Cache-Control', 'no-cache, no-store, must-revalidate')
 }
@@ -391,9 +412,9 @@ async function executeBulkCaseAction(
   request,
   h,
   actionConfig,
-  { sessionUser, type, page, sort, caseIds }
+  { sessionUser, tab, type, page, sort, caseIds }
 ) {
-  const { tab, errorSessionKey, resultSessionKey, executeAction } = actionConfig
+  const { errorSessionKey, resultSessionKey, executeAction } = actionConfig
   const locale = getLocale(request)
   const redirectUrl = buildCasesListRedirectUrl(request, locale, {
     type,
@@ -419,14 +440,15 @@ async function executeBulkCaseAction(
 }
 
 function createCasesActionGetController(actionConfig) {
-  const { actionVerb, tab, resultSessionKey } = actionConfig
+  const { actionVerb, tabs, resultSessionKey } = actionConfig
   return {
     validate: {
-      query: validateCasesActionQuery,
+      query: validateCasesActionQueryForTabs(tabs),
       failAction: rethrowOrBadRequest('Invalid request query input')
     },
     handler(request, h) {
       const sessionUser = requireSessionUserWithNation(request)
+      const tab = bulkActionTab(request, actionConfig)
       const pending = consumePendingCaseAction(request, {
         action: actionVerb,
         sessionUserId: sessionUser.id
@@ -434,6 +456,7 @@ function createCasesActionGetController(actionConfig) {
       if (pending) {
         return executeBulkCaseAction(request, h, actionConfig, {
           sessionUser,
+          tab,
           type: pending.type,
           page: pending.page,
           sort: chosenSortForTab(pending.sort, tab),
@@ -453,13 +476,19 @@ function createCasesActionGetController(actionConfig) {
   }
 }
 
+// The list tab a bulk action returns to: the `tab` it was posted from, or the
+// action's first tab.
+function bulkActionTab(request, { tabs }) {
+  return request.query.tab ?? tabs[0]
+}
+
 function handleUnauthenticatedBulkAction(request, h, actionConfig) {
   const expectedUserId = verifyActorToken(request.payload?.actorToken)
   if (expectedUserId) {
-    const { type, page, sort, caseIds } = parseBulkCaseActionPayload(
-      request,
-      actionConfig
-    )
+    const { type, page, sort, caseIds } = parseBulkCaseActionPayload(request, {
+      actionVerb: actionConfig.actionVerb,
+      tab: bulkActionTab(request, actionConfig)
+    })
     storePendingCaseAction(request, {
       action: actionConfig.actionVerb,
       type,
@@ -475,9 +504,10 @@ function handleUnauthenticatedBulkAction(request, h, actionConfig) {
 }
 
 function createBulkCaseActionController(actionConfig) {
+  const { actionVerb, tabs } = actionConfig
   return {
     validate: {
-      query: validateCasesActionQuery,
+      query: validateCasesActionQueryForTabs(tabs),
       failAction: rethrowOrBadRequest('Invalid request input')
     },
     handler(request, h) {
@@ -487,12 +517,14 @@ function createBulkCaseActionController(actionConfig) {
       }
 
       assertSessionUserHasNation(sessionUser)
+      const tab = bulkActionTab(request, actionConfig)
       const { type, page, sort, caseIds } = parseBulkCaseActionPayload(
         request,
-        actionConfig
+        { actionVerb, tab }
       )
       return executeBulkCaseAction(request, h, actionConfig, {
         sessionUser,
+        tab,
         type,
         page,
         sort,
@@ -504,7 +536,7 @@ function createBulkCaseActionController(actionConfig) {
 
 const ASSIGN_TO_ME_ACTION = {
   actionVerb: 'assign',
-  tab: TAB_UNASSIGNED,
+  tabs: [TAB_UNASSIGNED],
   errorSessionKey: CASES_ASSIGN_ERROR_SESSION_KEY,
   resultSessionKey: CASES_ASSIGN_RESULT_SESSION_KEY,
   executeAction: assignCsocCasesToMe,
@@ -522,7 +554,7 @@ const ASSIGN_TO_ME_ACTION = {
 
 const UNASSIGN_ACTION = {
   actionVerb: 'unassign',
-  tab: TAB_ASSIGNED_TO_ME,
+  tabs: [TAB_ASSIGNED_TO_ME, TAB_ASSIGNED_TO_TEAM],
   errorSessionKey: CASES_UNASSIGN_ERROR_SESSION_KEY,
   resultSessionKey: CASES_UNASSIGN_RESULT_SESSION_KEY,
   executeAction: unassignCsocCases,

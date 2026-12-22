@@ -17,6 +17,7 @@ import {
 } from '../common/display.js'
 import {
   mapDeclarationStatusToReviewStatus,
+  mapDetailSubmissionStatusTag,
   canApproveComplianceDeclaration,
   canCancelComplianceDeclaration
 } from './status.js'
@@ -74,6 +75,20 @@ describe('certificate detail action helpers', () => {
     expect(mapDeclarationStatusToReviewStatus('Queried')).toBe('Queried')
     expect(mapDeclarationStatusToReviewStatus('Cancelled')).toBe('Cancelled')
     expect(mapDeclarationStatusToReviewStatus('Unknown')).toBe('Pending')
+  })
+
+  test('mapDetailSubmissionStatusTag maps declaration and review status to tag labels', () => {
+    expect(mapDetailSubmissionStatusTag('Unsubmitted', null)).toBe(
+      'Not submitted'
+    )
+    expect(mapDetailSubmissionStatusTag('Submitted', 'Pending')).toBe('Pending')
+    expect(mapDetailSubmissionStatusTag('Cancelled', 'Cancelled')).toBe(
+      'Cancelled'
+    )
+    expect(mapDetailSubmissionStatusTag('Accepted', 'Approved')).toBe(
+      'Accepted'
+    )
+    expect(mapDetailSubmissionStatusTag('Queried', 'Queried')).toBe('Accepted')
   })
 
   test('buildCertificateDetailPath builds the detail page URL', () => {

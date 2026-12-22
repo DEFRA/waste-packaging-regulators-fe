@@ -13,7 +13,8 @@ import { cocPageI18n, translateCoc } from '../common/locale-strings.js'
 import {
   buildCancelReasonItems,
   getCancelReasonLabel,
-  isValidCancelReason
+  isValidCancelReason,
+  validateCancelQuery
 } from './reasons.js'
 import { buildCancellationEmailPreview } from './cancellation-email-preview.service.js'
 import { getBaseQueryString } from '../common/query.js'
@@ -213,7 +214,7 @@ async function renderReasonForm(
   })
 }
 
-async function renderCancellationEmailPreview(
+export async function renderCancellationEmailPreview(
   request,
   h,
   { organisationId, id, reason, locale }
@@ -249,6 +250,9 @@ async function renderCancellationEmailPreview(
 }
 
 export const certificatesOfComplianceCancelReasonGetController = {
+  validate: {
+    query: validateCancelQuery
+  },
   async handler(request, h) {
     const locale = getLocale(request)
     const { organisationId, id, documentType } = request.params
@@ -263,13 +267,16 @@ export const certificatesOfComplianceCancelReasonGetController = {
     }
 
     const { reason } = request.query
-    const selected = isValidCancelReason(reason) ? reason : null
+    const selected = reason ?? null
 
     return renderReasonForm(request, h, { selected, locale })
   }
 }
 
 export const certificatesOfComplianceCancelReasonPostController = {
+  validate: {
+    query: validateCancelQuery
+  },
   async handler(request, h) {
     const locale = getLocale(request)
     const { organisationId, id, documentType } = request.params
@@ -323,6 +330,9 @@ async function guardCancelWithReason(request, h) {
 }
 
 export const certificatesOfComplianceCancelCheckGetController = {
+  validate: {
+    query: validateCancelQuery
+  },
   async handler(request, h) {
     const ctx = await guardCancelWithReason(request, h)
     if (ctx.earlyResponse) {
@@ -391,6 +401,9 @@ export const certificatesOfComplianceCancelCheckGetController = {
 }
 
 export const certificatesOfComplianceCancelEmailPreviewGetController = {
+  validate: {
+    query: validateCancelQuery
+  },
   async handler(request, h) {
     const ctx = await guardCancelWithReason(request, h)
     if (ctx.earlyResponse) {
@@ -413,6 +426,9 @@ export const certificatesOfComplianceCancelEmailPreviewGetController = {
  * trip returns the user to the confirm-and-send POST URL.
  */
 export const certificatesOfComplianceCancelGetController = {
+  validate: {
+    query: validateCancelQuery
+  },
   handler(request, h) {
     const locale = getLocale(request)
     const { organisationId, id, documentType } = request.params
@@ -423,7 +439,7 @@ export const certificatesOfComplianceCancelGetController = {
         organisationId,
         id,
         documentType,
-        isValidCancelReason(reason) ? reason : null,
+        reason ?? null,
         locale
       )
     )
@@ -431,6 +447,9 @@ export const certificatesOfComplianceCancelGetController = {
 }
 
 export const certificatesOfComplianceCancelPostController = {
+  validate: {
+    query: validateCancelQuery
+  },
   async handler(request, h) {
     const locale = getLocale(request)
     const { organisationId, id, documentType } = request.params

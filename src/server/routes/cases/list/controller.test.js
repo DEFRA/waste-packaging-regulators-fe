@@ -21,15 +21,27 @@ vi.mock(
   }
 )
 
+function expectEmptySelectionCell($, caseId) {
+  expect($(`input#select-${caseId}`)).toHaveLength(0)
+  const firstCell = $(`a[href*="/cases/CSoC/${caseId}"]`)
+    .closest('tr')
+    .children('td')
+    .first()
+  expect(firstCell.text().trim()).toBe('')
+  expect(firstCell.children()).toHaveLength(0)
+}
+
 describe('#casesList', () => {
   const app = setupRegulatorsApp()
 
   beforeEach(() => {
     config.set('caseManagement.enabled', true)
+    config.set('caseManagement.assignEnabled', false)
   })
 
   afterEach(() => {
     config.set('caseManagement.enabled', false)
+    config.set('caseManagement.assignEnabled', false)
   })
 
   it('is not found when the case management flag is off', async () => {
@@ -169,6 +181,16 @@ describe('#casesList', () => {
     expect(response.payload).toContain('UNDER_REVIEW')
   })
 
+  it('renders a selection checkbox when stateId is missing', async () => {
+    const caseId = randomUUID()
+    givenCases([makeCaseRecord(1, { id: caseId, stateId: null })])
+
+    const response = await app.get('/cases')
+
+    const $ = cheerio.load(response.payload)
+    expect($(`input#select-${caseId}[name="caseIds"]`)).toHaveLength(1)
+  })
+
   it('shows the page layout', async () => {
     // Arrange
     givenCases([])
@@ -192,7 +214,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to me (0)')
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('Completed (0)')
-    expect(response.payload).toContain('>\n  Assign\n</a>')
+    expect(response.payload).not.toContain('>\n  Assign\n</a>')
     expect(response.payload).toContain('Assign to me\n</button>')
     const $ = cheerio.load(response.payload)
     expect(
@@ -209,13 +231,14 @@ describe('#casesList', () => {
     givenCases([
       makeCaseRecord(1, {
         id: dpCaseId,
-        orgId: '100010',
+        orgId: '550e8400-e29b-41d4-a716-446655440010',
         submittedAt: '2026-12-15T10:30:00.000Z',
         displayData: {
           organisationName: {
             value: 'Unassigned Producer Ltd',
             type: 'string'
-          }
+          },
+          organisationReference: { value: '100010', type: 'string' }
         }
       }),
       makeCaseRecord(2, {
@@ -270,14 +293,15 @@ describe('#casesList', () => {
   it('lists open unassigned compliance scheme cases and excludes direct producers', async () => {
     // Arrange
     const schemeCase = makeCaseRecord(1, {
-      orgId: '200001',
+      orgId: '550e8400-e29b-41d4-a716-446655440201',
       producerType: 'COMPLIANCE_SCHEME',
       submittedAt: '2026-12-15T10:30:00.000Z',
       displayData: {
         organisationName: {
           value: 'Unassigned Scheme Ltd',
           type: 'string'
-        }
+        },
+        organisationReference: { value: '200001', type: 'string' }
       }
     })
     givenCases([
@@ -328,7 +352,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to me (0)')
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('Completed (0)')
-    expect(response.payload).toContain('>\n  Assign\n</a>')
+    expect(response.payload).not.toContain('>\n  Assign\n</a>')
     expect(response.payload).toContain('Assign to me\n</button>')
     expect(response.payload).toContain(
       'action="/cases/assign-to-me?type=compliance-schemes"'
@@ -371,6 +395,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('aria-current="page">Completed (0)')
     expect(response.payload).toContain('No completed submissions')
+    expect(response.payload).not.toContain('>\n  Assign\n</a>')
     expect(response.payload).toContain('Assign to me\n</a>')
     expect(response.payload).toContain('href="#todo" role="button"')
     expect(response.payload).not.toContain('/cases/assign-to-me')
@@ -486,6 +511,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('Assigned to team (0)')
     expect(response.payload).toContain('aria-current="page">Completed (0)')
     expect(response.payload).toContain('No completed submissions')
+    expect(response.payload).not.toContain('>\n  Assign\n</a>')
     expect(response.payload).toContain('Assign to me\n</a>')
     expect(response.payload).toContain('href="#todo" role="button"')
     expect(response.payload).not.toContain('/cases/assign-to-me')
@@ -544,6 +570,9 @@ describe('#casesList', () => {
     expect(response.payload).not.toContain('Open Producer Ltd')
     expect(response.payload).toContain('Assign to me\n</a>')
     expect(response.payload).not.toContain('/cases/assign-to-me')
+    const $ = cheerio.load(response.payload)
+    expect($('#select-all')).toHaveLength(0)
+    expectEmptySelectionCell($, completedCaseId)
   })
 
   it('lists completed compliance scheme cases with accepted and cancelled tags', async () => {
@@ -586,5 +615,40 @@ describe('#casesList', () => {
     expect(response.payload).toContain('govuk-tag--yellow">Cancelled')
     expect(response.payload).toContain('Jamie Walker')
     expect(response.payload).toContain('Pat Taylor')
+    const $ = cheerio.load(response.payload)
+    expect($('#select-all')).toHaveLength(1)
+    expect($(`input#select-${acceptedId}[name="caseIds"]`)).toHaveLength(1)
+    expectEmptySelectionCell($, cancelledId)
   })
+
+  it.each([
+    ['direct-producers', 'unassigned'],
+    ['direct-producers', 'completed'],
+    ['compliance-schemes', 'unassigned'],
+    ['compliance-schemes', 'completed']
+  ])(
+    'shows the Assign button on %s %s tab when caseManagement.assignEnabled is true',
+    async (type, tab) => {
+      config.set('caseManagement.assignEnabled', true)
+      givenCases([])
+
+      const response = await app.get(`/cases?type=${type}&tab=${tab}`)
+
+      expect(response.statusCode).toBe(200)
+      expect(response.payload).toContain('>\n  Assign\n</a>')
+    }
+  )
+
+  it.each(['assigned-to-me', 'assigned-to-team'])(
+    'does not show the Assign button on %s tab even when caseManagement.assignEnabled is true',
+    async (tab) => {
+      config.set('caseManagement.assignEnabled', true)
+      givenCases([])
+
+      const response = await app.get(`/cases?type=direct-producers&tab=${tab}`)
+
+      expect(response.statusCode).toBe(200)
+      expect(response.payload).not.toContain('>\n  Assign\n</a>')
+    }
+  )
 })

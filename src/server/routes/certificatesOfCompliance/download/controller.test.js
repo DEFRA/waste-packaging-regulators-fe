@@ -40,14 +40,25 @@ describe('#certificatesOfComplianceDownloadController', () => {
     )
   })
 
-  test.each(['invalid', ''])(
-    'returns a bad request for organisation_type %p',
-    async (organisationType) => {
+  test.each([
+    ['invalid organisation_type', '?organisation_type=invalid'],
+    ['empty organisation_type', '?organisation_type='],
+    ['missing organisation_type', ''],
+    ['invalid lang', '?organisation_type=direct-producers&lang=bad!lang'],
+    [
+      'SQLi lang',
+      "?organisation_type=direct-producers&lang=en-GB'%20OR%201%3D1"
+    ]
+  ])(
+    'returns a bad request for %s without calling the report service',
+    async (_label, query) => {
+      const spy = vi.spyOn(reportService, 'getComplianceReport')
       const response = await app.get(
-        `/certificates-of-compliance/download?organisation_type=${organisationType}`
+        `/certificates-of-compliance/download${query}`
       )
 
       expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(spy).not.toHaveBeenCalled()
     }
   )
 

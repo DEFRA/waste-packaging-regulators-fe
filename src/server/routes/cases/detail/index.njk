@@ -1,6 +1,30 @@
 {% extends 'layouts/page.njk' %}
 
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+
 {% block content %}
+  {% if errors or successBanner %}
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        {% if errors %}
+          {{ govukErrorSummary({
+            titleText: t(locale, 'common.errorSummary.title'),
+            errorList: errors.summary
+          }) }}
+        {% endif %}
+        {% if successBanner %}
+          {{ govukNotificationBanner({
+            type: 'success' if successBanner.type == 'accepted' else undefined,
+            role: 'alert',
+            classes: 'wrc-notification-banner--cancelled' if successBanner.type == 'cancelled' else '',
+            titleText: successBanner.heading,
+            html: '<p class="govuk-body govuk-!-margin-bottom-0">' ~ successBanner.text ~ '</p>'
+          }) }}
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
       {% if submissionUnavailable %}

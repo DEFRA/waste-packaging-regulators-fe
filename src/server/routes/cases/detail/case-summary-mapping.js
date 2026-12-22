@@ -3,7 +3,6 @@ import {
   formatHistoryDate
 } from '#server/routes/certificatesOfCompliance/common/dates.js'
 import { pageI18n } from '#server/common/helpers/i18n/translate.js'
-import { CM_SUBMISSION_STATUS_BY_STATE } from '../common/constants.js'
 
 function displayFieldValue(displayData, fieldName) {
   const field = displayData?.[fieldName]
@@ -59,13 +58,10 @@ export function mapCaseDetailSummary(caseRecord, locale) {
   const organisationName =
     displayFieldValue(displayData, 'organisationName') ??
     i18n.t('summary.unknownOrganisation')
-  const submissionStatus =
-    CM_SUBMISSION_STATUS_BY_STATE[caseRecord.stateId] ?? caseRecord.stateId
 
   return {
     caseId: caseRecord.id,
     organisationName,
-    submissionStatus,
     submittedAt: formatDate(caseRecord.submittedAt, locale),
     assignee:
       caseRecord.assignedToName ??

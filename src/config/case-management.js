@@ -1,4 +1,4 @@
-// The Case Management feature flag and API client settings, kept apart so
+// The Case Management feature flags and API client settings, kept apart so
 // config.js stays a readable size.
 export const caseManagementConfig = {
   caseManagement: {
@@ -7,6 +7,12 @@ export const caseManagementConfig = {
       format: Boolean,
       default: false,
       env: 'CASE_MANAGEMENT_ENABLED'
+    },
+    assignEnabled: {
+      doc: 'Show the Assign button on the case management list page',
+      format: Boolean,
+      default: false,
+      env: 'CASE_MANAGEMENT_ASSIGN_ENABLED'
     }
   },
   caseManagementApi: {

@@ -65,7 +65,7 @@
       <div class="govuk-summary-list__row">
         <dt class="govuk-summary-list__key">{{ submissionI18n.t('summary.submissionStatus') }}</dt>
         <dd class="govuk-summary-list__value">
-          {{ wrcSubmissionStatusTag({ status: caseSubmissionStatusTag, locale: locale }) }}
+          {{ wrcSubmissionStatusTag({ status: submissionStatus, locale: locale }) }}
         </dd>
       </div>
       {% if showSubmittedOn %}
@@ -371,5 +371,21 @@
         {% endfor %}
       </tbody>
     </table>
+  </div>
+{% endif %}
+
+{% if decision and (decision.showAccept or decision.showCancel) %}
+  <hr class="govuk-section-break govuk-section-break--l">
+  <div class="govuk-button-group" data-testid="case-decision-buttons">
+    {% if decision.showAccept %}
+      <a href="{{ decision.urls.accept }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
+        {{ decision.labels.accept }}
+      </a>
+    {% endif %}
+    {% if decision.showCancel %}
+      <a href="{{ decision.urls.cancel }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button">
+        {{ decision.labels.cancel }}
+      </a>
+    {% endif %}
   </div>
 {% endif %}

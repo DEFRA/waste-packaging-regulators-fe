@@ -178,12 +178,12 @@ describe('certificates of compliance — cancel', () => {
     it('preserves type and tab query parameters in the backlink', async () => {
       const cookie = await app.signIn()
       const response = await app.get(
-        `${reasonUrlFor(DP_ITEM)}?type=directProducer&tab=pending`,
+        `${reasonUrlFor(DP_ITEM)}?type=direct-producers&tab=pending`,
         cookie
       )
       expect(response.statusCode).toBe(statusCodes.ok)
       expect(response.payload).toContain(
-        `${detailUrlFor(DP_ITEM)}?type=directProducer&amp;tab=pending`
+        `${detailUrlFor(DP_ITEM)}?type=direct-producers&amp;tab=pending`
       )
     })
 
@@ -271,13 +271,13 @@ describe('certificates of compliance — cancel', () => {
     it('redirects to the check page preserving type and tab query parameters', async () => {
       const cookie = await app.signIn()
       const response = await app.post(
-        `${reasonUrlFor(DP_ITEM)}?type=directProducer&tab=pending`,
+        `${reasonUrlFor(DP_ITEM)}?type=direct-producers&tab=pending`,
         'cancel-reason=producer-request',
         cookie
       )
       expect(response.statusCode).toBe(302)
       expect(response.headers.location).toBe(
-        `${checkUrlFor(DP_ITEM)}?type=directProducer&tab=pending&reason=producer-request`
+        `${checkUrlFor(DP_ITEM)}?type=direct-producers&tab=pending&reason=producer-request`
       )
     })
   })
@@ -334,12 +334,12 @@ describe('certificates of compliance — cancel', () => {
     it('posts to the action URL preserving type and tab query parameters', async () => {
       const cookie = await app.signIn()
       const response = await app.get(
-        `${checkUrlFor(DP_ITEM)}?type=directProducer&tab=pending&reason=producer-request`,
+        `${checkUrlFor(DP_ITEM)}?type=direct-producers&tab=pending&reason=producer-request`,
         cookie
       )
 
       expect(loadCheckPage(response.payload).formAction).toBe(
-        `${actionUrlFor(DP_ITEM)}?type=directProducer&tab=pending&reason=producer-request`
+        `${actionUrlFor(DP_ITEM)}?type=direct-producers&tab=pending&reason=producer-request`
       )
     })
 
@@ -445,22 +445,19 @@ describe('certificates of compliance — cancel', () => {
     it('preserves type, tab and Welsh locale on the check page redirect', async () => {
       const cookie = await app.signIn()
       const response = await app.get(
-        `${actionUrlFor(DP_ITEM)}?type=directProducer&tab=pending&reason=producer-request&lang=cy`,
+        `${actionUrlFor(DP_ITEM)}?type=direct-producers&tab=pending&reason=producer-request&lang=cy`,
         cookie
       )
 
       expect(response.statusCode).toBe(302)
       expect(response.headers.location).toBe(
-        `${checkUrlFor(DP_ITEM)}?type=directProducer&tab=pending&reason=producer-request&lang=cy`
+        `${checkUrlFor(DP_ITEM)}?type=direct-producers&tab=pending&reason=producer-request&lang=cy`
       )
     })
 
-    it('drops an unrecognised reason so the check page sends the user back to choose one', async () => {
+    it('redirects to the check page without a reason when none is provided', async () => {
       const cookie = await app.signIn()
-      const response = await app.get(
-        `${actionUrlFor(DP_ITEM)}?reason=nonsense`,
-        cookie
-      )
+      const response = await app.get(actionUrlFor(DP_ITEM), cookie)
 
       expect(response.statusCode).toBe(302)
       expect(response.headers.location).toBe(checkUrlFor(DP_ITEM))
@@ -523,14 +520,14 @@ describe('certificates of compliance — cancel', () => {
       // Use the raw app.post instead of the cancel() helper which does reason -> action sequentially
       // We only care about the action endpoint preserving the url here
       const cancelResponse = await app.post(
-        `${actionUrlFor(DP_ITEM)}?type=directProducer&tab=pending`,
+        `${actionUrlFor(DP_ITEM)}?type=direct-producers&tab=pending`,
         'cancel-reason=producer-request',
         cookie
       )
 
       expect(cancelResponse.statusCode).toBe(302)
       expect(cancelResponse.headers.location).toBe(
-        `${detailUrlFor(DP_ITEM)}?type=directProducer&tab=pending`
+        `${detailUrlFor(DP_ITEM)}?type=direct-producers&tab=pending`
       )
     })
 
@@ -583,6 +580,51 @@ describe('certificates of compliance — cancel', () => {
       )
 
       expect(response.statusCode).toBe(statusCodes.internalServerError)
+    })
+  })
+
+  describe('query validation', () => {
+    const SQLI_PAYLOAD = encodeURIComponent(
+      'case randomblob(10000000) when not null then 1 else 1 end'
+    )
+
+    beforeEach(() => {
+      vi.mocked(cancelComplianceDeclaration).mockClear()
+    })
+
+    it.each([
+      ['type', `?type=${SQLI_PAYLOAD}`],
+      ['tab', '?tab=invalid'],
+      ['lang', '?lang=bad!lang'],
+      ['reason', `?reason=${SQLI_PAYLOAD}`],
+      ['repeated reason', '?reason=producer-request&reason=submitted-early']
+    ])('returns 400 across cancel routes for invalid %s', async (name, qs) => {
+      const cookie = await app.signIn()
+      const emailPreviewUrl =
+        name === 'reason' || name === 'repeated reason'
+          ? `${emailPreviewUrlFor(DP_ITEM, 'producer-request').split('?')[0]}${qs}`
+          : `${emailPreviewUrlFor(DP_ITEM, 'producer-request')}&${qs.slice(1)}`
+      const responses = await Promise.all([
+        app.get(`${reasonUrlFor(DP_ITEM)}${qs}`, cookie),
+        app.post(
+          `${reasonUrlFor(DP_ITEM)}${qs}`,
+          'cancel-reason=producer-request',
+          cookie
+        ),
+        app.get(`${checkUrlFor(DP_ITEM)}${qs}`, cookie),
+        app.get(emailPreviewUrl, cookie),
+        app.get(`${actionUrlFor(DP_ITEM)}${qs}`, cookie),
+        app.post(
+          `${actionUrlFor(DP_ITEM)}${qs}`,
+          'cancel-reason=producer-request',
+          cookie
+        )
+      ])
+
+      for (const response of responses) {
+        expect(response.statusCode).toBe(statusCodes.badRequest)
+      }
+      expect(cancelComplianceDeclaration).not.toHaveBeenCalled()
     })
   })
 })

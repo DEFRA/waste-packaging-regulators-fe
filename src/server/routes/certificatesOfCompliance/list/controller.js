@@ -15,7 +15,8 @@ import {
   SEARCH_TERM_MIN_LENGTH,
   SEARCH_TERM_MAX_LENGTH,
   DIRECT_PRODUCERS,
-  VALID_ORGANISATION_TYPES
+  VALID_ORGANISATION_TYPES,
+  VALID_SUBMISSION_STATUSES
 } from '../common/constants.js'
 import {
   cocPageI18n,
@@ -86,7 +87,6 @@ export const getDefaultSortColumn = (submissionStatus, type) => {
   return 'RecyclingObligations'
 }
 
-const VALID_SUBMISSION_STATUSES = ['pending', 'accepted', 'not-submitted']
 const VALID_SORT_COLUMNS = new Set([
   'OrganisationName',
   'OrganisationId',
