@@ -27,17 +27,30 @@ describe('mapCaseApiItemToSearchDisplayRow', () => {
     expect(row.detailTab).toBe('unassigned')
   })
 
-  test('pending assigned shows assignee and Not applicable for actioned by', () => {
+  test('pending assigned to another user links to assigned-to-team', () => {
     const row = mapCaseApiItemToSearchDisplayRow(
       makeApiCase({
         assignedToId: 'user-1',
         assignedToName: 'Jamie Walker'
       }),
-      'en'
+      'en',
+      'current-user'
     )
     expect(row.assignedTo).toBe('Jamie Walker')
     expect(row.actionedBy).toBe(NOT_APPLICABLE)
     expect(row.detailTab).toBe('assigned-to-team')
+  })
+
+  test('pending assigned to session user links to assigned-to-me', () => {
+    const row = mapCaseApiItemToSearchDisplayRow(
+      makeApiCase({
+        assignedToId: 'current-user',
+        assignedToName: 'Jamie Walker'
+      }),
+      'en',
+      'current-user'
+    )
+    expect(row.detailTab).toBe('assigned-to-me')
   })
 
   test('accepted shows Not applicable for assigned to and closed by for actioned by', () => {

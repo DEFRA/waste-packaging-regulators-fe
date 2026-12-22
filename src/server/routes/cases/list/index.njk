@@ -192,7 +192,7 @@
           <input type="hidden" name="type" value="{{ organisationType }}">
           <input type="hidden" name="page" value="{{ pagination.currentPage }}">
           <input type="hidden" name="actorToken" value="{{ actorToken }}">
-          <div class="govuk-form-group{% if errors %} govuk-form-group--error{% endif %}">
+          <div class="govuk-form-group{% if errors and errors.selection %} govuk-form-group--error{% endif %}">
             {% if errors and errors.selection %}
               <p id="case-selection-error" class="govuk-error-message" tabindex="-1">
                 <span class="govuk-visually-hidden">{{ t(locale, 'common.errorPrefix') | trim }} </span>{{ errors.selection.text }}

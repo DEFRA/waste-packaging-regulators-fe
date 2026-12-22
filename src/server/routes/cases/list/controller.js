@@ -2,7 +2,6 @@ import { config } from '#config/config.js'
 import { getLocale } from '#server/common/helpers/i18n/get-locale.js'
 import { getForwardedPrefix } from '#server/common/helpers/proxy/forwarded-prefix.js'
 import { pageI18n } from '#server/common/helpers/i18n/translate.js'
-import { getSessionUser } from '#server/common/helpers/get-session-user.js'
 import { caseManagementSearchWithForbiddenRecovery } from '#server/common/helpers/case-management-search-result.js'
 import { parseSearchTerm } from '#server/routes/certificatesOfCompliance/list/controller.js'
 import { getCaseManagementComplianceSearchResults } from '#server/routes/certificatesOfCompliance/list/search.service.js'
@@ -41,32 +40,22 @@ async function renderCasesListView(
   request,
   h,
   {
+    sessionUser,
     type,
     tab,
-    page,
     selectionErrorKey,
     banners,
     searchTerm = '',
     searchResult = null,
-    searchErrors = null
+    searchErrors = null,
+    listData
   }
 ) {
-  const sessionUser = requireSessionUserWithNation(request)
   const locale = getLocale(request)
   const routePrefix = getForwardedPrefix(request)
   const url = bindCasesListLocaleUrl(locale)
-  const traceId = request.headers[config.get('tracing.header')]
 
-  const { items, counts, currentPage, totalPages } = await fetchCasesListData(
-    sessionUser,
-    traceId,
-    {
-      organisationType: type,
-      tab,
-      page,
-      pageSize: PAGE_SIZE
-    }
-  )
+  const { items, counts, currentPage, totalPages } = listData
 
   const i18n = pageI18n(locale, 'cases.list')
   const errors = mergeListErrors(
@@ -149,7 +138,7 @@ export const casesListController = {
       locale
     )
     const traceId = request.headers[config.get('tracing.header')]
-    const sessionUser = getSessionUser(request)
+    const sessionUser = requireSessionUserWithNation(request)
 
     const { searchPromise, hasSearchQuery } = runCasesListSearch({
       request,
@@ -160,17 +149,29 @@ export const casesListController = {
       traceId,
       locale
     })
-    const searchResult = searchPromise ? await searchPromise : null
 
-    return renderCasesListView(request, h, {
-      type,
+    const listDataPromise = fetchCasesListData(sessionUser, traceId, {
+      organisationType: type,
       tab,
       page: parsePageNumber(page),
+      pageSize: PAGE_SIZE
+    })
+
+    const [searchResult, listData] = await Promise.all([
+      searchPromise ?? Promise.resolve(null),
+      listDataPromise
+    ])
+
+    return renderCasesListView(request, h, {
+      sessionUser,
+      type,
+      tab,
       selectionErrorKey,
       banners,
       searchTerm,
       searchResult: hasSearchQuery ? searchResult : null,
-      searchErrors
+      searchErrors,
+      listData
     })
   }
 }

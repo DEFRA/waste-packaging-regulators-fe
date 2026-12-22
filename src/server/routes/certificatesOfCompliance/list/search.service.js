@@ -67,7 +67,7 @@ export async function getCaseManagementComplianceSearchResults(
   )
 
   const items = (response.items ?? []).map((item) =>
-    mapCaseApiItemToSearchDisplayRow(item, locale)
+    mapCaseApiItemToSearchDisplayRow(item, locale, sessionUser?.id)
   )
   const total = response.totalCount ?? items.length
 

@@ -10,22 +10,29 @@ import { NOT_APPLICABLE } from '../common/constants.js'
 
 const [
   CASE_SEARCH_TAB_UNASSIGNED,
-  ,
+  CASE_SEARCH_TAB_ASSIGNED_TO_ME,
   CASE_SEARCH_TAB_ASSIGNED_TO_TEAM,
   CASE_SEARCH_TAB_COMPLETED
 ] = CASE_LIST_TABS
 
-function searchDetailTab(item) {
+function searchDetailTab(item, sessionUserId) {
   if (item.isTerminal) {
     return CASE_SEARCH_TAB_COMPLETED
   }
   if (item.assignedToId) {
+    if (sessionUserId && item.assignedToId === sessionUserId) {
+      return CASE_SEARCH_TAB_ASSIGNED_TO_ME
+    }
     return CASE_SEARCH_TAB_ASSIGNED_TO_TEAM
   }
   return CASE_SEARCH_TAB_UNASSIGNED
 }
 
-export function mapCaseApiItemToSearchDisplayRow(item, locale) {
+export function mapCaseApiItemToSearchDisplayRow(
+  item,
+  locale,
+  sessionUserId = null
+) {
   const row = mapCaseListItemToRow(item)
   const stateKey = String(row.submissionStatus ?? '').toUpperCase()
   const unassignedLabel = translate(locale, 'cases.detail.summary.unassigned')
@@ -48,6 +55,6 @@ export function mapCaseApiItemToSearchDisplayRow(item, locale) {
     dateSubmitted: row.dateSubmitted,
     assignedTo,
     actionedBy,
-    detailTab: searchDetailTab(item)
+    detailTab: searchDetailTab(item, sessionUserId)
   }
 }
