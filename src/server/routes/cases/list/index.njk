@@ -27,7 +27,6 @@
   {% set hasSelectableItems = params.hasSelectableItems %}
   {% set showAssignedTo = params.showAssignedTo %}
   {% set sort = params.sort %}
-  {% set sortable = params.sortable %}
   {% if items.length > 0 %}
     <div class="moj-scrollable-pane" role="region" aria-label="{{ tabSummaryText | capitalize }}" tabindex="0">
       <table class="govuk-table v3-compact-table app-cases-table">
@@ -46,26 +45,15 @@
               </div>
               {% endif %}
             </th>
-            {% if sortable %}
-              {{ wrcSortingColumnHeader({ sort: sort, columnName: 'name', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.organisationName'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
-              <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationId') }}</th>
-              {{ wrcSortingColumnHeader({ sort: sort, columnName: 'date', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.dateSubmitted'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
-              {{ wrcSortingColumnHeader({ sort: sort, columnName: 'status', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.submissionStatus'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
-            {% else %}
-              <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationName') }}</th>
-              <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationId') }}</th>
-              <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.dateSubmitted') }}</th>
-              <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.submissionStatus') }}</th>
-            {% endif %}
+            {{ wrcSortingColumnHeader({ sort: sort, columnName: 'name', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.organisationName'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
+            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationId') }}</th>
+            {{ wrcSortingColumnHeader({ sort: sort, columnName: 'date', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.dateSubmitted'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
+            {{ wrcSortingColumnHeader({ sort: sort, columnName: 'status', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.submissionStatus'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
             {% if showActionedBy %}
-              {% if sortable %}
-                {{ wrcSortingColumnHeader({ sort: sort, columnName: 'assignee', columnLabel: i18n.t('columns.actionedBy'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
-              {% else %}
-                <th scope="col" class="govuk-table__header">{{ i18n.t('columns.actionedBy') }}</th>
-              {% endif %}
+              {{ wrcSortingColumnHeader({ sort: sort, columnName: 'assignee', columnLabel: i18n.t('columns.actionedBy'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
             {% endif %}
             {% if showAssignedTo %}
-              <th scope="col" class="govuk-table__header">{{ i18n.t('columns.assignedTo') }}</th>
+              {{ wrcSortingColumnHeader({ sort: sort, columnName: 'assignee', columnLabel: i18n.t('columns.assignedTo'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
             {% endif %}
           </tr>
         </thead>
@@ -229,7 +217,6 @@
               hasSelectionError: errors and errors.selection,
               hasSelectableItems: hasSelectableItems,
               showAssignedTo: activeTab == 'assigned-to-team',
-              sortable: sortable,
               sort: sort
             }) }}
           </div>
@@ -254,7 +241,6 @@
           activeTab: activeTab,
           showActionedBy: true,
           hasSelectableItems: hasSelectableItems,
-          sortable: sortable,
           sort: sort
         }) }}
       {% endif %}

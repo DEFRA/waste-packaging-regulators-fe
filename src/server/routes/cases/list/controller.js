@@ -40,7 +40,6 @@ import {
 import {
   CASE_SORT_QUERY_PATTERN,
   DEFAULT_SORT_BY_TAB,
-  SORT_COLUMNS_BY_TAB,
   formatCaseSortQuery,
   isUnsortableColumnForTab,
   parseCaseSort
@@ -64,12 +63,10 @@ const MAX_CASE_ID_LENGTH = 128
 const MAX_BULK_ACTION_COUNT = 100
 const INVALID_SORT_ERROR = 'Invalid sort'
 
-const isSortableTab = (tab) => Object.hasOwn(SORT_COLUMNS_BY_TAB, tab)
-
 // The sort a regulator chose for `tab`, or null when they chose none or the tab
 // can't be sorted by it.
 function chosenSortForTab(rawSort, tab) {
-  if (!isSortableTab(tab) || isUnsortableColumnForTab(rawSort, tab)) {
+  if (isUnsortableColumnForTab(rawSort, tab)) {
     return null
   }
   return parseCaseSort(rawSort)
@@ -297,11 +294,10 @@ function buildListNavigation(
       baseUrl: url(paginationPath)
     },
     sort: {
-      column: sort?.column ?? null,
-      direction: sort?.direction ?? null,
+      column: sort.column,
+      direction: sort.direction,
       baseUrl: url(tabListPath)
     },
-    sortable: isSortableTab(tab),
     sortQuery
   }
 }
@@ -312,9 +308,7 @@ async function renderCasesListView(
   { type, tab, page, chosenSort, selectionErrorKey, banners }
 ) {
   const sessionUser = requireSessionUserWithNation(request)
-  const sort = isSortableTab(tab)
-    ? (chosenSort ?? DEFAULT_SORT_BY_TAB[tab])
-    : null
+  const sort = chosenSort ?? DEFAULT_SORT_BY_TAB[tab]
 
   const locale = getLocale(request)
   const routePrefix = getForwardedPrefix(request)
