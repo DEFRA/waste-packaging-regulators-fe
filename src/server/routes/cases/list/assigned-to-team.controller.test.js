@@ -80,11 +80,12 @@ describe('Assigned to team tab', () => {
           .map((_, row) => $(row).find('td').last().text().trim())
           .get()
       ).toEqual(['Test Colleague A', 'Test Colleague B', 'Test Colleague A'])
+      // The list shows the oldest submission first.
       expect(
         $('input[name="caseIds"]')
           .map((_, input) => $(input).val())
           .get()
-      ).toEqual(colleagueCases.map((record) => record.id))
+      ).toEqual(colleagueCases.map((record) => record.id).toReversed())
       expect(response.payload).toContain(
         `href="/cases/CSoC/${colleagueCases[0].id}?type=${type}&amp;tab=assigned-to-team"`
       )
@@ -182,8 +183,8 @@ describe('Assigned to team tab', () => {
     expect($page1('nav.govuk-pagination')).toHaveLength(1)
     const $page2 = cheerio.load(page2.payload)
     expect($page2('input[name="caseIds"]')).toHaveLength(5)
-    expect(page2.payload).toContain('Producer 021 Ltd')
-    expect(page2.payload).toContain('Producer 025 Ltd')
+    expect(page2.payload).toContain('Producer 005 Ltd')
+    expect(page2.payload).toContain('Producer 001 Ltd')
   })
 
   it('says there are no cases assigned to the team when there are none', async () => {
@@ -220,9 +221,9 @@ describe('Assigned to team tab', () => {
 
     // Assert
     expect(response.payload).toContain('Wedi neilltuo i&#39;r tîm (1)')
-    expect(response.payload).toContain(
-      '<th scope="col" class="govuk-table__header">Assigned to</th>'
-    )
+    expect(
+      cheerio.load(response.payload)('.app-cases-table th').last().text().trim()
+    ).toBe('Assigned to')
   })
 
   it.each([
@@ -305,12 +306,13 @@ describe('Assigned to team tab', () => {
           .map((_, input) => $list(input).val())
           .get()
       ).toEqual([remaining.id])
+      // Unassigned lists the oldest submission first.
       const $unassigned = cheerio.load(unassignedTabRes.payload)
       expect(
         $unassigned('input[name="caseIds"]')
           .map((_, input) => $unassigned(input).val())
           .get()
-      ).toEqual([target.id, alreadyUnassigned.id])
+      ).toEqual([alreadyUnassigned.id, target.id])
     }
   )
 

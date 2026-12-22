@@ -5,6 +5,7 @@
 {% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 {% from "wrc/components/csrf-field/macro.njk" import wrcCsrfField %}
 {% from "wrc/components/search/macro.njk" import wrcSearch %}
+{% from "wrc/components/sorting-column-header/macro.njk" import wrcSortingColumnHeader %}
 {% from "wrc/components/subnavigation/macro.njk" import wrcSubnavigation %}
 {% from "wrc/components/tabs-list/macro.njk" import wrcTabsList %}
 {% from "wrc/components/submission-status-tag/macro.njk" import wrcSubmissionStatusTag %}
@@ -25,6 +26,7 @@
   {% set showActionedBy = params.showActionedBy %}
   {% set hasSelectableItems = params.hasSelectableItems %}
   {% set showAssignedTo = params.showAssignedTo %}
+  {% set sort = params.sort %}
   {% if items.length > 0 %}
     <div class="moj-scrollable-pane" role="region" aria-label="{{ tabSummaryText | capitalize }}" tabindex="0">
       <table class="govuk-table v3-compact-table app-cases-table">
@@ -43,15 +45,15 @@
               </div>
               {% endif %}
             </th>
-            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationName') }}</th>
+            {{ wrcSortingColumnHeader({ sort: sort, columnName: 'name', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.organisationName'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
             <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.organisationId') }}</th>
-            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.dateSubmitted') }}</th>
-            <th scope="col" class="govuk-table__header">{{ t(locale, 'certificatesOfCompliance.common.columns.submissionStatus') }}</th>
+            {{ wrcSortingColumnHeader({ sort: sort, columnName: 'date', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.dateSubmitted'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
+            {{ wrcSortingColumnHeader({ sort: sort, columnName: 'status', columnLabel: t(locale, 'certificatesOfCompliance.common.columns.submissionStatus'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
             {% if showActionedBy %}
-              <th scope="col" class="govuk-table__header">{{ i18n.t('columns.actionedBy') }}</th>
+              {{ wrcSortingColumnHeader({ sort: sort, columnName: 'assignee', columnLabel: i18n.t('columns.actionedBy'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
             {% endif %}
             {% if showAssignedTo %}
-              <th scope="col" class="govuk-table__header">{{ i18n.t('columns.assignedTo') }}</th>
+              {{ wrcSortingColumnHeader({ sort: sort, columnName: 'assignee', columnLabel: i18n.t('columns.assignedTo'), defaultDirection: 'asc', locale: locale, i18n: i18n }) }}
             {% endif %}
           </tr>
         </thead>
@@ -192,6 +194,9 @@
           <input type="hidden" name="type" value="{{ organisationType }}">
           <input type="hidden" name="page" value="{{ pagination.currentPage }}">
           <input type="hidden" name="actorToken" value="{{ actorToken }}">
+          {% if sortQuery %}
+            <input type="hidden" name="sort" value="{{ sortQuery }}">
+          {% endif %}
           <div class="govuk-form-group{% if errors and errors.selection %} govuk-form-group--error{% endif %}">
             {% if errors and errors.selection %}
               <p id="case-selection-error" class="govuk-error-message" tabindex="-1">
@@ -220,7 +225,8 @@
               activeTab: activeTab,
               hasSelectionError: errors and errors.selection,
               hasSelectableItems: hasSelectableItems,
-              showAssignedTo: activeTab == 'assigned-to-team'
+              showAssignedTo: activeTab == 'assigned-to-team',
+              sort: sort
             }) }}
           </div>
         </form>
@@ -243,7 +249,8 @@
           organisationType: organisationType,
           activeTab: activeTab,
           showActionedBy: true,
-          hasSelectableItems: hasSelectableItems
+          hasSelectableItems: hasSelectableItems,
+          sort: sort
         }) }}
       {% endif %}
     </div>

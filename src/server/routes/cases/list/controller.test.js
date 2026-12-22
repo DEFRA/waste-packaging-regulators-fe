@@ -441,7 +441,7 @@ describe('#casesList', () => {
     expect(response.payload).not.toContain('Producer Only Ltd')
   })
 
-  it('paginates unassigned cases in pages of 20', async () => {
+  it('paginates unassigned cases in pages of 20, oldest first', async () => {
     // Arrange
     givenCases(
       Array.from({ length: 25 }, (_, index) => makeCaseRecord(index + 1))
@@ -455,9 +455,9 @@ describe('#casesList', () => {
     const $page1 = cheerio.load(page1.payload)
     expect($page1('input[name="caseIds"]')).toHaveLength(20)
     expect(page1.payload).toContain('Unassigned (25)')
-    expect(page1.payload).toContain('Producer 001 Ltd')
-    expect(page1.payload).toContain('Producer 020 Ltd')
-    expect(page1.payload).not.toContain('Producer 021 Ltd')
+    expect(page1.payload).toContain('Producer 025 Ltd')
+    expect(page1.payload).toContain('Producer 006 Ltd')
+    expect(page1.payload).not.toContain('Producer 005 Ltd')
     expect($page1('nav.govuk-pagination')).toHaveLength(1)
 
     const $page2 = cheerio.load(page2.payload)
@@ -467,9 +467,9 @@ describe('#casesList', () => {
         'form[action="/cases/assign-to-me?type=direct-producers&page=2"] button[type="submit"]'
       )
     ).toHaveLength(1)
-    expect(page2.payload).toContain('Producer 021 Ltd')
-    expect(page2.payload).toContain('Producer 025 Ltd')
-    expect(page2.payload).not.toContain('Producer 001 Ltd')
+    expect(page2.payload).toContain('Producer 005 Ltd')
+    expect(page2.payload).toContain('Producer 001 Ltd')
+    expect(page2.payload).not.toContain('Producer 025 Ltd')
   })
 
   it('says there are no unassigned cases when there are none', async () => {
@@ -496,7 +496,7 @@ describe('#casesList', () => {
     expect(response.payload).toContain('aria-label="Page 2"')
     expect(response.payload).toContain('aria-current="page"')
     expect(response.payload).toContain(
-      cases[24].displayData.organisationName.value
+      cases[0].displayData.organisationName.value
     )
   })
 

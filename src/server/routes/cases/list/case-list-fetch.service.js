@@ -5,6 +5,7 @@ import {
 } from '#server/routes/certificatesOfCompliance/common/constants.js'
 import { CM_CASE_TYPE_CSOC } from '../common/constants.js'
 import { createCaseManagementApiService } from '#services/case-management-api.service.js'
+import { toCaseApiSort } from './case-list-sort.js'
 
 const TAB_UNASSIGNED = 'unassigned'
 const TAB_ASSIGNED_TO_ME = 'assigned-to-me'
@@ -85,6 +86,7 @@ export async function fetchCsocCases(
     tab = TAB_UNASSIGNED,
     page = FIRST_PAGE,
     pageSize = PAGE_SIZE,
+    sort = null,
     api
   } = {}
 ) {
@@ -96,7 +98,8 @@ export async function fetchCsocCases(
       producerType,
       ...tabFilter,
       page,
-      pageSize
+      pageSize,
+      ...toCaseApiSort(sort)
     },
     traceId
   )
@@ -112,7 +115,7 @@ export async function fetchCsocCases(
 function fetchTabForList(
   sessionUser,
   traceId,
-  { producerType, targetTab, activeTab, page, pageSize, api }
+  { producerType, targetTab, activeTab, page, pageSize, sort, api }
 ) {
   const isActive = activeTab === targetTab
   return fetchCsocCases(sessionUser, traceId, {
@@ -120,6 +123,7 @@ function fetchTabForList(
     tab: targetTab,
     page: isActive ? page : FIRST_PAGE,
     pageSize: isActive ? pageSize : COUNT_PROBE_PAGE_SIZE,
+    sort: isActive ? sort : null,
     api
   })
 }
@@ -127,7 +131,7 @@ function fetchTabForList(
 async function clampToLastPageIfOutOfRange(
   sessionUser,
   traceId,
-  { producerType, tab, page, pageSize, api, activeResult }
+  { producerType, tab, page, pageSize, sort, api, activeResult }
 ) {
   if (
     activeResult.items.length > 0 ||
@@ -147,6 +151,7 @@ async function clampToLastPageIfOutOfRange(
     tab,
     page: lastPage,
     pageSize,
+    sort,
     api
   })
   return { activeResult: clampedResult, currentPage: lastPage }
@@ -162,8 +167,8 @@ function emptyCasesListData(page) {
 }
 
 function fetchTabListContext(sessionUser, traceId, context) {
-  const { producerType, tab, page, pageSize, api } = context
-  const shared = { producerType, activeTab: tab, page, pageSize, api }
+  const { producerType, tab, page, pageSize, sort, api } = context
+  const shared = { producerType, activeTab: tab, page, pageSize, sort, api }
   return Promise.all([
     fetchTabForList(sessionUser, traceId, {
       ...shared,
@@ -210,12 +215,20 @@ function buildTabCountsAndResults(
 async function resolveActiveTabPage(
   sessionUser,
   traceId,
-  { producerType, tab, page, pageSize, api, initialResult }
+  { producerType, tab, page, pageSize, sort, api, initialResult }
 ) {
   const { activeResult, currentPage } = await clampToLastPageIfOutOfRange(
     sessionUser,
     traceId,
-    { producerType, tab, page, pageSize, api, activeResult: initialResult }
+    {
+      producerType,
+      tab,
+      page,
+      pageSize,
+      sort,
+      api,
+      activeResult: initialResult
+    }
   )
   const totalPages =
     Math.ceil(activeResult.totalCount / pageSize) || MIN_TOTAL_PAGES
@@ -229,7 +242,8 @@ export async function fetchCasesListData(
     organisationType = DIRECT_PRODUCERS,
     tab = TAB_UNASSIGNED,
     page = FIRST_PAGE,
-    pageSize = PAGE_SIZE
+    pageSize = PAGE_SIZE,
+    sort = null
   } = {}
 ) {
   const producerType = CASE_PRODUCER_TYPE_BY_ORGANISATION_TYPE[organisationType]
@@ -243,6 +257,7 @@ export async function fetchCasesListData(
     tab,
     page,
     pageSize,
+    sort,
     api
   })
   const { counts, resultsByTab } = buildTabCountsAndResults(...tabResults)
@@ -255,6 +270,7 @@ export async function fetchCasesListData(
       tab,
       page,
       pageSize,
+      sort,
       api,
       initialResult
     }

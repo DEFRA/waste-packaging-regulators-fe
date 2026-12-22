@@ -174,10 +174,89 @@ function caseMatchesListFilters(item, filters) {
   return true
 }
 
-function compareSubmittedDesc(a, b) {
-  const aTime = a.submittedAt ? Date.parse(a.submittedAt) : 0
-  const bTime = b.submittedAt ? Date.parse(b.submittedAt) : 0
-  return bTime - aTime
+function submittedTime(item) {
+  return item.submittedAt ? Date.parse(item.submittedAt) : 0
+}
+
+// Ascending status-sort order of the CSoC states, by the status a regulator
+// sees: Accepted, Cancelled, then Pending (SUBMITTED). Any other state sorts
+// after them.
+const STATUS_SORT_RANK = ['ACCEPTED', 'CANCELLED', 'SUBMITTED']
+
+function statusRank(item) {
+  const rank = STATUS_SORT_RANK.indexOf(String(item.stateId).toUpperCase())
+  return rank === -1 ? STATUS_SORT_RANK.length : rank
+}
+
+function organisationNameOf(item) {
+  const field = item.displayData?.organisationName
+  const value = field && typeof field === 'object' ? field.value : field
+  return value == null ? '' : String(value)
+}
+
+function assigneeNameOf(item) {
+  return item.assignedToName == null ? '' : String(item.assignedToName)
+}
+
+function closedByNameOf(item) {
+  return item.closedByName == null ? '' : String(item.closedByName)
+}
+
+// Compares names ignoring case and accents. Cases with no name come last in
+// either direction.
+function compareNames(nameOf, direction) {
+  return (a, b) => {
+    const nameA = nameOf(a)
+    const nameB = nameOf(b)
+    return (
+      Number(!nameA) - Number(!nameB) ||
+      direction * nameA.localeCompare(nameB, 'en', { sensitivity: 'base' })
+    )
+  }
+}
+
+function compareSubmitted(direction) {
+  return (a, b) => direction * (submittedTime(a) - submittedTime(b))
+}
+
+// Closing a case unassigns it, so assignee ties are broken by who closed the
+// case, in the direction of the sort.
+const SORT_COMPARATORS = {
+  name: (direction) => [compareNames(organisationNameOf, direction)],
+  date: (direction) => [compareSubmitted(direction)],
+  status: (direction) => [
+    (a, b) => direction * (statusRank(a) - statusRank(b))
+  ],
+  assignee: (direction) => [
+    compareNames(assigneeNameOf, direction),
+    compareNames(closedByNameOf, direction)
+  ]
+}
+
+// Mirrors the API, including tie-breaks: `sort` is name, date, status or
+// assignee and `dir` is asc or desc (ascending when absent). Whatever the
+// direction, remaining ties go newest submitted first when listing only
+// concluded cases, otherwise oldest first, then by id so paging is stable. An
+// absent or unknown sort lists newest submitted first.
+function compareForSort({ sort, dir, isTerminal }) {
+  const buildComparators = SORT_COMPARATORS[String(sort ?? '').toLowerCase()]
+  const direction = String(dir ?? '').toLowerCase() === 'desc' ? -1 : 1
+  const comparators = buildComparators
+    ? [
+        ...buildComparators(direction),
+        compareSubmitted(isTerminal === true ? -1 : 1)
+      ]
+    : [compareSubmitted(-1)]
+
+  return (a, b) => {
+    for (const compare of comparators) {
+      const result = compare(a, b)
+      if (result) {
+        return result
+      }
+    }
+    return String(a.id).localeCompare(String(b.id))
+  }
 }
 
 function dateSubmittedSortTime(item) {
@@ -186,7 +265,7 @@ function dateSubmittedSortTime(item) {
   if (Number.isFinite(displayTime)) {
     return displayTime
   }
-  return item.submittedAt ? Date.parse(item.submittedAt) : 0
+  return submittedTime(item)
 }
 
 function compareDateSubmittedDesc(a, b) {
@@ -194,7 +273,7 @@ function compareDateSubmittedDesc(a, b) {
   if (diff !== 0) {
     return diff
   }
-  return compareSubmittedDesc(a, b)
+  return compareSubmitted(-1)(a, b)
 }
 
 function compareForSearchFilters(filters) {
@@ -229,7 +308,7 @@ export function createCaseManagementStore(records = []) {
   function listCases(filters = {}) {
     const filtered = cases
       .filter((item) => caseMatchesListFilters(item, filters))
-      .sort(compareSubmittedDesc)
+      .sort(compareForSort(filters))
     return paginateItems(filtered, filters.page, filters.pageSize)
   }
 

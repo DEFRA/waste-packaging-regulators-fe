@@ -16,14 +16,16 @@ import {
   assignCsocCasesToMe,
   unassignCsocCases
 } from './case-list-fetch.service.js'
+import { formatCaseSortQuery } from './case-list-sort.js'
+import { validateCasesActionQueryForTabs } from './case-list-validation.js'
 import {
   assertSessionUserHasNation,
   buildCasesListRedirectUrl,
+  chosenSortForTab,
   parseBulkCaseActionPayload,
   parsePageNumber,
   rethrowOrBadRequest,
-  requireSessionUserWithNation,
-  validateCasesActionQueryForTabs
+  requireSessionUserWithNation
 } from './cases-list-shared.js'
 import {
   clearPendingCaseAction,
@@ -36,14 +38,15 @@ async function executeBulkCaseAction(
   request,
   h,
   actionConfig,
-  { sessionUser, tab, type, page, caseIds }
+  { sessionUser, tab, type, page, sort, caseIds }
 ) {
   const { errorSessionKey, resultSessionKey, executeAction } = actionConfig
   const locale = getLocale(request)
   const redirectUrl = buildCasesListRedirectUrl(request, locale, {
     type,
     tab,
-    page
+    page,
+    sort
   })
 
   if (caseIds.length === 0) {
@@ -71,7 +74,7 @@ function createCasesActionGetController(actionConfig) {
     },
     handler(request, h) {
       const sessionUser = requireSessionUserWithNation(request)
-      const tab = request.query.tab ?? tabs[0]
+      const tab = bulkActionTab(request, actionConfig)
       const pending = consumePendingCaseAction(request, {
         action: actionVerb,
         sessionUserId: sessionUser.id
@@ -82,27 +85,42 @@ function createCasesActionGetController(actionConfig) {
           tab,
           type: pending.type,
           page: pending.page,
+          sort: chosenSortForTab(pending.sort, tab),
           caseIds: pending.caseIds
         })
       }
 
       const type = request.query.type || DIRECT_PRODUCERS
       const page = parsePageNumber(request.query.page)
+      const sort = chosenSortForTab(request.query.sort, tab)
       const locale = getLocale(request)
       request.yar.set(resultSessionKey, { type, sessionExpired: true })
       return h.redirect(
-        buildCasesListRedirectUrl(request, locale, { type, tab, page })
+        buildCasesListRedirectUrl(request, locale, { type, tab, page, sort })
       )
     }
   }
 }
 
-function handleUnauthenticatedBulkAction(request, h, actionVerb) {
+// The list tab a bulk action returns to: the `tab` it was posted from, or the
+// action's first tab.
+function bulkActionTab(request, { tabs }) {
+  return request.query.tab ?? tabs[0]
+}
+
+function handleUnauthenticatedBulkAction(request, h, actionConfig) {
   const expectedUserId = verifyActorToken(request.payload?.actorToken)
   if (expectedUserId) {
+    const { type, page, sort, caseIds } = parseBulkCaseActionPayload(request, {
+      actionVerb: actionConfig.actionVerb,
+      tab: bulkActionTab(request, actionConfig)
+    })
     storePendingCaseAction(request, {
-      action: actionVerb,
-      ...parseBulkCaseActionPayload(request, actionVerb),
+      action: actionConfig.actionVerb,
+      type,
+      page,
+      sort: formatCaseSortQuery(sort),
+      caseIds,
       expectedUserId
     })
   } else {
@@ -121,19 +139,21 @@ function createBulkCaseActionController(actionConfig) {
     handler(request, h) {
       const sessionUser = getSessionUser(request)
       if (!sessionUser) {
-        return handleUnauthenticatedBulkAction(request, h, actionVerb)
+        return handleUnauthenticatedBulkAction(request, h, actionConfig)
       }
 
       assertSessionUserHasNation(sessionUser)
-      const { type, page, caseIds } = parseBulkCaseActionPayload(
+      const tab = bulkActionTab(request, actionConfig)
+      const { type, page, sort, caseIds } = parseBulkCaseActionPayload(
         request,
-        actionVerb
+        { actionVerb, tab }
       )
       return executeBulkCaseAction(request, h, actionConfig, {
         sessionUser,
-        tab: request.query.tab ?? tabs[0],
+        tab,
         type,
         page,
+        sort,
         caseIds
       })
     }

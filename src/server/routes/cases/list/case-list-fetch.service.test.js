@@ -577,3 +577,73 @@ describe('unassignCsocCases', () => {
     expect(result).toEqual({ unassigned: [], failed: [] })
   })
 })
+
+describe('fetchCasesListData sorting', () => {
+  const sessionUser = { id: 'user-1', nationId: 1 }
+  const isUnassignedTab = (params) =>
+    Boolean(params.assignedTo?.includes('nobody'))
+
+  test('sends the sort as sort and dir on the active tab only', async () => {
+    const listCases = vi
+      .fn()
+      .mockResolvedValue({ items: [{ id: 'case-1' }], totalCount: 1 })
+    createCaseManagementApiService.mockReturnValue({ listCases })
+
+    await fetchCasesListData(sessionUser, 'trace-1', {
+      tab: 'unassigned',
+      sort: { column: 'name', direction: 'desc' }
+    })
+
+    const calls = listCases.mock.calls.map(([params]) => params)
+    expect(calls.filter(isUnassignedTab)).toEqual([
+      expect.objectContaining({ sort: 'name', dir: 'desc' })
+    ])
+    for (const params of calls.filter((p) => !isUnassignedTab(p))) {
+      expect(params).not.toHaveProperty('sort')
+      expect(params).not.toHaveProperty('dir')
+    }
+  })
+
+  test('keeps the sort when it falls back to the last page', async () => {
+    const listCases = vi
+      .fn()
+      .mockImplementation((params) =>
+        Promise.resolve(
+          isUnassignedTab(params) && params.page === 5
+            ? { items: [], totalCount: 25 }
+            : { items: [{ id: 'case-1' }], totalCount: 25 }
+        )
+      )
+    createCaseManagementApiService.mockReturnValue({ listCases })
+
+    const result = await fetchCasesListData(sessionUser, 'trace-1', {
+      tab: 'unassigned',
+      page: 5,
+      pageSize: 20,
+      sort: { column: 'status', direction: 'asc' }
+    })
+
+    expect(result.currentPage).toBe(2)
+    expect(listCases).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assignedTo: ['nobody'],
+        page: 2,
+        sort: 'status',
+        dir: 'asc'
+      }),
+      'trace-1'
+    )
+  })
+
+  test('sends no sort or dir when none is chosen', async () => {
+    const listCases = vi.fn().mockResolvedValue({ items: [], totalCount: 0 })
+    createCaseManagementApiService.mockReturnValue({ listCases })
+
+    await fetchCasesListData(sessionUser, 'trace-1', { tab: 'unassigned' })
+
+    for (const [params] of listCases.mock.calls) {
+      expect(params).not.toHaveProperty('sort')
+      expect(params).not.toHaveProperty('dir')
+    }
+  })
+})

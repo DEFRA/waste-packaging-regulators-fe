@@ -104,7 +104,7 @@ describe('Assigned to me tab', () => {
     }
   )
 
-  it('paginates assigned-to-me cases in pages of 20', async () => {
+  it('paginates assigned-to-me cases in pages of 20, oldest first', async () => {
     givenCases(
       Array.from({ length: 25 }, (_, index) =>
         makeCaseRecord(index + 1, {
@@ -120,9 +120,9 @@ describe('Assigned to me tab', () => {
     const $page1 = cheerio.load(page1.payload)
     expect($page1('input[name="caseIds"]')).toHaveLength(20)
     expect(page1.payload).toContain('Assigned to me (25)')
-    expect(page1.payload).toContain('Producer 001 Ltd')
-    expect(page1.payload).toContain('Producer 020 Ltd')
-    expect(page1.payload).not.toContain('Producer 021 Ltd')
+    expect(page1.payload).toContain('Producer 025 Ltd')
+    expect(page1.payload).toContain('Producer 006 Ltd')
+    expect(page1.payload).not.toContain('Producer 005 Ltd')
     expect($page1('nav.govuk-pagination')).toHaveLength(1)
 
     const $page2 = cheerio.load(page2.payload)
@@ -132,8 +132,8 @@ describe('Assigned to me tab', () => {
         'form[action="/cases/unassign?type=direct-producers&tab=assigned-to-me&page=2"] button[type="submit"]'
       )
     ).toHaveLength(1)
-    expect(page2.payload).toContain('Producer 021 Ltd')
-    expect(page2.payload).toContain('Producer 025 Ltd')
-    expect(page2.payload).not.toContain('Producer 001 Ltd')
+    expect(page2.payload).toContain('Producer 005 Ltd')
+    expect(page2.payload).toContain('Producer 001 Ltd')
+    expect(page2.payload).not.toContain('Producer 025 Ltd')
   })
 })

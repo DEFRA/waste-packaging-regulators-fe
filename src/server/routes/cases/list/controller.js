@@ -14,18 +14,20 @@ import {
   readAndClearActionBanners,
   readAndClearSelectionError
 } from './case-list-banners.js'
+import { DEFAULT_SORT_BY_TAB } from './case-list-sort.js'
+import { validateCasesListQuery } from './case-list-validation.js'
 import {
   buildCasesListViewContext,
   bindCasesListLocaleUrl
 } from './cases-list-view-model.js'
 import {
   CASE_LIST_SEARCH_FORBIDDEN_LOG,
+  chosenSortForTab,
   mergeListErrors,
   buildSelectionErrors,
   parsePageNumber,
   rethrowOrBadRequest,
   requireSessionUserWithNation,
-  validateCasesListQuery,
   TAB_UNASSIGNED
 } from './cases-list-shared.js'
 
@@ -43,6 +45,7 @@ async function renderCasesListView(
     sessionUser,
     type,
     tab,
+    chosenSort,
     selectionErrorKey,
     banners,
     searchTerm = '',
@@ -73,6 +76,7 @@ async function renderCasesListView(
         url,
         type,
         tab,
+        chosenSort,
         counts,
         currentPage,
         totalPages,
@@ -127,8 +131,10 @@ export const casesListController = {
     const {
       type = DIRECT_PRODUCERS,
       tab = TAB_UNASSIGNED,
-      page
+      page,
+      sort
     } = request.query
+    const chosenSort = chosenSortForTab(sort, tab)
     const locale = getLocale(request)
     const i18n = pageI18n(locale, 'cases.list')
     const banners = readAndClearActionBanners(request, i18n, { type, tab })
@@ -154,7 +160,8 @@ export const casesListController = {
       organisationType: type,
       tab,
       page: parsePageNumber(page),
-      pageSize: PAGE_SIZE
+      pageSize: PAGE_SIZE,
+      sort: chosenSort ?? DEFAULT_SORT_BY_TAB[tab]
     })
 
     const [searchResult, listData] = await Promise.all([
@@ -166,6 +173,7 @@ export const casesListController = {
       sessionUser,
       type,
       tab,
+      chosenSort,
       selectionErrorKey,
       banners,
       searchTerm,

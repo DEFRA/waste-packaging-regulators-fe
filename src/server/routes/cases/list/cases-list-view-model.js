@@ -21,6 +21,7 @@ import {
   TAB_ASSIGNED_TO_TEAM,
   TAB_UNASSIGNED
 } from './case-list-banners.js'
+import { DEFAULT_SORT_BY_TAB, formatCaseSortQuery } from './case-list-sort.js'
 import { createActorToken } from './pending-action.js'
 
 export function casesListI18nKeyPrefix(organisationType) {
@@ -37,7 +38,11 @@ export function buildCasesListTypeUrl(
   return url(`${routePrefix}/cases?${params.toString()}`)
 }
 
-export function buildBulkActionUrl(routePrefix, url, { tab, type, page }) {
+export function buildBulkActionUrl(
+  routePrefix,
+  url,
+  { tab, type, page, sort }
+) {
   const params = new URLSearchParams({ type })
   let actionPath
   switch (tab) {
@@ -51,6 +56,9 @@ export function buildBulkActionUrl(routePrefix, url, { tab, type, page }) {
       break
     default:
       return null
+  }
+  if (sort) {
+    params.set('sort', formatCaseSortQuery(sort))
   }
   if (page > 1) {
     params.set('page', String(page))
@@ -86,6 +94,34 @@ function buildCasesListTabs({ i18n, url, routePrefix, type, tab, counts }) {
   }))
 }
 
+// `sort` is the order the list is shown in, including the tab's default;
+// `chosenSort` is only what the regulator picked, so the default stays out of
+// the page links and the form.
+function buildListNavigation(
+  url,
+  { routePrefix, type, tab, chosenSort, currentPage, totalPages }
+) {
+  const sort = chosenSort ?? DEFAULT_SORT_BY_TAB[tab]
+  const tabListPath = `${routePrefix}/cases?type=${type}&tab=${tab}`
+  const sortQuery = formatCaseSortQuery(chosenSort)
+  const paginationPath = sortQuery
+    ? `${tabListPath}&sort=${sortQuery}`
+    : tabListPath
+  return {
+    pagination: {
+      currentPage,
+      totalPages,
+      baseUrl: url(paginationPath)
+    },
+    sort: {
+      column: sort.column,
+      direction: sort.direction,
+      baseUrl: url(tabListPath)
+    },
+    sortQuery
+  }
+}
+
 function buildCasesListSearchFields({
   locale,
   searchResult,
@@ -115,6 +151,7 @@ export function buildCasesListViewContext({
   url,
   type,
   tab,
+  chosenSort,
   counts,
   currentPage,
   totalPages,
@@ -133,10 +170,10 @@ export function buildCasesListViewContext({
   const bulkActionUrl = buildBulkActionUrl(routePrefix, url, {
     tab,
     type,
-    page: currentPage
+    page: currentPage,
+    sort: chosenSort
   })
   const viewItems = mapCaseRowsForView(items, locale)
-  const listBaseQuery = { tab }
 
   return {
     pageTitle,
@@ -160,19 +197,17 @@ export function buildCasesListViewContext({
       counts[tab]
     ),
     emptyTabMessage: i18n.t(`${i18nKeyPrefix}emptyTab.${tab}`),
-    pagination: {
-      currentPage,
-      totalPages,
-      baseUrl: buildCasesListTypeUrl(url, routePrefix, type, listBaseQuery)
-    },
-    items: viewItems,
-    hasSelectableItems: viewItems.some((item) => item.isSelectable),
-    clearSearchUrl: buildCasesListTypeUrl(
-      url,
+    ...buildListNavigation(url, {
       routePrefix,
       type,
-      listBaseQuery
-    ),
+      tab,
+      chosenSort,
+      currentPage,
+      totalPages
+    }),
+    items: viewItems,
+    hasSelectableItems: viewItems.some((item) => item.isSelectable),
+    clearSearchUrl: buildCasesListTypeUrl(url, routePrefix, type, { tab }),
     ...buildCasesListSearchFields({
       locale,
       searchResult,
