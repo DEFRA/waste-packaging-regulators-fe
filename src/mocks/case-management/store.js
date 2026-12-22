@@ -1,14 +1,21 @@
-import { actionOutcome } from './store-actions.js'
+import {
+  createApplyCaseAction,
+  createAssignCases,
+  createUnassignCases
+} from './store-case-actions.js'
+
+export {
+  MAX_ACTOR_NAME_LENGTH,
+  MAX_ASSIGNEE_ID_LENGTH,
+  MAX_BULK_ASSIGN_COUNT,
+  MAX_BULK_UNASSIGN_COUNT,
+  MAX_CASE_ID_LENGTH
+} from './store-validation.js'
 
 const DEFAULT_LIST_PAGE_SIZE = 20
 const MAX_LIST_PAGE_SIZE = 100
 
 export const MAX_LIST_PAGE = 1000
-export const MAX_BULK_ASSIGN_COUNT = 100
-export const MAX_BULK_UNASSIGN_COUNT = 100
-export const MAX_CASE_ID_LENGTH = 128
-export const MAX_ASSIGNEE_ID_LENGTH = 128
-export const MAX_ACTOR_NAME_LENGTH = 256
 export const ASSIGNED_TO_VALUES = ['self', 'others', 'nobody']
 
 function cloneCaseRecord(record) {
@@ -33,12 +40,10 @@ function cloneCaseRecord(record) {
 }
 
 function toListItem(record) {
-  const {
-    timeline: _timeline,
-    decision: _decision,
-    ...rest
-  } = cloneCaseRecord(record)
-  return rest
+  const clone = cloneCaseRecord(record)
+  delete clone.timeline
+  delete clone.decision
+  return clone
 }
 
 function caseTypesInclude(caseTypes, itemCaseType) {
@@ -82,11 +87,68 @@ function matchesAssignedToFilter(item, assignedTo, callerUserId) {
   )
 }
 
-function caseMatchesListFilters(item, filters) {
+function displayFieldValue(displayData, fieldName) {
+  const field = displayData?.[fieldName]
+  if (field == null) {
+    return null
+  }
+  if (typeof field === 'object' && field !== null && 'value' in field) {
+    return field.value ?? null
+  }
+  return String(field)
+}
+
+function organisationSearchHaystack(item) {
+  const displayData = item.displayData ?? {}
+  const parts = [
+    displayFieldValue(displayData, 'organisationName'),
+    displayFieldValue(displayData, 'organisationReference'),
+    item.orgId
+  ].filter(Boolean)
+  return parts.join(' ').toLowerCase()
+}
+
+function caseMatchesOrganisationSearch(item, search) {
+  if (!search) {
+    return true
+  }
+  return organisationSearchHaystack(item).includes(search.toLowerCase())
+}
+
+function caseMatchesNationCaseTypeAndProducer(item, filters) {
   if (filters.nation && item.nation !== filters.nation) {
     return false
   }
   if (!caseTypesInclude(filters.caseTypes, item.caseType)) {
+    return false
+  }
+  if (
+    filters.producerTypes?.length &&
+    !filters.producerTypes.includes(item.producerType)
+  ) {
+    return false
+  }
+  return true
+}
+
+function caseMatchesSearchFilters(item, filters) {
+  if (!caseMatchesNationCaseTypeAndProducer(item, filters)) {
+    return false
+  }
+  if (filters.relevantYear != null) {
+    const year = Number.parseInt(
+      displayFieldValue(item.displayData ?? {}, 'obligationYear') ?? '',
+      10
+    )
+    if (year !== filters.relevantYear) {
+      return false
+    }
+  }
+  return caseMatchesOrganisationSearch(item, filters.search)
+}
+
+function caseMatchesListFilters(item, filters) {
+  if (!caseMatchesNationCaseTypeAndProducer(item, filters)) {
     return false
   }
   if (!stateIdsInclude(filters.stateIds, item.stateId)) {
@@ -101,12 +163,6 @@ function caseMatchesListFilters(item, filters) {
     return false
   }
   if (filters.orgId && item.orgId !== filters.orgId) {
-    return false
-  }
-  if (
-    filters.producerTypes?.length &&
-    !filters.producerTypes.includes(item.producerType)
-  ) {
     return false
   }
   if (
@@ -139,201 +195,19 @@ function paginateItems(items, page, pageSize) {
   }
 }
 
-function normaliseOptionalName(value, label) {
-  if (value == null) {
-    return { ok: true, value: null }
-  }
-  if (typeof value !== 'string') {
-    return {
-      ok: false,
-      status: 400,
-      title: 'Invalid action',
-      detail: `${label} must be a string.`
-    }
-  }
-  const trimmed = value.trim()
-  if (!trimmed) {
-    return { ok: true, value: null }
-  }
-  if (trimmed.length > MAX_ACTOR_NAME_LENGTH) {
-    return {
-      ok: false,
-      status: 400,
-      title: 'Invalid action',
-      detail: `${label} must be ${MAX_ACTOR_NAME_LENGTH} characters or fewer.`
-    }
-  }
-  return { ok: true, value: trimmed }
-}
-
-function validateCaseIds(rawCaseIds, maxCount = MAX_BULK_ASSIGN_COUNT) {
-  if (!Array.isArray(rawCaseIds) || rawCaseIds.length === 0) {
-    return {
-      ok: false,
-      status: 400,
-      title: 'Invalid action',
-      detail: "'caseIds' must contain at least one case id."
-    }
-  }
-  if (rawCaseIds.length > maxCount) {
-    return {
-      ok: false,
-      status: 400,
-      title: 'Invalid action',
-      detail: `'caseIds' must contain at most ${maxCount} case ids.`
-    }
-  }
-
-  const seen = new Set()
-  const deduplicated = []
-  for (const rawId of rawCaseIds) {
-    if (typeof rawId !== 'string' || !rawId.trim()) {
-      return {
-        ok: false,
-        status: 400,
-        title: 'Invalid action',
-        detail: "'caseIds' must not contain blank case ids."
-      }
-    }
-    const trimmedId = rawId.trim()
-    if (trimmedId.length > MAX_CASE_ID_LENGTH) {
-      return {
-        ok: false,
-        status: 400,
-        title: 'Invalid action',
-        detail: `'caseIds' entries must be ${MAX_CASE_ID_LENGTH} characters or fewer.`
-      }
-    }
-    if (!seen.has(trimmedId)) {
-      seen.add(trimmedId)
-      deduplicated.push(trimmedId)
-    }
-  }
-
-  return { ok: true, value: deduplicated }
-}
-
-function validateMutatingActor(actor, actorName) {
-  const actorUserId =
-    typeof actor?.userId === 'string' ? actor.userId.trim() : ''
-  if (!actorUserId) {
-    return {
-      ok: false,
-      status: 401,
-      title: 'Authentication required',
-      detail:
-        "Mutating this case requires an authenticated end user; the request did not include a 'user:id' claim."
-    }
-  }
-
-  const actorNation =
-    typeof actor?.nation === 'string' ? actor.nation.trim() : ''
-  if (!actorNation) {
-    return {
-      ok: false,
-      status: 403,
-      title: 'Not authorised',
-      detail:
-        "Acting on a case requires a 'user:nation' claim scoping the caller to a nation."
-    }
-  }
-
-  const actorNameResult = normaliseOptionalName(actorName, 'Actor name')
-  if (!actorNameResult.ok) {
-    return actorNameResult
-  }
-
-  return {
-    ok: true,
-    actorUserId,
-    actorNation
-  }
-}
-
-function validateBulkAssignInput(command, actor) {
-  const actorValidation = validateMutatingActor(actor, command?.actorName)
-  if (!actorValidation.ok) {
-    return actorValidation
-  }
-
-  const assigneeNameResult = normaliseOptionalName(
-    command?.assigneeName,
-    'Assignee name'
-  )
-  if (!assigneeNameResult.ok) {
-    return assigneeNameResult
-  }
-
-  if (typeof command?.assigneeId !== 'string' || !command.assigneeId.trim()) {
-    return {
-      ok: false,
-      status: 400,
-      title: 'Invalid action',
-      detail: 'Assignee id is required.'
-    }
-  }
-
-  const assigneeId = command.assigneeId.trim()
-  if (assigneeId.length > MAX_ASSIGNEE_ID_LENGTH) {
-    return {
-      ok: false,
-      status: 400,
-      title: 'Invalid action',
-      detail: `Assignee id must be ${MAX_ASSIGNEE_ID_LENGTH} characters or fewer.`
-    }
-  }
-
-  const caseIdsResult = validateCaseIds(command?.caseIds, MAX_BULK_ASSIGN_COUNT)
-  if (!caseIdsResult.ok) {
-    return caseIdsResult
-  }
-
-  return {
-    ok: true,
-    actorUserId: actorValidation.actorUserId,
-    actorNation: actorValidation.actorNation,
-    assigneeId,
-    assigneeName: assigneeNameResult.value,
-    caseIds: caseIdsResult.value,
-    onlyIfUnassigned: Boolean(command?.onlyIfUnassigned)
-  }
-}
-
-function validateBulkUnassignInput(command, actor) {
-  const actorValidation = validateMutatingActor(actor, command?.actorName)
-  if (!actorValidation.ok) {
-    return actorValidation
-  }
-
-  const caseIdsResult = validateCaseIds(
-    command?.caseIds,
-    MAX_BULK_UNASSIGN_COUNT
-  )
-  if (!caseIdsResult.ok) {
-    return caseIdsResult
-  }
-
-  return {
-    ok: true,
-    actorNation: actorValidation.actorNation,
-    caseIds: caseIdsResult.value
-  }
-}
-
-function notFoundFailure(caseId) {
-  return {
-    caseId,
-    reason: 'not_found',
-    message: `No case exists with id '${caseId}'.`
-  }
-}
-
 export function createCaseManagementStore(records = []) {
   const cases = records.map(cloneCaseRecord)
 
   function listCases(filters = {}) {
     const filtered = cases
       .filter((item) => caseMatchesListFilters(item, filters))
+      .sort(compareSubmittedDesc)
+    return paginateItems(filtered, filters.page, filters.pageSize)
+  }
+
+  function searchCases(filters = {}) {
+    const filtered = cases
+      .filter((item) => caseMatchesSearchFilters(item, filters))
       .sort(compareSubmittedDesc)
     return paginateItems(filtered, filters.page, filters.pageSize)
   }
@@ -349,135 +223,12 @@ export function createCaseManagementStore(records = []) {
     return cloneCaseRecord(found)
   }
 
-  function assignCases(command, actor = {}) {
-    const validation = validateBulkAssignInput(command, actor)
-    if (!validation.ok) {
-      return validation
-    }
-
-    const {
-      actorUserId,
-      actorNation,
-      assigneeId,
-      assigneeName,
-      caseIds,
-      onlyIfUnassigned
-    } = validation
-
-    const assigned = []
-    const failed = []
-
-    for (const caseId of caseIds) {
-      const found = cases.find((item) => item.id === caseId)
-      if (!found || found.nation !== actorNation) {
-        failed.push(notFoundFailure(caseId))
-        continue
-      }
-
-      if (found.isTerminal) {
-        failed.push({
-          caseId,
-          reason: 'terminal_state',
-          message: 'This case has concluded and can no longer be assigned.'
-        })
-        continue
-      }
-
-      if (onlyIfUnassigned && found.assignedToId != null) {
-        failed.push({
-          caseId,
-          reason: 'already_assigned',
-          message: 'Case is already assigned.'
-        })
-        continue
-      }
-
-      const alreadyAssignedToSameUser =
-        !onlyIfUnassigned &&
-        found.assignedToId === assigneeId &&
-        (found.assignedToName ?? null) === assigneeName
-
-      if (alreadyAssignedToSameUser) {
-        assigned.push(toListItem(found))
-        continue
-      }
-
-      const nowIso = new Date().toISOString()
-      assigned.push(
-        toListItem({
-          ...found,
-          assignedToId: assigneeId,
-          assignedToName: assigneeName,
-          assignedAt: nowIso,
-          assignedBy: actorUserId,
-          lastModifiedAt: nowIso
-        })
-      )
-    }
-
-    return { ok: true, assigned, failed }
+  return {
+    listCases,
+    searchCases,
+    getCaseById,
+    assignCases: createAssignCases(cases, toListItem),
+    unassignCases: createUnassignCases(cases, toListItem),
+    applyAction: createApplyCaseAction(cases, cloneCaseRecord)
   }
-
-  function unassignCases(command, actor = {}) {
-    const validation = validateBulkUnassignInput(command, actor)
-    if (!validation.ok) {
-      return validation
-    }
-
-    const { actorNation, caseIds } = validation
-    const unassigned = []
-    const failed = []
-
-    for (const caseId of caseIds) {
-      const found = cases.find((item) => item.id === caseId)
-      if (!found || found.nation !== actorNation) {
-        failed.push(notFoundFailure(caseId))
-        continue
-      }
-
-      if (found.isTerminal) {
-        failed.push({
-          caseId,
-          reason: 'terminal_state',
-          message: 'This case has concluded and can no longer be unassigned.'
-        })
-        continue
-      }
-
-      if (found.assignedToId == null) {
-        unassigned.push(toListItem(found))
-        continue
-      }
-
-      const nowIso = new Date().toISOString()
-      unassigned.push(
-        toListItem({
-          ...found,
-          assignedToId: null,
-          assignedToName: null,
-          assignedAt: null,
-          assignedBy: null,
-          lastModifiedAt: nowIso
-        })
-      )
-    }
-
-    return { ok: true, unassigned, failed }
-  }
-
-  // Mirrors Case Management (see store-actions.js). Like assign, it leaves the
-  // store unchanged.
-  function applyAction(caseId, actionId, body = {}, actor = {}) {
-    const found = cases.find((item) => item.id === caseId)
-    if (!found || found.nation !== actor.nation) {
-      return { ok: false, status: 404 }
-    }
-
-    const outcome = actionOutcome(found, actionId, body, actor)
-    return outcome.ok
-      ? { ok: true, case: cloneCaseRecord(outcome.case) }
-      : outcome
-  }
-
-  return { listCases, getCaseById, assignCases, unassignCases, applyAction }
 }

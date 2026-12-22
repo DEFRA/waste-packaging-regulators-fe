@@ -44,7 +44,8 @@ function makeCase(overrides = {}) {
     ],
     displayData: {
       organisationName: { value: 'Test Org Ltd', type: 'string' },
-      organisationId: { value: '100001', type: 'string' }
+      organisationId: { value: '100001', type: 'string' },
+      obligationYear: { value: '2026', type: 'number' }
     },
     ...overrides
   }
@@ -471,5 +472,26 @@ describe('caseManagementHandlers', () => {
     })
 
     expect(response.status).toBe(503)
+  })
+
+  it('searches cases by organisation text for a producer type', async () => {
+    const response = await fetch(
+      `${BASE_URL}/cases/search?caseType=CSoC&producerType=DIRECT_PRODUCER&search=Test%20Org&relevantYear=2026`,
+      { headers: HEADERS }
+    )
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(body.totalCount).toBeGreaterThan(0)
+    expect(
+      body.items.every((item) => item.producerType === 'DIRECT_PRODUCER')
+    ).toBe(true)
+  })
+
+  it('requires a search query parameter on GET /cases/search', async () => {
+    const response = await fetch(
+      `${BASE_URL}/cases/search?caseType=CSoC&producerType=DIRECT_PRODUCER`,
+      { headers: HEADERS }
+    )
+    expect(response.status).toBe(400)
   })
 })
