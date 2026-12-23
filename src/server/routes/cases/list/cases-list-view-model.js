@@ -13,6 +13,7 @@ import { formatDate } from '#server/routes/certificatesOfCompliance/common/dates
 import {
   CASE_LIST_TABS as TABS,
   CM_CASE_STATE_CANCELLED,
+  CM_CASE_STATE_CANCELLED_AFTER_REOPEN,
   CM_SUBMISSION_STATUS_BY_STATE
 } from '../common/constants.js'
 import {
@@ -23,6 +24,11 @@ import {
 } from './case-list-banners.js'
 import { DEFAULT_SORT_BY_TAB, formatCaseSortQuery } from './case-list-sort.js'
 import { createActorToken } from './pending-action.js'
+
+const NON_SELECTABLE_STATES = new Set([
+  CM_CASE_STATE_CANCELLED,
+  CM_CASE_STATE_CANCELLED_AFTER_REOPEN
+])
 
 export function casesListI18nKeyPrefix(organisationType) {
   return organisationType === COMPLIANCE_SCHEMES ? 'schemeList.' : ''
@@ -76,8 +82,9 @@ function formatSearchItemDates(items, locale) {
 function mapCaseRowsForView(items, locale) {
   return items.map((item) => ({
     ...item,
-    isSelectable:
-      String(item.submissionStatus).toUpperCase() !== CM_CASE_STATE_CANCELLED,
+    isSelectable: !NON_SELECTABLE_STATES.has(
+      String(item.submissionStatus).toUpperCase()
+    ),
     dateSubmitted: formatDate(item.dateSubmitted, locale),
     submissionStatus:
       CM_SUBMISSION_STATUS_BY_STATE[item.submissionStatus] ??

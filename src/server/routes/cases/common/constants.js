@@ -5,12 +5,14 @@ export const CM_CASE_TYPE_CSOC = 'CSoC'
 export const CM_CASE_STATE_SUBMITTED = 'SUBMITTED'
 export const CM_CASE_STATE_ACCEPTED = 'ACCEPTED'
 export const CM_CASE_STATE_CANCELLED = 'CANCELLED'
+export const CM_CASE_STATE_CANCELLED_AFTER_REOPEN = 'CANCELLED_AFTER_REOPEN'
 
 /** Display labels for submission-status tags on the case list and case detail. */
 export const CM_SUBMISSION_STATUS_BY_STATE = {
   [CM_CASE_STATE_SUBMITTED]: 'Pending',
   [CM_CASE_STATE_ACCEPTED]: 'Accepted',
-  [CM_CASE_STATE_CANCELLED]: 'Cancelled'
+  [CM_CASE_STATE_CANCELLED]: 'Cancelled',
+  [CM_CASE_STATE_CANCELLED_AFTER_REOPEN]: 'Cancelled'
 }
 
 /** The case list's tabs (the `tab` query parameter). */

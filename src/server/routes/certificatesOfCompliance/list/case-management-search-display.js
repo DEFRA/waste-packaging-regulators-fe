@@ -3,6 +3,7 @@ import {
   CASE_LIST_TABS,
   CM_CASE_STATE_ACCEPTED,
   CM_CASE_STATE_CANCELLED,
+  CM_CASE_STATE_CANCELLED_AFTER_REOPEN,
   CM_SUBMISSION_STATUS_BY_STATE
 } from '#server/routes/cases/common/constants.js'
 import { mapCaseListItemToRow } from '#server/routes/cases/list/case-list-fetch.service.js'
@@ -14,6 +15,12 @@ const [
   CASE_SEARCH_TAB_ASSIGNED_TO_TEAM,
   CASE_SEARCH_TAB_COMPLETED
 ] = CASE_LIST_TABS
+
+const COMPLETED_STATES = new Set([
+  CM_CASE_STATE_ACCEPTED,
+  CM_CASE_STATE_CANCELLED,
+  CM_CASE_STATE_CANCELLED_AFTER_REOPEN
+])
 
 function searchDetailTab(item, sessionUserId) {
   if (item.isTerminal) {
@@ -37,8 +44,7 @@ export function mapCaseApiItemToSearchDisplayRow(
   const stateKey = String(row.submissionStatus ?? '').toUpperCase()
   const unassignedLabel = translate(locale, 'cases.detail.summary.unassigned')
 
-  const isCompleted =
-    stateKey === CM_CASE_STATE_ACCEPTED || stateKey === CM_CASE_STATE_CANCELLED
+  const isCompleted = COMPLETED_STATES.has(stateKey)
   const assignedTo = isCompleted
     ? NOT_APPLICABLE
     : (row.assignedTo ?? unassignedLabel)
