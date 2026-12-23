@@ -760,6 +760,54 @@ describe('#casesList', () => {
     expectEmptySelectionCell($, cancelledId)
   })
 
+  it('lists a case cancelled after reopen as cancelled with no checkbox', async () => {
+    const cancelledAfterReopenId = randomUUID()
+    givenCases([
+      makeCaseRecord(1, {
+        id: cancelledAfterReopenId,
+        stateId: 'CANCELLED_AFTER_REOPEN',
+        isTerminal: true,
+        displayData: {
+          organisationName: { value: 'Reopened Producer Ltd', type: 'string' }
+        }
+      })
+    ])
+
+    const response = await app.get('/cases?type=direct-producers&tab=completed')
+
+    expect(response.payload).toContain('Reopened Producer Ltd')
+    expect(response.payload).toContain('govuk-tag--yellow">Cancelled')
+    expect(response.payload).not.toContain('CANCELLED_AFTER_REOPEN')
+    const $ = cheerio.load(response.payload)
+    expect($('#select-all')).toHaveLength(0)
+    expectEmptySelectionCell($, cancelledAfterReopenId)
+  })
+
+  it('lists a case closed with no change as accepted with a checkbox', async () => {
+    const closedNoChangeId = randomUUID()
+    givenCases([
+      makeCaseRecord(1, {
+        id: closedNoChangeId,
+        stateId: 'CLOSED_NO_CHANGE',
+        isTerminal: true,
+        displayData: {
+          organisationName: { value: 'Unchanged Producer Ltd', type: 'string' }
+        }
+      })
+    ])
+
+    const response = await app.get('/cases?type=direct-producers&tab=completed')
+
+    expect(response.payload).toContain('Unchanged Producer Ltd')
+    expect(response.payload).toContain('govuk-tag--green">Accepted')
+    expect(response.payload).not.toContain('CLOSED_NO_CHANGE')
+    const $ = cheerio.load(response.payload)
+    expect($('#select-all')).toHaveLength(1)
+    expect($(`input#select-${closedNoChangeId}[name="caseIds"]`)).toHaveLength(
+      1
+    )
+  })
+
   it.each([
     ['direct-producers', 'unassigned'],
     ['direct-producers', 'completed'],
