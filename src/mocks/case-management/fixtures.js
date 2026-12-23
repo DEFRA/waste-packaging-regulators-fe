@@ -9,6 +9,8 @@ import {
   BEACON_ORGANISATION_REFERENCE,
   CM_CASE_STATE_ACCEPTED,
   CM_CASE_STATE_CANCELLED,
+  CM_CASE_STATE_CANCELLED_AFTER_REOPEN,
+  CM_CASE_STATE_CLOSED_NO_CHANGE,
   CM_CASE_STATE_SUBMITTED,
   CM_CASE_TYPE_CSOC,
   MOCK_DISPLAY_FIELD_NUMBER,
@@ -418,6 +420,128 @@ export const caseManagementRecords = [
         stateId: CM_CASE_STATE_ACCEPTED
       },
       createdTimelineEntry('2026-11-08T09:00:00.000Z')
+    ]
+  }),
+  buildCsocCase({
+    id: '01JBR0CANCELLEDREOPENDP01',
+    producerType: PRODUCER_TYPE_DIRECT,
+    orgId: orgs.ashfield.id,
+    orgName: orgs.ashfield.name,
+    orgReference: orgs.ashfield.reference ?? ASHFIELD_ORGANISATION_REFERENCE,
+    sourceSystemId: DECLARATION_ID_DP_CANCELLED,
+    stateId: CM_CASE_STATE_CANCELLED_AFTER_REOPEN,
+    isTerminal: true,
+    submittedAt: '2026-11-06T09:00:00.000Z',
+    closedById: MOCK_CASE_WORKER_ONE_ID,
+    closedByName: MOCK_CASE_WORKER_ONE_NAME,
+    closedAt: '2026-11-20T11:00:00.000Z',
+    decision: { reason: 'Producer requested to cancel.' },
+    timeline: [
+      {
+        id: '01JBR0CANCELLEDREOPENDP01-TL04',
+        action: 'state-changed',
+        actionDisplayName: 'Cancelled',
+        details: {
+          actionId: 'cancel',
+          fromStateId: 'REOPENED',
+          toStateId: CM_CASE_STATE_CANCELLED_AFTER_REOPEN,
+          reason: 'Producer requested to cancel.'
+        },
+        performedAt: '2026-11-20T11:00:00.000Z',
+        performedById: MOCK_CASE_WORKER_ONE_ID,
+        performedByName: MOCK_CASE_WORKER_ONE_NAME,
+        stateId: CM_CASE_STATE_CANCELLED_AFTER_REOPEN
+      },
+      {
+        id: '01JBR0CANCELLEDREOPENDP01-TL03',
+        action: 'reopened',
+        actionDisplayName: 'Case reopened',
+        details: {
+          fromStateId: CM_CASE_STATE_ACCEPTED,
+          toStateId: 'REOPENED',
+          reason: 'Producer asked to cancel after acceptance.'
+        },
+        performedAt: '2026-11-20T10:00:00.000Z',
+        performedById: MOCK_CASE_WORKER_ONE_ID,
+        performedByName: MOCK_CASE_WORKER_ONE_NAME,
+        stateId: 'REOPENED'
+      },
+      {
+        id: '01JBR0CANCELLEDREOPENDP01-TL02',
+        action: 'state-changed',
+        actionDisplayName: 'Accepted',
+        details: {
+          actionId: 'accept',
+          fromStateId: CM_CASE_STATE_SUBMITTED,
+          toStateId: CM_CASE_STATE_ACCEPTED
+        },
+        performedAt: '2026-11-10T15:00:00.000Z',
+        performedById: MOCK_CASE_WORKER_ONE_ID,
+        performedByName: MOCK_CASE_WORKER_ONE_NAME,
+        stateId: CM_CASE_STATE_ACCEPTED
+      },
+      createdTimelineEntry('2026-11-06T09:00:00.000Z')
+    ]
+  }),
+  buildCsocCase({
+    id: '01JBR0CLOSEDNOCHANGESCHEME01',
+    producerType: PRODUCER_TYPE_COMPLIANCE_SCHEME,
+    orgId: orgs.ecopack.id,
+    orgName: orgs.ecopack.name,
+    orgReference: orgs.ecopack.reference,
+    sourceSystemId: DECLARATION_ID_ECOPACK_ACCEPTED,
+    stateId: CM_CASE_STATE_CLOSED_NO_CHANGE,
+    isTerminal: true,
+    submittedAt: '2026-11-05T09:00:00.000Z',
+    closedById: MOCK_CASE_WORKER_TWO_ID,
+    closedByName: MOCK_JASON_SMITH_NAME,
+    closedAt: '2026-11-21T11:00:00.000Z',
+    decision: { reason: 'The submission stands as accepted.' },
+    timeline: [
+      {
+        id: '01JBR0CLOSEDNOCHANGESCHEME01-TL04',
+        action: 'state-changed',
+        actionDisplayName: 'Closed with no change',
+        details: {
+          actionId: 'close-no-change',
+          fromStateId: 'REOPENED',
+          toStateId: CM_CASE_STATE_CLOSED_NO_CHANGE,
+          reason: 'The submission stands as accepted.'
+        },
+        performedAt: '2026-11-21T11:00:00.000Z',
+        performedById: MOCK_CASE_WORKER_TWO_ID,
+        performedByName: MOCK_JASON_SMITH_NAME,
+        stateId: CM_CASE_STATE_CLOSED_NO_CHANGE
+      },
+      {
+        id: '01JBR0CLOSEDNOCHANGESCHEME01-TL03',
+        action: 'reopened',
+        actionDisplayName: 'Case reopened',
+        details: {
+          fromStateId: CM_CASE_STATE_ACCEPTED,
+          toStateId: 'REOPENED',
+          reason: 'Checking the accepted submission again.'
+        },
+        performedAt: '2026-11-21T10:00:00.000Z',
+        performedById: MOCK_CASE_WORKER_TWO_ID,
+        performedByName: MOCK_JASON_SMITH_NAME,
+        stateId: 'REOPENED'
+      },
+      {
+        id: '01JBR0CLOSEDNOCHANGESCHEME01-TL02',
+        action: 'state-changed',
+        actionDisplayName: 'Accepted',
+        details: {
+          actionId: 'accept',
+          fromStateId: CM_CASE_STATE_SUBMITTED,
+          toStateId: CM_CASE_STATE_ACCEPTED
+        },
+        performedAt: '2026-11-10T16:00:00.000Z',
+        performedById: MOCK_CASE_WORKER_TWO_ID,
+        performedByName: MOCK_JASON_SMITH_NAME,
+        stateId: CM_CASE_STATE_ACCEPTED
+      },
+      createdTimelineEntry('2026-11-05T09:00:00.000Z')
     ]
   }),
 

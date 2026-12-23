@@ -4,6 +4,7 @@ import {
   CM_CASE_STATE_ACCEPTED,
   CM_CASE_STATE_CANCELLED,
   CM_CASE_STATE_CANCELLED_AFTER_REOPEN,
+  CM_CASE_STATE_CLOSED_NO_CHANGE,
   CM_SUBMISSION_STATUS_BY_STATE
 } from '#server/routes/cases/common/constants.js'
 import { mapCaseListItemToRow } from '#server/routes/cases/list/case-list-fetch.service.js'
@@ -19,7 +20,8 @@ const [
 const COMPLETED_STATES = new Set([
   CM_CASE_STATE_ACCEPTED,
   CM_CASE_STATE_CANCELLED,
-  CM_CASE_STATE_CANCELLED_AFTER_REOPEN
+  CM_CASE_STATE_CANCELLED_AFTER_REOPEN,
+  CM_CASE_STATE_CLOSED_NO_CHANGE
 ])
 
 function searchDetailTab(item, sessionUserId) {

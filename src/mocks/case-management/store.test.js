@@ -110,6 +110,22 @@ describe('caseManagementRecords default fixtures', () => {
         .filter((r) => r.stateId === 'CANCELLED')
         .every((r) => Boolean(r.decision?.reason))
     ).toBe(true)
+    expect(
+      caseManagementRecords.some(
+        (r) =>
+          r.nation === 'ENGLAND' &&
+          r.isTerminal &&
+          r.stateId === 'CANCELLED_AFTER_REOPEN'
+      )
+    ).toBe(true)
+    expect(
+      caseManagementRecords.some(
+        (r) =>
+          r.nation === 'ENGLAND' &&
+          r.isTerminal &&
+          r.stateId === 'CLOSED_NO_CHANGE'
+      )
+    ).toBe(true)
   })
 })
 

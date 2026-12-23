@@ -97,4 +97,19 @@ describe('mapCaseApiItemToSearchDisplayRow', () => {
     expect(row.actionedBy).toBe('Casey Closer')
     expect(row.detailTab).toBe('completed')
   })
+
+  test('closed with no change shows as accepted with Not applicable for assigned to and closed by for actioned by', () => {
+    const row = mapCaseApiItemToSearchDisplayRow(
+      makeApiCase({
+        stateId: 'CLOSED_NO_CHANGE',
+        isTerminal: true,
+        closedByName: 'Casey Closer'
+      }),
+      'en'
+    )
+    expect(row.submissionStatus).toBe('Accepted')
+    expect(row.assignedTo).toBe(NOT_APPLICABLE)
+    expect(row.actionedBy).toBe('Casey Closer')
+    expect(row.detailTab).toBe('completed')
+  })
 })
