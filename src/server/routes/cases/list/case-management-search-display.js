@@ -7,8 +7,8 @@ import {
   CM_CASE_STATE_CLOSED_NO_CHANGE,
   CM_SUBMISSION_STATUS_BY_STATE
 } from '#server/routes/cases/common/constants.js'
-import { mapCaseListItemToRow } from '#server/routes/cases/list/case-list-fetch.service.js'
-import { NOT_APPLICABLE } from '../common/constants.js'
+import { mapCaseListItemToRow } from './case-list-fetch.service.js'
+import { NOT_APPLICABLE } from '#server/routes/certificatesOfCompliance/common/constants.js'
 
 const [
   CASE_SEARCH_TAB_UNASSIGNED,

@@ -146,8 +146,7 @@ function buildCasesListSearchFields({
       locale,
       searchResult?.total ?? 0
     ),
-    searchTruncated: searchResult?.truncated ?? false,
-    useCaseManagementSearch: isSearch
+    searchTruncated: searchResult?.truncated ?? false
   }
 }
 

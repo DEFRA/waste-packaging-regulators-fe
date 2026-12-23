@@ -1,4 +1,4 @@
-import { NOT_APPLICABLE } from '../common/constants.js'
+import { NOT_APPLICABLE } from '#server/routes/certificatesOfCompliance/common/constants.js'
 import { mapCaseApiItemToSearchDisplayRow } from './case-management-search-display.js'
 
 function makeApiCase(overrides = {}) {

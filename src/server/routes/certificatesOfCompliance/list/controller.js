@@ -9,7 +9,8 @@ import {
   assertOptionalPattern,
   assertOptionalString
 } from '#server/common/helpers/query-validation.js'
-import { caseManagementSearchWithForbiddenRecovery } from '#server/common/helpers/case-management-search-result.js'
+import { statusCodes } from '#server/common/constants/status-codes.js'
+import { ApiError } from '#services/apiBaseClient/api-error.js'
 import {
   SEARCH_TERM_MIN_LENGTH,
   SEARCH_TERM_MAX_LENGTH,
@@ -191,16 +192,7 @@ const formatItemDate = (item, locale) => ({
 function buildListViewData(
   viewModel,
   search,
-  {
-    locale,
-    i18n,
-    searchTerm,
-    errors,
-    type,
-    submissionStatus,
-    routePrefix,
-    useCaseManagementSearch = false
-  }
+  { locale, i18n, searchTerm, errors, type, submissionStatus, routePrefix }
 ) {
   const url = bindLocaleUrl(locale)
   const errorPrefix = translate(locale, 'common.errorPrefix')
@@ -218,7 +210,6 @@ function buildListViewData(
     searchResultCount: search?.total ?? 0,
     searchResultLabel: translateSearchResultCount(locale, search?.total ?? 0),
     searchTruncated: search?.truncated ?? false,
-    useCaseManagementSearch,
     clearSearchUrl: url(
       `${routePrefix || '/'}?type=${type}&tab=${submissionStatus}`
     ),
@@ -257,20 +248,21 @@ export const certificatesOfComplianceController = {
       )
     }
 
-    const caseManagementSearch =
-      config.get('caseManagement.enabled') && Boolean(searchTerm && !errors)
-
     const searchPromise =
       searchTerm && !errors
-        ? caseManagementSearchWithForbiddenRecovery(
-            getComplianceSearchResults(type, searchTerm, traceId, country, {
-              sessionUser,
-              locale
-            }),
-            {
-              logger: request.logger,
-              searchTerm,
-              logMessage: 'Search query returned 403 Forbidden'
+        ? getComplianceSearchResults(type, searchTerm, traceId, country).catch(
+            (error) => {
+              if (
+                error instanceof ApiError &&
+                error.status === statusCodes.forbidden
+              ) {
+                request.logger.warn(
+                  { err: error, searchTerm },
+                  'Search query returned 403 Forbidden'
+                )
+                return { items: [], total: 0, truncated: false }
+              }
+              throw error
             }
           )
         : null
@@ -299,8 +291,7 @@ export const certificatesOfComplianceController = {
           errors,
           type,
           submissionStatus,
-          routePrefix,
-          useCaseManagementSearch: caseManagementSearch
+          routePrefix
         })
       )
       .header('Cache-Control', 'no-cache, no-store, must-revalidate')
