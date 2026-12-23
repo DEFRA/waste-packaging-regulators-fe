@@ -40,7 +40,7 @@ export const casesAcceptGetController = {
   async handler(request, h) {
     const context = await loadCaseForDecision(request)
     if (!canDecideCase(context.caseRecord, context.sessionUser)) {
-      return refuseDecision(request, h, context.caseRecord)
+      return refuseDecision(request, h)
     }
     return renderForm(request, h, context)
   }
@@ -50,7 +50,7 @@ export const casesAcceptPostController = {
   async handler(request, h) {
     const context = await loadCaseForDecision(request)
     if (!canDecideCase(context.caseRecord, context.sessionUser)) {
-      return refuseDecision(request, h, context.caseRecord)
+      return refuseDecision(request, h)
     }
     const choice = request.payload?.['confirm-accept']
 

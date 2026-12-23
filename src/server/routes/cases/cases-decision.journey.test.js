@@ -178,4 +178,36 @@ describe('case decisions — journey', () => {
     const refreshed = await browser.get(decided.headers.location)
     expect(errorSummary(refreshed)).toBe('')
   })
+
+  it('a case decided elsewhere before the decision shows the error and makes no decision', async () => {
+    const browser = browse()
+    const details = await browser.get(`/cases/CSoC/${cases.mine.id}`)
+    const acceptPage = await browser.get(
+      buttonHref(details, 'Accept certificate')
+    )
+
+    // Someone cancels the declaration outside Case Management meanwhile.
+    store = givenCases([
+      {
+        ...cases.mine,
+        stateId: 'CANCELLED',
+        isTerminal: true,
+        assignedToId: null,
+        assignedToName: null,
+        closedById: 'caseworker-2',
+        closedByName: 'Sam Patel'
+      }
+    ])
+    vi.spyOn(store, 'applyAction')
+    const decided = await browser.post(
+      formAction(acceptPage),
+      'confirm-accept=yes'
+    )
+    const after = await browser.follow(decided)
+
+    expect(after.statusCode).toBe(200)
+    expect(errorSummary(after)).toContain(REFUSED_TEXT)
+    expect(page(after)('[data-testid="case-decision-buttons"]')).toHaveLength(0)
+    expect(store.applyAction).not.toHaveBeenCalled()
+  })
 })
