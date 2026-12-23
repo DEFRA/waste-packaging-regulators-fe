@@ -4,7 +4,7 @@ import { getForwardedPrefix } from '#server/common/helpers/proxy/forwarded-prefi
 import { pageI18n } from '#server/common/helpers/i18n/translate.js'
 import { caseManagementSearchWithForbiddenRecovery } from '#server/common/helpers/case-management-search-result.js'
 import { parseSearchTerm } from '#server/routes/certificatesOfCompliance/list/controller.js'
-import { getCaseManagementComplianceSearchResults } from '#server/routes/certificatesOfCompliance/list/search.service.js'
+import { getCaseManagementComplianceSearchResults } from './case-search.service.js'
 import {
   DIRECT_PRODUCERS,
   PAGE_SIZE

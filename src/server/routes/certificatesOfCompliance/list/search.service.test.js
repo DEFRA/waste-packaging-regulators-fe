@@ -15,10 +15,6 @@ vi.mock('#services/waste-obligations-api.service.js', () => ({
   createWasteObligationsApiService: vi.fn()
 }))
 
-vi.mock('#services/case-management-api.service.js', () => ({
-  createCaseManagementApiService: vi.fn()
-}))
-
 // list.service.js pulls these in, and their real modules read config at import time.
 vi.mock('#services/waste-organisations-api.service.js', () => ({
   createWasteOrganisationsApiService: vi.fn()
@@ -29,13 +25,8 @@ vi.mock('#services/account-api.service.js', () => ({
 }))
 
 import { config } from '#config/config.js'
-import { CM_CASE_TYPE_CSOC } from '#server/routes/cases/common/constants.js'
-import { createCaseManagementApiService } from '#services/case-management-api.service.js'
 import { createWasteObligationsApiService } from '#services/waste-obligations-api.service.js'
-import {
-  getCaseManagementComplianceSearchResults,
-  getComplianceSearchResults
-} from './search.service.js'
+import { getComplianceSearchResults } from './search.service.js'
 
 function buildDeclaration(overrides = {}) {
   return {
@@ -73,12 +64,6 @@ describe('#getComplianceSearchResults', () => {
   let listUnsubmittedComplianceDeclarations
 
   beforeEach(() => {
-    config.get.mockImplementation((key) => {
-      if (key === 'caseManagement.enabled') {
-        return false
-      }
-      return undefined
-    })
     listComplianceDeclarations = vi.fn()
     // Search draws on both endpoints, so every test needs this stubbed even when
     // it only asserts on the declaration half.
@@ -94,15 +79,9 @@ describe('#getComplianceSearchResults', () => {
 
   describe('with the real API', () => {
     beforeEach(() => {
-      config.get.mockImplementation((key) => {
-        if (key === 'useMockApi') {
-          return false
-        }
-        if (key === 'caseManagement.enabled') {
-          return false
-        }
-        return ''
-      })
+      config.get.mockImplementation((key) =>
+        key === 'useMockApi' ? false : ''
+      )
     })
 
     test('Should request pending, accepted and cancelled together for the page organisation type', async () => {
@@ -483,76 +462,6 @@ describe('#getComplianceSearchResults', () => {
         'Pending',
         'Not submitted'
       ])
-    })
-  })
-
-  describe('case management search', () => {
-    const sessionUser = { id: 'reg-1', nationId: 1 }
-
-    test('delegates to Case Management when the feature flag is on', async () => {
-      config.get.mockImplementation((key) =>
-        key === 'caseManagement.enabled' ? true : undefined
-      )
-      const searchCases = vi.fn().mockResolvedValue({
-        items: [
-          {
-            id: 'case-1',
-            stateId: 'SUBMITTED',
-            submittedAt: '2026-12-21T15:42:53.468Z',
-            displayData: {
-              organisationName: { value: 'CM Org Ltd', type: 'string' },
-              organisationReference: { value: '100888', type: 'string' },
-              dateSubmitted: {
-                value: '2026-12-14T15:51:00.000Z',
-                type: 'date'
-              }
-            }
-          }
-        ],
-        totalCount: 1
-      })
-      createCaseManagementApiService.mockReturnValue({ searchCases })
-
-      const result = await getComplianceSearchResults(
-        'direct-producers',
-        'CM Org',
-        'trace-cm',
-        null,
-        { sessionUser, locale: 'en' }
-      )
-
-      expect(createCaseManagementApiService).toHaveBeenCalledWith({
-        sessionUser
-      })
-      expect(searchCases).toHaveBeenCalledWith(
-        {
-          caseType: CM_CASE_TYPE_CSOC,
-          producerType: 'DIRECT_PRODUCER',
-          search: 'CM Org',
-          relevantYear: 2026,
-          page: 1,
-          pageSize: 100,
-          sort: 'dateSubmitted',
-          dir: 'desc'
-        },
-        'trace-cm'
-      )
-      expect(result.items[0].organisationName).toBe('CM Org Ltd')
-      expect(result.items[0].submissionStatus).toBe('Pending')
-      expect(result.items[0].dateSubmitted).toBe('2026-12-14T15:51:00.000Z')
-      expect(createWasteObligationsApiService).not.toHaveBeenCalled()
-    })
-
-    test('rejects search when the session user has no Case Management nation', async () => {
-      await expect(
-        getCaseManagementComplianceSearchResults(
-          'direct-producers',
-          'Acme',
-          { nationId: 99 },
-          'trace-1',
-          'en'
-        )
-      ).rejects.toMatchObject({ output: { statusCode: 403 } })
     })
   })
 })
