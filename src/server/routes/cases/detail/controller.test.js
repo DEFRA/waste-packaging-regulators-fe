@@ -61,8 +61,21 @@ function givenDecisionCases(app) {
       assignedToId: 'caseworker-2',
       assignedToName: 'Sam Patel'
     }),
-    accepted: caseFor(4, { stateId: 'ACCEPTED', isTerminal: true }),
-    cancelled: caseFor(5, { stateId: 'CANCELLED', isTerminal: true })
+    accepted: caseFor(4, {
+      stateId: 'ACCEPTED',
+      isTerminal: true,
+      closedById: MOCK_AUTH_USER_OIDS.en
+    }),
+    cancelled: caseFor(5, {
+      stateId: 'CANCELLED',
+      isTerminal: true,
+      closedById: MOCK_AUTH_USER_OIDS.en
+    }),
+    acceptedByColleague: caseFor(6, {
+      stateId: 'ACCEPTED',
+      isTerminal: true,
+      closedById: 'caseworker-2'
+    })
   }
   givenCases(Object.values(cases))
   return cases
@@ -326,13 +339,13 @@ describe('#casesDetail', () => {
 
     it.each([
       [
-        'accepting an accepted case',
+        'accepting a case I accepted',
         'accepted',
         'accept',
         'confirm-accept=yes'
       ],
       [
-        'cancelling a cancelled case',
+        'cancelling a case I cancelled',
         'cancelled',
         'cancel',
         'cancel-reason=producer-request'
@@ -369,40 +382,59 @@ describe('#casesDetail', () => {
       expect(titleOf(again.payload)).not.toMatch(/^Error: /)
     })
 
-    it('shows nothing when Case Management refuses because the case closed meanwhile', async () => {
-      const store = createCaseManagementStore(Object.values(cases))
-      vi.spyOn(store, 'applyAction').mockReturnValue({
-        ok: false,
-        status: 409,
-        title: 'Action not allowed',
-        detail: 'Closed meanwhile.'
-      })
-      getMockServer().use(...caseManagementHandlers(store))
-
-      const refused = await app.post(
-        `/cases/CSoC/${cases.mine.id}/accept`,
+    it('shows the refused error on a case a colleague has closed', async () => {
+      const { page } = await decideThenOpen(
+        `/cases/CSoC/${cases.acceptedByColleague.id}/accept`,
         'confirm-accept=yes'
-      )
-      givenCases([
-        {
-          ...cases.mine,
-          stateId: 'ACCEPTED',
-          isTerminal: true,
-          assignedToId: null,
-          assignedToName: null
-        }
-      ])
-      const page = await app.get(
-        refused.headers.location,
-        app.nextCookie(refused, app.authCookie)
       )
 
       expect(page.statusCode).toBe(200)
-      expect(page.payload).not.toContain('govuk-error-summary')
-      expect(page.payload).not.toContain(REFUSED_TEXT)
-      expect(titleOf(page.payload)).not.toMatch(/^Error: /)
-      expect(page.payload).not.toContain('govuk-notification-banner')
+      expect(page.payload).toContain('govuk-error-summary')
+      expect(page.payload).toContain(REFUSED_TEXT)
+      expect(titleOf(page.payload)).toMatch(/^Error: /)
     })
+
+    it.each([
+      ['shows the refused error', 'a colleague', 'caseworker-2', true],
+      ['shows no error', 'me', MOCK_AUTH_USER_OIDS.en, false]
+    ])(
+      '%s when Case Management refuses because the case was closed meanwhile by %s',
+      async (_outcome, _who, closedById, showsError) => {
+        const store = createCaseManagementStore(Object.values(cases))
+        vi.spyOn(store, 'applyAction').mockReturnValue({
+          ok: false,
+          status: 409,
+          title: 'Action not allowed',
+          detail: 'Closed meanwhile.'
+        })
+        getMockServer().use(...caseManagementHandlers(store))
+
+        const refused = await app.post(
+          `/cases/CSoC/${cases.mine.id}/accept`,
+          'confirm-accept=yes'
+        )
+        givenCases([
+          {
+            ...cases.mine,
+            stateId: 'ACCEPTED',
+            isTerminal: true,
+            assignedToId: null,
+            assignedToName: null,
+            closedById
+          }
+        ])
+        const page = await app.get(
+          refused.headers.location,
+          app.nextCookie(refused, app.authCookie)
+        )
+
+        expect(page.statusCode).toBe(200)
+        expect(page.payload.includes(REFUSED_TEXT)).toBe(showsError)
+        expect(page.payload.includes('govuk-error-summary')).toBe(showsError)
+        expect(/^Error: /.test(titleOf(page.payload))).toBe(showsError)
+        expect(page.payload).not.toContain('govuk-notification-banner')
+      }
+    )
 
     it('uses the Welsh error title prefix, with the English text until it is translated', async () => {
       const { page } = await decideThenOpen(

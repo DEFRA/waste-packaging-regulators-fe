@@ -8,7 +8,7 @@ import { pageI18n } from '#server/common/helpers/i18n/translate.js'
 import { listQueryParams } from '../common/case-url.js'
 import { isPendingCmCase } from '../common/constants.js'
 import { getCaseTypeSource } from '../sources/index.js'
-import { buildCaseDecision } from './case-decision.js'
+import { buildCaseDecision, explainsRefusal } from './case-decision.js'
 import { mapCaseDetailSummary } from './case-summary-mapping.js'
 
 function caseTypesMatch(routeCaseType, actualCaseType) {
@@ -134,5 +134,8 @@ export async function getCaseDetailViewModel({
         listQuery
       })
     : base
-  return { ...viewModel, casePending: isPendingCmCase(caseRecord) }
+  return {
+    ...viewModel,
+    explainsRefusal: explainsRefusal(caseRecord, sessionUser)
+  }
 }

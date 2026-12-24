@@ -39,10 +39,8 @@ export const casesDetailController = {
     })
 
     const { refused, outcome } = takeCaseDecisionMessages(request.yar, id)
-    // A refusal on a case that has closed meanwhile shows nothing, as when a
-    // decision page is opened for a closed case.
     const messages = buildCaseDecisionMessages(
-      { refused: refused && viewModel.casePending, outcome },
+      { refused: refused && viewModel.explainsRefusal, outcome },
       viewModel.registrationType,
       locale
     )

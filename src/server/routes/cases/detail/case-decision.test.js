@@ -3,11 +3,13 @@ import { describe, expect, test } from 'vitest'
 import {
   CM_CASE_STATE_ACCEPTED,
   CM_CASE_STATE_CANCELLED,
+  CM_CASE_STATE_CANCELLED_AFTER_REOPEN,
   CM_CASE_STATE_SUBMITTED
 } from '../common/constants.js'
 import {
   buildCaseDecision,
-  buildCaseDecisionMessages
+  buildCaseDecisionMessages,
+  explainsRefusal
 } from './case-decision.js'
 
 const me = { id: 'user-me', name: 'Me Caseworker' }
@@ -167,5 +169,38 @@ describe('buildCaseDecisionMessages', () => {
       },
       successBanner: null
     })
+  })
+})
+
+describe('explainsRefusal', () => {
+  const closedCase = (stateId, closedById) =>
+    pendingCase({ stateId, isTerminal: true, closedById })
+
+  test.each([
+    ['a pending case', pendingCase()],
+    [
+      'a case a colleague accepted',
+      closedCase(CM_CASE_STATE_ACCEPTED, 'colleague')
+    ],
+    [
+      'a case a colleague cancelled after a reopen',
+      closedCase(CM_CASE_STATE_CANCELLED_AFTER_REOPEN, 'colleague')
+    ],
+    [
+      'a closed case with no record of who closed it',
+      closedCase(CM_CASE_STATE_CANCELLED, null)
+    ]
+  ])('is true for %s', (_label, caseRecord) => {
+    expect(explainsRefusal(caseRecord, me)).toBe(true)
+  })
+
+  test.each([
+    ['a case I closed', closedCase(CM_CASE_STATE_ACCEPTED, me.id)],
+    [
+      'a reopened case, which is open',
+      pendingCase({ stateId: 'REOPENED', assignedToId: me.id })
+    ]
+  ])('is false for %s', (_label, caseRecord) => {
+    expect(explainsRefusal(caseRecord, me)).toBe(false)
   })
 })

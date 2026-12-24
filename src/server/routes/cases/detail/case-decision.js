@@ -29,6 +29,17 @@ export function canDecideCase(caseRecord, sessionUser) {
 }
 
 /**
+ * Whether the details page says why a decision was refused: not for a case the
+ * person closed themselves, or for a reopened one.
+ */
+export function explainsRefusal(caseRecord, sessionUser) {
+  return (
+    isPendingCmCase(caseRecord) ||
+    (caseRecord.isTerminal && caseRecord.closedById !== sessionUser?.id)
+  )
+}
+
+/**
  * The decision buttons on the case details page, shown only to the person a
  * pending case is assigned to. A concluded case keeps its last assignee, so the
  * assignee is only read while it is pending.
